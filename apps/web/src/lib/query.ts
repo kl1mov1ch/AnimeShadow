@@ -122,7 +122,7 @@ export type BrowseParams = {
 
 export function useDiscover() {
   const { locale } = useLocale();
-  return useQuery({
+  return useQuery<DiscoverResponse>({
     queryKey: queryKeys.discover(locale),
     // A cold server can send the local catalogue before the hero is ready.
     refetchInterval: ({ state }) => state.data && !state.data.spotlights?.length && state.dataUpdateCount < 3 ? 5_000 : false,
