@@ -267,6 +267,29 @@ model ProfileReport {
   @@index([reporterId, targetId])
 }
 
+enum MailEventKind {
+  SIGNUP
+  RECOVERY
+  VERIFY_EMAIL
+}
+
+enum MailEventStatus {
+  SENT
+  FAILED
+  DISABLED
+}
+
+/// Delivery metadata for administrators. Codes and mail bodies stay out of this table.
+model MailEvent {
+  id        String          @id @default(cuid())
+  recipient String
+  kind      MailEventKind
+  status    MailEventStatus
+  createdAt DateTime        @default(now())
+
+  @@index([createdAt])
+}
+
 enum VerificationPurpose {
   VERIFY_EMAIL
   RESET_PASSWORD

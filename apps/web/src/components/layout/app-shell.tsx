@@ -16,7 +16,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { usePageviewBeacon } from "@/hooks/use-pageview-beacon";
+import { useTitleViewBeacon } from "@/hooks/use-pageview-beacon";
 import { useServerHeadHandoff } from "@/hooks/use-server-head-handoff";
 import { MusicPlayer } from "@/components/music/music-player";
 
@@ -43,7 +43,7 @@ function SiteContent() {
   const { pathname } = useLocation();
   const studioPage = /^\/studio\/hon-kon(?:\/(?:releases|workspace))?\/?$/.test(pathname);
   const routeKey = pathname.split("/").slice(0, 3).join("/");
-  usePageviewBeacon();
+  useTitleViewBeacon();
   // ?ref=CODE on any page: kept until the visitor signs up.
   useEffect(() => captureReferral(), []);
   // The site's gifs: the list once, the common ones fetched while idle.

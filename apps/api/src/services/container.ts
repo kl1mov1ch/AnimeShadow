@@ -80,7 +80,7 @@ export interface ContainerDeps {
   };
   traceMoeApiKey?: string | undefined;
   adminEmails: string[];
-  email: Omit<EmailServiceDeps, "logger">;
+  email: Omit<EmailServiceDeps, "logger" | "record">;
 }
 
 export interface Services {
@@ -186,6 +186,7 @@ export function createServices(deps: ContainerDeps): Services {
   const email = new EmailService({
     ...deps.email,
     logger: deps.logger,
+    record: (data) => deps.prisma.mailEvent.create({ data }),
   });
   const auth = new AuthService({
     prisma: deps.prisma,

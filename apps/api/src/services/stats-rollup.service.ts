@@ -1,3 +1,4 @@
+import { ADMIN_MAIL_RETENTION_DAYS } from "@animeshadow/shared";
 import { Prisma, type PrismaClient } from "@animeshadow/db";
 import { IS_MEMBER, PERSON } from "../lib/people.js";
 
@@ -259,6 +260,9 @@ export class StatsRollupService {
           SELECT id FROM "GuestWatchSession" WHERE "startedAt" < ${rawBefore} LIMIT ${limit})`,
     );
     const expired = new Date(now - DAY_MS);
+    out.mail = (await this.prisma.mailEvent.deleteMany({
+      where: { createdAt: { lt: new Date(Date.now() - ADMIN_MAIL_RETENTION_DAYS * 86_400_000) } },
+    })).count;
     out.codes = (await this.prisma.verificationCode.deleteMany({ where: { expiresAt: { lt: expired } } })).count;
     out.pending = (await this.prisma.pendingRegistration.deleteMany({ where: { expiresAt: { lt: expired } } })).count;
     out.firstSeen = await this.chunked(

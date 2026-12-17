@@ -44,6 +44,24 @@ export type AdminWindow = (typeof ADMIN_WINDOWS)[number];
 
 /** The admin page's header: what the tab badges and "today" pills show —
  *  /admin/summary, a few cheap counts. */
+export const ADMIN_MAIL_RETENTION_DAYS = 14;
+
+export interface AdminMailEvent {
+  id: string;
+  recipient: string;
+  kind: "SIGNUP" | "RECOVERY" | "VERIFY_EMAIL";
+  status: "SENT" | "FAILED" | "DISABLED";
+  createdAt: string;
+}
+
+export interface AdminToday {
+  signups: number;
+  accountSeconds: number;
+  guestSeconds: number;
+  viewers: number;
+  users: Array<{ id: string; displayName: string; username: string | null; seconds: number }>;
+}
+
 export interface AdminSummary {
   users: number;
   comments: number;

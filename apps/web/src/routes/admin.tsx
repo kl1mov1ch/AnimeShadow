@@ -1,190 +1,164 @@
-import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import {
-  ChartLineIcon,
-  CrownIcon,
-  FlagIcon,
-  GaugeIcon,
-  LayoutDashboardIcon,
-  type LucideIcon,
-  MessageSquareIcon,
-  RefreshCwIcon,
-  ShieldCheckIcon,
-  TvIcon,
-  UsersIcon,
-} from "lucide-react";
-import { Navigate, useSearchParams } from "react-router-dom";
-import { AdminAnalyticsTab } from "@/components/admin/admin-analytics";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ADMIN_MAIL_RETENTION_DAYS, type AdminMailEvent, type AdminToday } from "@animeshadow/shared";
+import { RefreshCwIcon } from "lucide-react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AdminComments } from "@/components/admin/admin-comments";
-import { AdminMonitoringTab } from "@/components/admin/admin-monitoring";
-import { AdminOverviewTab } from "@/components/admin/admin-overview";
 import { AdminPartiesTab } from "@/components/admin/admin-parties";
 import { AdminPro } from "@/components/admin/admin-pro";
 import { AdminReports } from "@/components/admin/admin-reports";
-import { LiveDot } from "@/components/admin/admin-ui";
 import { AdminUsers } from "@/components/admin/admin-users";
-import { PageHero } from "@/components/common/page-hero";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useLocale, useT } from "@/i18n";
-import { useAdminSummary } from "@/lib/query";
+import { apiRequest } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { watchTimeLabel } from "@/lib/watch-leaderboard";
 
-const TABS = ["overview", "analytics", "monitoring", "parties", "users", "pro", "comments", "reports"] as const;
-type AdminTab = (typeof TABS)[number];
+const tabs = [
+  ["overview", "Сегодня"], ["mail", "Письма"], ["users", "Пользователи"],
+  ["pro", "Премиум"], ["comments", "Комментарии"], ["reports", "Жалобы"], ["parties", "Комнаты"],
+] as const;
 
-const TAB_ICONS: Record<AdminTab, LucideIcon> = {
-  overview: LayoutDashboardIcon,
-  analytics: ChartLineIcon,
-  monitoring: GaugeIcon,
-  parties: TvIcon,
-  users: UsersIcon,
-  pro: CrownIcon,
-  comments: MessageSquareIcon,
-  reports: FlagIcon,
+const mailKinds = {
+  SIGNUP: "Регистрация", RECOVERY: "Сброс пароля", VERIFY_EMAIL: "Подтверждение почты",
 };
-
-function isAdminTab(value: string | null): value is AdminTab {
-  return (TABS as readonly string[]).includes(value ?? "");
-}
+const mailStatuses = {
+  SENT: { label: "Принято почтой", style: "text-emerald-500" },
+  FAILED: { label: "Ошибка отправки", style: "text-destructive" },
+  DISABLED: { label: "Отправка отключена", style: "text-muted-foreground" },
+};
+const mailTime = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow", dateStyle: "short", timeStyle: "short",
+});
 
 export function Component() {
   const { status, user } = useAuth();
-  if (status === "loading") {
-    return (
-      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-12 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      </div>
-    );
-  }
-  // Cosmetic only — every /admin/* endpoint re-checks the role server-side.
+  if (status === "loading") return <Skeleton className="h-48 w-full rounded-2xl" />;
   if (status !== "authenticated" || user?.role !== "ADMIN") return <Navigate to="/" replace />;
   return <AdminPanel />;
 }
 
-/**
- * The admin page, rebuilt: the site's own hero on top, the sections as one
- * sticky tab strip under it (it was a sidebar that took a sixth of the width
- * away from the tables), and the overview and monitoring written around the
- * split that matters now — signed-in visitors next to guests.
- */
 function AdminPanel() {
-  const t = useT();
-  const { locale } = useLocale();
+  const [params, setParams] = useSearchParams();
+  const tab = tabs.find(([name]) => name === params.get("tab"))?.[0] ?? "overview";
   const client = useQueryClient();
   const refreshing = useIsFetching({ queryKey: ["admin"] }) > 0;
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get("tab");
-  const tab: AdminTab = isAdminTab(tabParam) ? tabParam : "overview";
-  // A few counts for the badges and pills — not the whole overview, which
-  // only its own tab loads.
-  const overview = useAdminSummary();
-
-  const counts: Partial<Record<AdminTab, number>> = overview.data
-    ? { users: overview.data.users, comments: overview.data.comments, reports: overview.data.reportsOpen }
-    : {};
-  const today = overview.data?.today;
-  const updatedAt = overview.dataUpdatedAt
-    ? new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(overview.dataUpdatedAt)
-    : null;
-
-  const select = (next: AdminTab) => setSearchParams(next === "overview" ? {} : { tab: next }, { replace: true, preventScrollReset: true });
-
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
-      <PageHero icon={ShieldCheckIcon} eyebrow={t("admin.x.eyebrow")} title={t("admin.title")} lead={t("admin.subtitle")}>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          {updatedAt && (
-            <span className="text-xs text-muted-foreground">
-              {t("admin.updated")} <span className="tabular-nums text-foreground">{updatedAt}</span>
-            </span>
-          )}
-          <button
-            type="button"
-            disabled={refreshing}
-            onClick={() => void client.invalidateQueries({ queryKey: ["admin"] })}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
-          >
-            <RefreshCwIcon className={cn("size-3.5", refreshing && "animate-spin")} />
-            {t("admin.refresh")}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl sm:text-3xl">Админка</h1>
+        <button type="button" disabled={refreshing} onClick={() => void client.invalidateQueries({ queryKey: ["admin"] })}
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-secondary disabled:opacity-60">
+          <RefreshCwIcon className={cn("size-4", refreshing && "animate-spin")} />
+          Обновить
+        </button>
+      </header>
+      <nav aria-label="Разделы админки" className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
+        {tabs.map(([name, label]) => (
+          <button key={name} type="button" aria-current={tab === name ? "page" : undefined}
+            onClick={() => setParams(name === "overview" ? {} : { tab: name }, { replace: true, preventScrollReset: true })}
+            className={cn("min-h-10 rounded-lg px-3 text-sm font-medium", tab === name
+              ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}>
+            {label}
           </button>
-        </div>
-      </PageHero>
-
-      {tab === "overview" && (
-        <section aria-label="Статистика за сегодня" className="space-y-3">
-          <div>
-            <h2 className="font-display text-lg">Сегодня</h2>
-            <p className="text-sm text-muted-foreground">С 00:00 по Москве. Гости считаются по браузерам.</p>
-          </div>
-          {overview.isError && <p role="status" className="text-sm text-muted-foreground">Не удалось обновить цифры. Нажмите «Обновить».</p>}
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-            {[
-              ["Всего посетителей", today && today.registered + today.guests],
-              ["Зашли с аккаунтом", today?.registered],
-              ["Гости", today?.guests],
-              ["Новые регистрации", today?.signups],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
-                <dt className="text-xs leading-snug text-muted-foreground sm:text-sm">{label}</dt>
-                <dd className="mt-1 font-display text-xl tabular-nums sm:text-2xl">{value?.toLocaleString(locale) ?? "—"}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
-
-      <nav
-        aria-label={t("admin.title")}
-        // Pinned under the header on a computer; on a phone it scrolls away
-        // with the page instead of covering the cards under it.
-        className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border border-[var(--accent-line-soft)] bg-background/95 p-1 [scrollbar-width:none] md:sticky md:top-[4.5rem] md:z-20"
-      >
-        {TABS.map((value) => {
-          const Icon = TAB_ICONS[value];
-          const active = tab === value;
-          const count = counts[value];
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => select(value)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all",
-                active
-                  ? "bg-primary text-primary-foreground shadow-md"
-                  : "text-muted-foreground hover:bg-primary/10 hover:text-primary",
-              )}
-            >
-              <Icon className="size-4" />
-              {t(`admin.tabs.${value}` as "admin.tabs.users")}
-              {count != null && !(value === "reports" && count === 0) && (
-                <span
-                  className={cn(
-                    "rounded px-1.5 text-[10px] tabular-nums",
-                    active ? "bg-black/20" : value === "reports" ? "bg-rose-500 font-bold text-white" : "bg-primary/10 text-primary",
-                  )}
-                >
-                  {count.toLocaleString()}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        ))}
       </nav>
-
-      <div key={tab} className="min-w-0 animate-in fade-in-0 duration-300">
-        {tab === "overview" && <AdminOverviewTab />}
-        {tab === "analytics" && <AdminAnalyticsTab />}
-        {tab === "monitoring" && <AdminMonitoringTab />}
-        {tab === "parties" && <AdminPartiesTab />}
+      <div className="min-w-0" key={tab}>
+        {tab === "overview" && <Today />}
+        {tab === "mail" && <Mail />}
         {tab === "users" && <AdminUsers />}
         {tab === "pro" && <AdminPro />}
         {tab === "comments" && <AdminComments />}
         {tab === "reports" && <AdminReports />}
+        {tab === "parties" && <AdminPartiesTab />}
       </div>
     </div>
+  );
+}
+
+function Today() {
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["admin", "today"],
+    queryFn: ({ signal }) => apiRequest<AdminToday>("/admin/today", { signal }),
+    staleTime: 60_000,
+  });
+  const stats = data && [
+    ["Смотрели с аккаунта", data.viewers.toLocaleString("ru-RU")],
+    ["Просмотр аккаунтами", watchTimeLabel(data.accountSeconds)],
+    ["Просмотр гостями", watchTimeLabel(data.guestSeconds)],
+    ["Новые регистрации", data.signups.toLocaleString("ru-RU")],
+  ];
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="font-display text-lg">Просмотр за сегодня</h2>
+        <p className="text-sm text-muted-foreground">С 00:00 по Москве</p>
+      </div>
+      {isError && <p role="status" className="text-sm text-destructive">Не удалось обновить статистику.</p>}
+      {isPending && <Skeleton className="h-40 rounded-xl" />}
+      {stats && (
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {stats.map(([label, amount]) => (
+            <div key={label} className="min-w-0 rounded-xl border border-border bg-card p-3">
+              <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
+              <dd className="mt-1 break-words text-base font-semibold tabular-nums sm:text-xl">{amount}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {data && (
+        <section className="rounded-xl border border-border bg-card">
+          <div className="px-4 py-3">
+            <h3 className="font-semibold">Кто сколько посмотрел</h3>
+            {data.viewers > data.users.length && (
+              <p className="text-sm text-muted-foreground">Первые {data.users.length} из {data.viewers} аккаунтов по времени просмотра.</p>
+            )}
+          </div>
+          {data.users.length ? (
+            <ol className="divide-y border-t border-border">
+              {data.users.map(({ id, displayName, username, seconds }) => (
+                <li key={id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <Link to={username ? `/profile/${username}` : `/people/${id}`} className="min-w-0 hover:text-primary">
+                    <span className="block truncate font-medium">{displayName}</span>
+                    {username && <span className="block truncate text-xs text-muted-foreground">@{username}</span>}
+                  </Link>
+                  <span className="shrink-0 tabular-nums">{watchTimeLabel(seconds)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="px-4 pb-4 text-sm text-muted-foreground">Сегодня ещё нет просмотров с аккаунта.</p>}
+        </section>
+      )}
+    </section>
+  );
+}
+
+function Mail() {
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["admin", "mail"],
+    queryFn: ({ signal }) => apiRequest<AdminMailEvent[]>("/admin/mail", { signal }),
+    staleTime: 20_000,
+  });
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="font-display text-lg">Регистрация и восстановление</h2>
+        <p className="text-sm text-muted-foreground">Последние 100 отправок за {ADMIN_MAIL_RETENTION_DAYS} дней. Почтовый сервис подтверждает приём письма к отправке.</p>
+      </div>
+      {isError && <p role="status" className="text-sm text-destructive">Не удалось обновить список писем.</p>}
+      {isPending && <Skeleton className="h-40 rounded-xl" />}
+      {data?.length === 0 && <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Новых отправок пока нет.</p>}
+      {!!data?.length && (
+        <ul className="divide-y rounded-xl border border-border bg-card">
+          {data.map((event) => (
+            <li key={event.id} className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+              <span className="break-all font-medium">{event.recipient}</span>
+              <span>{mailKinds[event.kind]}</span>
+              <span className={mailStatuses[event.status].style}>{mailStatuses[event.status].label}</span>
+              <time dateTime={event.createdAt} className="text-xs text-muted-foreground tabular-nums">{mailTime.format(new Date(event.createdAt))} МСК</time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

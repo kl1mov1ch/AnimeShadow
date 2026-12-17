@@ -1,6 +1,5 @@
 import type { AdminUpdateUserInput, AdminUserDetail } from "@animeshadow/shared";
 import {
-  ActivityIcon,
   BanIcon,
   BookmarkIcon,
   CheckIcon,
@@ -251,22 +250,18 @@ function UserView({ detail }: { detail: AdminUserDetail }) {
             <TabsTrigger value="overview">{t("admin.user.tabs.overview")}</TabsTrigger>
             <TabsTrigger value="library">{t("admin.user.tabs.library")}</TabsTrigger>
             <TabsTrigger value="comments">{t("admin.user.tabs.comments")}</TabsTrigger>
-            <TabsTrigger value="activity">{t("admin.user.tabs.activity")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat icon={<ClockIcon />} value={formatDuration(detail.watch.seconds)} label={t("admin.user.stats.watch")} />
               <Stat icon={<PlayIcon />} value={detail.watch.sessions} label={t("admin.user.stats.sessions")} />
-              <Stat icon={<EyeIcon />} value={detail.activity.pageviews30d} label={t("admin.user.stats.pageviews30")} />
-              <Stat icon={<ActivityIcon />} value={`${detail.activity.activeDays30d}/30`} label={t("admin.user.stats.activeDays")} />
               <Stat icon={<BookmarkIcon />} value={u.libraryCount} label={t("admin.user.stats.library")} />
               <Stat icon={<MessageSquareIcon />} value={u.commentCount} label={t("admin.user.stats.comments")} />
               <Stat icon={<HeartIcon />} value={detail.comments.likesReceived} label={t("admin.user.stats.likes")} />
               <Stat icon={<TrophyIcon />} value={u.achievements} label={t("admin.user.stats.achievements")} />
             </div>
 
-            <ActivityChart daily={detail.activity.daily} />
 
             <AdminLevelGrant userId={u.id} />
 
@@ -381,24 +376,6 @@ function UserView({ detail }: { detail: AdminUserDetail }) {
             <CommentsList detail={detail} />
           </TabsContent>
 
-          <TabsContent value="activity">
-            <Section title={t("admin.user.recentPages")}>
-              {detail.activity.recentPages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("admin.user.noPages")}</p>
-              ) : (
-                <ul className="flex flex-col divide-y divide-border/50">
-                  {detail.activity.recentPages.map((p, i) => (
-                    <li key={`${p.path}-${i}`} className="flex items-center justify-between gap-3 py-1.5 text-sm">
-                      <Link to={p.path} className="min-w-0 truncate font-mono text-xs hover:text-primary">
-                        {p.path}
-                      </Link>
-                      <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(p.createdAt, locale)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-          </TabsContent>
         </Tabs>
       </div>
 
@@ -461,50 +438,6 @@ function Thumb({ url }: { url: string | null }) {
 }
 
 /** Pages opened and minutes watched per day — two bars a day, one axis each. */
-function ActivityChart({ daily }: { daily: AdminUserDetail["activity"]["daily"] }) {
-  const t = useT();
-  const { locale } = useLocale();
-  const maxViews = Math.max(1, ...daily.map((d) => d.pageviews));
-  const maxWatch = Math.max(1, ...daily.map((d) => d.watchMinutes));
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-  return (
-    <Section title={t("admin.user.activityChart")}>
-      <div className="flex h-24 items-end gap-[3px]">
-        {daily.map((d) => (
-          <Tooltip key={d.date}>
-            <TooltipTrigger asChild>
-              <div className="flex h-full min-w-0 flex-1 items-end gap-px">
-                <span
-                  className="w-1/2 rounded-t-sm bg-primary/70 transition-colors hover:bg-primary"
-                  style={{ height: `${Math.max(d.pageviews ? 6 : 2, (d.pageviews / maxViews) * 100)}%` }}
-                />
-                <span
-                  className="w-1/2 rounded-t-sm bg-sky-500/70 transition-colors hover:bg-sky-500"
-                  style={{ height: `${Math.max(d.watchMinutes ? 6 : 2, (d.watchMinutes / maxWatch) * 100)}%` }}
-                />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent>
-              {day.format(new Date(d.date))}: {d.pageviews} {t("admin.user.pagesLegend")} · {d.watchMinutes}{" "}
-              {t("admin.user.watchLegend")}
-            </TooltipContent>
-          </Tooltip>
-        ))}
-      </div>
-      <div className="flex items-center gap-4 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2 rounded-sm bg-primary/70" />
-          {t("admin.user.pagesLegend")}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2 rounded-sm bg-sky-500/70" />
-          {t("admin.user.watchLegend")}
-        </span>
-      </div>
-    </Section>
-  );
-}
-
 function CommentsList({ detail }: { detail: AdminUserDetail }) {
   const t = useT();
   const { locale } = useLocale();

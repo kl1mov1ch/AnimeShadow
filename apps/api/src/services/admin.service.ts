@@ -1,3 +1,4 @@
+import type { AdminToday } from "@animeshadow/shared";
 import {
   ANIME_WITH_GENRES_INCLUDE,
   Prisma,
@@ -127,10 +128,6 @@ function referrerHost(referrer: string | null): string {
 /** "YYYY-MM-DD" moved by whole days. */
 function shiftDay(day: string, by: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY_MS).toISOString().slice(0, 10);
-}
-
-function startOfUtcDay(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
 const USER_SUMMARY_SELECT = {
@@ -276,23 +273,40 @@ export class AdminService {
     }) as Promise<AdminOverview>;
   }
 
-  async today() {
+  async today(): Promise<AdminToday> {
     const since = moscowDayStart();
-    return this.overviewCache.wrap(`today:${since.getTime()}`, async () => {
-      const options = { where: { startedAt: { gte: since } }, _sum: { seconds: true } } as const;
-      const [traffic, members, guests] = await Promise.all([
-        this.prisma.$queryRaw<Array<{ visitors: number }>>`
-          SELECT COUNT(DISTINCT ${PERSON})::int AS visitors
-          FROM "PageView" WHERE "createdAt" >= ${since} AND ${PEOPLE_NOT_BOT}
+    return this.overviewCache.wrap(`watch-today:${since.toISOString()}`, async () => {
+      const [signups, guests, rows] = await Promise.all([
+        this.prisma.user.count({ where: { createdAt: { gte: since } } }),
+        this.prisma.guestWatchSession.aggregate({ where: { startedAt: { gte: since } }, _sum: { seconds: true } }),
+        this.prisma.$queryRaw<Array<{
+          id: string; displayName: string; username: string | null;
+          seconds: bigint; accountSeconds: bigint; viewers: bigint;
+        }>>`
+          WITH totals AS (
+            SELECT "userId", SUM(seconds)::bigint AS seconds
+            FROM "WatchSession"
+            WHERE "startedAt" >= ${since} AND seconds > 0
+            GROUP BY "userId"
+          )
+          SELECT u.id, u."displayName", u.username, t.seconds,
+                 (SUM(t.seconds) OVER ())::bigint AS "accountSeconds",
+                 COUNT(*) OVER () AS viewers
+          FROM totals t JOIN "User" u ON u.id = t."userId"
+          ORDER BY t.seconds DESC, u.id
+          LIMIT 50
         `,
-        this.prisma.watchSession.aggregate(options),
-        this.prisma.guestWatchSession.aggregate(options),
       ]);
       return {
-        visitors: traffic[0]?.visitors ?? 0,
-        seconds: (members._sum.seconds ?? 0) + (guests._sum.seconds ?? 0),
+        signups,
+        accountSeconds: Number(rows[0]?.accountSeconds ?? 0n),
+        guestSeconds: guests._sum.seconds ?? 0,
+        viewers: Number(rows[0]?.viewers ?? 0n),
+        users: rows.map(({ id, displayName, username, seconds }) => ({
+          id, displayName, username, seconds: Number(seconds),
+        })),
       };
-    });
+    }) as Promise<AdminToday>;
   }
 
   // -- overview pieces ---------------------------------------------------
@@ -831,15 +845,8 @@ export class AdminService {
     });
     if (!user) throw new NotFoundError("User not found.");
 
-    const now = new Date();
-    const since = new Date(startOfUtcDay(now).getTime() - (TIMELINE_DAYS - 1) * DAY_MS);
-
     const [
-      pageviews,
-      views30,
-      recentPages,
       watchTotals,
-      sessions30,
       topWatched,
       byStatus,
       recentLibrary,
@@ -847,22 +854,7 @@ export class AdminService {
       deletedComments,
       recentComments,
     ] = await Promise.all([
-      this.prisma.pageView.count({ where: { userId: id } }),
-      this.prisma.pageView.findMany({
-        where: { userId: id, createdAt: { gte: since } },
-        select: { createdAt: true },
-      }),
-      this.prisma.pageView.findMany({
-        where: { userId: id },
-        orderBy: { createdAt: "desc" },
-        take: 15,
-        select: { path: true, createdAt: true },
-      }),
       this.prisma.watchSession.aggregate({ where: { userId: id }, _sum: { seconds: true }, _count: true }),
-      this.prisma.watchSession.findMany({
-        where: { userId: id, startedAt: { gte: since } },
-        select: { startedAt: true, seconds: true },
-      }),
       this.prisma.watchSession.groupBy({
         by: ["animeId"],
         where: { userId: id },
@@ -896,26 +888,6 @@ export class AdminService {
       : [];
     const topById = new Map(topRows.map((a) => [a.id, a]));
 
-    // 30 zero-filled days of pageviews and watch minutes.
-    const dayKey = (d: Date) => startOfUtcDay(d).toISOString().slice(0, 10);
-    const days = new Map<string, { pageviews: number; watchSeconds: number }>();
-    for (let i = 0; i < TIMELINE_DAYS; i++) {
-      days.set(dayKey(new Date(since.getTime() + i * DAY_MS)), { pageviews: 0, watchSeconds: 0 });
-    }
-    for (const v of views30) {
-      const d = days.get(dayKey(v.createdAt));
-      if (d) d.pageviews += 1;
-    }
-    for (const w of sessions30) {
-      const d = days.get(dayKey(w.startedAt));
-      if (d) d.watchSeconds += w.seconds;
-    }
-    const daily = [...days.entries()].map(([date, d]) => ({
-      date,
-      pageviews: d.pageviews,
-      watchMinutes: Math.round(d.watchSeconds / 60),
-    }));
-
     const statusCounts = new Map(byStatus.map((r) => [r.status, r._count]));
     const watchSeconds = watchTotals._sum.seconds ?? 0;
 
@@ -932,13 +904,7 @@ export class AdminService {
         referrer: user.referrer,
         achievements: user._count.achievements,
       },
-      activity: {
-        pageviews,
-        pageviews30d: views30.length,
-        activeDays30d: daily.filter((d) => d.pageviews > 0 || d.watchMinutes > 0).length,
-        daily,
-        recentPages: recentPages.map((p) => ({ path: p.path, createdAt: p.createdAt.toISOString() })),
-      },
+      activity: { pageviews: 0, pageviews30d: 0, activeDays30d: 0, daily: [], recentPages: [] },
       watch: {
         seconds: watchSeconds,
         sessions: watchTotals._count,

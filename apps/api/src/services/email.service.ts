@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import type { AdminMailEvent } from "@animeshadow/shared";
 import { GmailMailer, type GmailCredentials } from "./gmail-mailer.js";
 import {
   passwordResetEmailHtml,
@@ -16,6 +17,7 @@ interface EmailLogger {
 export interface EmailServiceDeps {
   apiKey?: string | undefined;
   gmail?: GmailCredentials | undefined;
+  record: (event: Pick<AdminMailEvent, "recipient" | "kind" | "status">) => Promise<unknown>;
   logCodes?: boolean | undefined;
   from: string;
   /** Public web origin (no trailing slash) for the one-click links. */
@@ -33,6 +35,7 @@ export class EmailService {
   private readonly client: Resend | null;
   private readonly gmail?: GmailMailer;
   private readonly logCodes: boolean;
+  private readonly record: EmailServiceDeps["record"];
   private readonly from: string;
   private readonly appUrl: string;
   private readonly logger: EmailLogger;
@@ -42,6 +45,7 @@ export class EmailService {
     this.logCodes = deps.logCodes ?? false;
     this.client = deps.apiKey ? new Resend(deps.apiKey) : null;
     this.from = deps.from;
+    this.record = deps.record;
     this.appUrl = deps.appUrl;
     this.logger = deps.logger;
     this.warnIfUndeliverable();
@@ -85,7 +89,7 @@ export class EmailService {
       subject: `${code} — код подтверждения AnimeShadow`,
       html: verificationEmailHtml(content),
       text: verificationEmailText(content),
-      devLabel: "email verification code",
+      kind: displayName === null ? "SIGNUP" : "VERIFY_EMAIL",
       code,
       actionUrl: content.actionUrl,
     });
@@ -99,7 +103,7 @@ export class EmailService {
       subject: `${code} — сброс пароля AnimeShadow`,
       html: passwordResetEmailHtml(content),
       text: passwordResetEmailText(content),
-      devLabel: "password reset code",
+      kind: "RECOVERY",
       code,
       actionUrl: content.actionUrl,
     });
@@ -116,59 +120,37 @@ export class EmailService {
     subject: string;
     html: string;
     text: string;
-    devLabel: string;
+    kind: AdminMailEvent["kind"];
     code: string;
     actionUrl: string;
   }): Promise<void> {
-    if (this.gmail) {
-      try {
-        await this.gmail.send(opts);
-      } catch (error) {
-        this.logger.warn({ error }, "Gmail send failed");
-      }
-      return;
-    }
-
-    if (!this.client) {
-      if (!this.logCodes) return;
-      // Dev fallback — no RESEND_API_KEY set. Loud and obvious in the logs
-      // rather than silently doing nothing.
-      this.logger.info(
-        { to: opts.to, code: opts.code, link: opts.actionUrl },
-        `[dev email] ${opts.devLabel} (RESEND_API_KEY not set — printing instead of sending)`,
-      );
-      return;
-    }
-
+    let status: AdminMailEvent["status"] = "FAILED";
     try {
-      const result = await this.client.emails.send({
-        from: this.from,
-        to: opts.to,
-        subject: opts.subject,
-        html: opts.html,
-        text: opts.text,
-      });
-      if (result.error) {
-        // Resend reports refusals in the body with a 200, so this is the only
-        // place a bad sender/domain/quota ever surfaces. Logged with its own
-        // name and message rather than as an opaque object, because this is
-        // the line someone will be searching for when mail "just doesn't
-        // arrive".
-        this.logger.warn(
-          {
-            to: opts.to,
-            from: this.from,
-            resendError: result.error.name,
-            reason: result.error.message,
-          },
-          `resend refused the message: ${result.error.message}`,
-        );
+      if (this.gmail) {
+        await this.gmail.send(opts);
+        status = "SENT";
+      } else if (this.client) {
+        const { error } = await this.client.emails.send({
+          from: this.from,
+          to: opts.to,
+          subject: opts.subject,
+          html: opts.html,
+          text: opts.text,
+        });
+        if (error) this.logger.warn({ type: error.name }, "Resend rejected an email");
+        else status = "SENT";
+      } else {
+        status = "DISABLED";
+        if (this.logCodes) this.logger.info({ to: opts.to, code: opts.code, link: opts.actionUrl }, "Development email code");
       }
     } catch (error) {
-      // Email delivery is never allowed to block or fail the calling flow
-      // (registration, password reset) — the code is already saved server-side
-      // and a "resend code" affordance covers a lost/delayed email.
-      this.logger.warn({ error, to: opts.to }, "resend send threw");
+      this.logger.warn({ message: error instanceof Error ? error.message : "unknown error" }, "Email provider failed");
+    } finally {
+      try {
+        await this.record({ recipient: opts.to, kind: opts.kind, status });
+      } catch {
+        this.logger.warn({}, "Email audit write failed");
+      }
     }
   }
 }
