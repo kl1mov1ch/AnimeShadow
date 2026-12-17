@@ -230,25 +230,32 @@ export class AdminService {
   }
 
   private async cachedSummary(): Promise<Omit<AdminSummary, "reportsOpen">> {
-    return this.overviewCache.wrap("summary", async () => {
-      // People today (Moscow day, no crawlers) — the same count as the
-      // overview's "today" and the day-by-day table.
-      const since = moscowDayStart();
-      const [users, comments, today] = await Promise.all([
+    const since = moscowDayStart();
+    return this.overviewCache.wrap(`summary:${since.toISOString()}`, async () => {
+      const [users, comments, signups, traffic] = await Promise.all([
         this.prisma.user.count(),
         this.prisma.comment.count(),
-        this.prisma.$queryRaw<Array<{ registered: boolean; visitors: number }>>`
-          SELECT ${IS_MEMBER} AS registered, COUNT(DISTINCT ${PERSON})::int AS visitors
-          FROM "PageView" WHERE "createdAt" >= ${since} AND ${PEOPLE_NOT_BOT}
-          GROUP BY 1
+        this.prisma.user.count({ where: { createdAt: { gte: since } } }),
+        this.prisma.$queryRaw<Array<{ registered: number; guests: number }>>`
+          WITH visits AS (
+            SELECT "visitorId", "userId" FROM "PageView"
+            WHERE "createdAt" >= ${since} AND ${PEOPLE_NOT_BOT}
+          ), browsers AS (
+            SELECT "visitorId", bool_or("userId" IS NOT NULL) AS signed_in
+            FROM visits GROUP BY "visitorId"
+          )
+          SELECT
+            (SELECT COUNT(DISTINCT "userId")::int FROM visits) AS registered,
+            (SELECT COUNT(*)::int FROM browsers WHERE NOT signed_in) AS guests
         `,
       ]);
       return {
         users,
         comments,
         today: {
-          registered: today.find((r) => r.registered)?.visitors ?? 0,
-          guests: today.find((r) => !r.registered)?.visitors ?? 0,
+          registered: traffic[0]?.registered ?? 0,
+          guests: traffic[0]?.guests ?? 0,
+          signups,
         },
       };
     }) as Promise<Omit<AdminSummary, "reportsOpen">>;

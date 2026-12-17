@@ -49,7 +49,7 @@ export interface AdminSummary {
   comments: number;
   /** Complaints about profiles still waiting for a decision. */
   reportsOpen: number;
-  today: { registered: number; guests: number };
+  today: { registered: number; guests: number; signups: number };
 }
 
 /** The overview's top: the numbers and the registered/guests split —
