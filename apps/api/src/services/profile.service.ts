@@ -5,6 +5,7 @@ import { proActive } from "../lib/pro.js";
 import { weeklyWatchAwards } from "../lib/weekly-watch-awards.js";
 import { monthlyWatchAwards } from "../lib/monthly-watch-awards.js";
 import { animeQualifiedEpisodes, frameWatchProgress } from "../lib/frame-watch-progress.js";
+import { eligibleLevelEffects, levelEffectSchema, LEVEL_EFFECT_SELECTION_FROM } from "@animeshadow/shared";
 import { boundedWatchSession, moscowDayStart, splitWatchDays } from "../lib/watch-session.js";
 import type {
   GuestSessionInput,
@@ -156,7 +157,7 @@ export class ProfileService {
     // A frame or a title is only wearable once its achievement is earned.
     // Checked here rather than trusted from the client: the ids are public,
     // so the request is the one place this can actually be enforced.
-    if (input.avatarFrame !== undefined || input.profileTitle !== undefined) {
+    if (input.avatarFrame !== undefined || input.profileTitle !== undefined || input.levelEffect != null) {
       // The level comes from the same formula the page shows (levels.ts),
       // over the account's own profile.
       const own = await this.build(userId, userId);
@@ -170,6 +171,9 @@ export class ProfileService {
         monthlyWatchPlace: own.monthlyWatchAward?.place,
         animeQualifiedEpisodes: animeQualifiedEpisodes(own.frameWatchProgress),
       };
+      if (input.levelEffect && (has.level < LEVEL_EFFECT_SELECTION_FROM || !eligibleLevelEffects(has.level).includes(input.levelEffect))) {
+        throw new BadRequestError("Этот эффект ещё не открыт.");
+      }
       if (
         input.avatarFrame != null &&
         !cosmeticUnlocked(AVATAR_FRAMES, input.avatarFrame, has)
@@ -253,6 +257,7 @@ export class ProfileService {
         ...(input.titlePrefix !== undefined ? { titlePrefix: input.titlePrefix } : {}),
         ...(input.titleIcon !== undefined ? { titleIcon: input.titleIcon } : {}),
         ...(input.avatarFrame !== undefined ? { avatarFrame: input.avatarFrame } : {}),
+        ...(input.levelEffect !== undefined ? { levelEffect: input.levelEffect } : {}),
         ...(input.profileTitle !== undefined ? { profileTitle: input.profileTitle } : {}),
         ...(birthDate !== undefined ? { birthDate } : {}),
         ...(input.layout !== undefined ? { profileLayout: normalizeLayout(input.layout) } : {}),
@@ -617,6 +622,7 @@ export class ProfileService {
       // Use the owner's unfiltered achievements: privacy must not change
       // what they may wear. Keep the saved selection for a later PRO renewal.
       avatarFrame: effectiveAvatarFrame(user.avatarFrame, cosmetics),
+      levelEffect: levelEffectSchema.safeParse(user.levelEffect).data ?? null,
       profileTitle: effectiveProfileTitle(user.profileTitle, cosmetics),
       titlePrefix: proActive(user) || user.titleUnlocked ? user.titlePrefix : null,
       titleIcon:
@@ -691,7 +697,7 @@ export class ProfileService {
         }),
         this.prisma.watchSession.aggregate({
           where: { userId },
-          _sum: { seconds: true },
+          _sum: { seconds: true, rewardSeconds: true },
         }),
         this.prisma.watchSession.findMany({
           where: { userId, endedAt: { not: null } },
@@ -826,6 +832,7 @@ export class ProfileService {
     return {
       episodesWatched,
       hoursWatched,
+      levelWatchSeconds: sessionAgg._sum.rewardSeconds ?? 0,
       titlesCompleted: completedLib,
       meanScore,
       topGenres,

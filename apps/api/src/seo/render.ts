@@ -78,7 +78,7 @@ export interface SeoRendererDeps {
   landing: LandingService;
   /** For the home page's hero: its data and first frame are preloaded. */
   catalog?: {
-    getDiscover: (lang: "ru", allowAdult: boolean) => Promise<{ spotlights?: Array<{ screenshots: string[] }> | null; spotlight?: { screenshots: string[] } | null }>;
+    getDiscover: (lang: "ru", allowAdult: boolean) => Promise<{ spotlights?: Array<AnimeSummary & { screenshots: string[] }> | null; spotlight?: { screenshots: string[] } | null }>;
     getAnimeById?: (id: number, lang: "ru", allowAdult: boolean) => Promise<unknown>;
   };
   logger?: { warn: (obj: unknown, msg?: string) => void };
@@ -311,6 +311,7 @@ export class SeoRenderer {
       body: layout(`
         <h1>Смотреть аниме онлайн бесплатно</h1>
         <p>${esc(BRAND)} — каталог аниме на русском: онгоинги с новыми сериями каждую неделю, топ аниме всех времён, фильмы и сериалы с русской озвучкой и субтитрами, свой список просмотра и прогресс по сериям.</p>
+        ${discover?.spotlights?.length ? section("Новинки и ожидаемые премьеры", "/announced", discover.spotlights) : ""}
         ${section("Онгоинги — выходят сейчас", "/ongoing", ongoing?.items.slice(0, 18) ?? [])}
         ${section("Популярные аниме", "/popular", popular?.items.slice(0, 18) ?? [])}
         ${section("Топ аниме всех времён", "/top", top?.items.slice(0, 18) ?? [])}
@@ -425,8 +426,11 @@ export class SeoRenderer {
       ...(row.score != null ? [["Оценка зрителей", `${row.score.toFixed(2)} из 10${row.scoredBy ? ` (${esc(row.scoredBy.toLocaleString("ru-RU"))} голосов)` : ""}`] as [string, string]] : []),
     ];
 
+    const series = canWatch && row.type !== "MOVIE" && released > 0
+      ? ` Доступно ${plural(released, "серия", "серии", "серий")}.` : "";
+    const voices = canWatch && dubs.length ? ` В озвучке ${dubs.slice(0, 3).join(", ")}.` : "";
     const description = clip(
-      `${canWatch ? "Смотрите" : "Информация про"} ${kind} «${name}»${yearPart}${canWatch ? " онлайн на AnimeShadow" : ""}${episodes ? `: ${plural(episodes, "серия", "серии", "серий")}` : ""}. ${row.synopsis ?? ""}`,
+      `${canWatch ? "Смотрите" : "Узнайте про"} ${kind} «${name}»${yearPart}${canWatch ? " онлайн на AnimeShadow" : ""}.${series}${voices} ${row.synopsis ?? ""}`,
       190,
     );
     const ratingCount = ourRating._count.score;
@@ -440,12 +444,11 @@ export class SeoRenderer {
     const watchUrl = `${SITE}${canonical}#watch`;
 
     return {
-      // The way the first page of results reads: the name, then exactly what
-      // people type after it — "смотреть онлайн", "все серии", "бесплатно".
+      // Availability and the number of published episodes can differ from the announced total.
       title: canWatch
         ? row.type === "MOVIE"
           ? `${name}${yearPart} — смотреть аниме-фильм онлайн бесплатно | ${BRAND}`
-          : `${name}${yearPart} смотреть онлайн все серии бесплатно | ${BRAND}`
+          : `${name}${yearPart} — смотреть аниме онлайн | ${BRAND}`
         : `${name}${yearPart} — дата выхода, описание, серии | ${BRAND}`,
       description: clip(`${r18 ? "18+ · " : ""}${row.score != null && row.score > 0 ? `★ ${row.score.toFixed(1)}/10 · ` : ""}${description}`, 200),
       canonical,
@@ -478,7 +481,8 @@ export class SeoRenderer {
           ...(row.airedFrom ? { datePublished: row.airedFrom.toISOString().slice(0, 10) } : {}),
           ...(row.type !== "MOVIE" && episodes ? { numberOfEpisodes: episodes } : {}),
           ...(row.studios.length ? { productionCompany: row.studios.map((s) => ({ "@type": "Organization", name: s })) } : {}),
-          inLanguage: "ja",
+          "@id": `${SITE}${canonical}#anime`,
+          mainEntityOfPage: `${SITE}${canonical}`,
           ...(canWatch ? { potentialAction: { "@type": "WatchAction", target: watchUrl } } : {}),
           ...(row.rating ? { contentRating: row.rating } : {}),
           // Only our own viewers' scores — never another site's rating.
@@ -508,7 +512,7 @@ export class SeoRenderer {
           <div>
             <h1>${esc(name)}${esc(yearPart)}</h1>
             ${altNames.length ? `<p class="ssr-muted">${esc(altNames.join(" · "))}</p>` : ""}
-            <p>${canWatch ? `Доступен просмотр на ${esc(BRAND)}.` : "Информация об аниме. Доступность видео уточняется в плеере."}${dubs.length && canWatch ? ` Озвучки: ${dubs.map((d) => { const slug = studioSlug(d); return slug && isStudioName(d) ? `<a href="/studios/${esc(slug)}">${esc(d)}</a>` : esc(d); }).join(", ")}.` : ""}</p>
+            <p>${canWatch ? `<a href="#watch">Смотреть «${esc(name)}» онлайн</a>.${esc(series)}` : "Информация об аниме. Доступность видео уточняется в плеере."}${dubs.length && canWatch ? ` Озвучки: ${dubs.map((d) => { const slug = studioSlug(d); return slug && isStudioName(d) ? `<a href="/studios/${esc(slug)}">${esc(d)}</a>` : esc(d); }).join(", ")}.` : ""}</p>
             <dl class="ssr-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>
           </div>
         </article>
@@ -1035,13 +1039,13 @@ type FaqItem = [question: string, answer: string];
 function animeFaq(a: { name: string; type: string; airing: string; episodes: number | null; released: number; dubs: readonly string[]; canWatch: boolean; year: number | null; genres: string[]; studios: string[] }): FaqItem[] {
   const items: FaqItem[] = [];
   const movie = a.type === "MOVIE";
-  if (a.canWatch) items.push([`Где смотреть аниме «${a.name}» онлайн бесплатно?`, `«${a.name}» можно смотреть онлайн бесплатно на ${BRAND}${movie ? "" : " — все вышедшие серии подряд"}, в хорошем качестве, с телефона, компьютера и телевизора.`]);
+  if (a.canWatch) items.push([`Где смотреть аниме «${a.name}» онлайн бесплатно?`, `На ${BRAND} откройте раздел «Смотреть». Гостям доступен Kodik с рекламой, если у него есть нужная серия. Для плеера AnimeShadow без рекламы войдите в бесплатный аккаунт.`]);
   if (!movie && (a.episodes || a.released)) {
     items.push([`Сколько серий в аниме «${a.name}»?`, a.airing === "AIRING"
       ? `Аниме ещё выходит: вышло ${plural(a.released, "серия", "серии", "серий")}${a.episodes ? `, всего планируется ${a.episodes}` : ""}. Новые серии появляются на сайте по мере выхода.`
       : `В аниме «${a.name}» ${plural(a.episodes ?? a.released, "серия", "серии", "серий")}.`]);
   }
-  if (a.dubs.length) items.push([`В какой озвучке можно посмотреть «${a.name}»?`, `На ${BRAND} есть озвучки: ${a.dubs.slice(0, 8).join(", ")}. Озвучку можно сменить прямо в плеере.`]);
+  if (a.canWatch && a.dubs.length) items.push([`В какой озвучке можно посмотреть «${a.name}»?`, `На ${BRAND} есть озвучки: ${a.dubs.slice(0, 8).join(", ")}. Озвучку можно сменить прямо в плеере.`]);
   if (a.airing === "UPCOMING") items.push([`Когда выйдет аниме «${a.name}»?`, a.year ? `Выход запланирован на ${a.year} год. Добавьте аниме в список — пришлём уведомление о первой серии.` : "Дата выхода пока не объявлена. Добавьте аниме в список — пришлём уведомление о первой серии."]);
   if (a.genres.length || a.studios.length) items.push([`Что за аниме «${a.name}»?`, `${movie ? "Аниме-фильм" : "Аниме-сериал"}${a.year ? ` ${a.year} года` : ""}${a.genres.length ? ` в жанрах: ${a.genres.slice(0, 4).join(", ").toLowerCase()}` : ""}${a.studios.length ? `. Студия-производитель — ${a.studios.join(", ")}` : ""}.`]);
   return items;

@@ -1,3 +1,4 @@
+import { mediaGrant } from "../lib/player-access.js";
 import type { FastifyError, FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { contentGuardWhere, resolveAllowAdult } from "../lib/content-guard.js";
@@ -17,13 +18,14 @@ export const tvRoutes: FastifyPluginAsync = async (app) => {
     const message = status === 422 ? "Проверьте запрос: название до 120 символов, номер страницы от 1 до 500." : "Страница временно недоступна. Попробуйте открыть каталог ещё раз.";
     return reply.code(status).type("text/html; charset=utf-8").header("cache-control", "no-store").header("content-security-policy", PAGE_CSP).send(tvDocument("Не удалось открыть страницу", `<h1>Не удалось открыть страницу</h1><p>${message}</p><a class="primary" href="/tv">Вернуться в каталог</a>`));
   });
-  app.get("/tv/sources/:id", { preHandler: app.optionalAuth }, async (request, reply) => {
+  app.get("/tv/sources/:id", { preHandler: app.authenticate }, async (request, reply) => {
     const { id } = parse(params, request.params);
     const allow = await resolveAllowAdult(app.prisma, request.userId);
     const anime = await app.prisma.anime.findFirst({ where: { id, ...contentGuardWhere(allow) }, select: { id: true } });
     if (!anime) throw new NotFoundError("Аниме не найдено");
     const response = await app.services.watch.getSources(id);
     reply.header("cache-control", "private, no-store");
+    mediaGrant(request, reply);
     return { sourcesPending: response.sourcesPending, sources: response.sources.filter((source) => source.format === "hls" || source.format === "mp4") };
   });
 

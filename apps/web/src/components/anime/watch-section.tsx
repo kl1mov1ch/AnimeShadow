@@ -163,10 +163,11 @@ export function WatchSection({
     releaseDate != null &&
     releaseDate.getTime() > Date.now();
 
+  const { status: authStatus, user: progressUser } = useAuth();
   const { data: latest, isPending, refreshSources } = useWatchSources(anime.id, active && !notYetOut);
   // A partial catalogue response must never tear down a mounted stream.
-  const [pinned, setPinned] = useState<{ animeId: number; episode: number; data: WatchResponse; own: boolean } | null>(null);
-  const snapshot = pinned?.animeId === anime.id && pinned.episode === episode ? pinned.data : null;
+  const [pinned, setPinned] = useState<{ animeId: number; episode: number; member: boolean; data: WatchResponse; own: boolean } | null>(null);
+  const snapshot = pinned?.animeId === anime.id && pinned.episode === episode && pinned.member === (authStatus === "authenticated") ? pinned.data : null;
   const rawData = snapshot ?? latest;
   const mergeCatalogue = useCallback((fresh: WatchResponse, renew: boolean) => {
     if (!fresh.available) return;
@@ -195,13 +196,14 @@ export function WatchSection({
 
   // The API exposes direct sources only; every dub uses the same controls.
   const scopedSources = sourceFilter ? rawData?.sources.filter(sourceFilter) : rawData?.sources;
-  const ownSources = OWN_PLAYER_ENABLED ? (scopedSources?.filter((s) => s.format === "hls" || s.format === "mp4") ?? []) : [];
+  const ownSources = authStatus === "authenticated" && OWN_PLAYER_ENABLED ? (scopedSources?.filter((s) => s.format === "hls" || s.format === "mp4") ?? []) : [];
   const mappedProviderSources: WatchSource[] = (directOnly ? [] : scopedSources ?? []).filter((s) => s.providerPlayer && isKodikUrl(s.providerPlayer.url)).map((s) => ({
     ...s, format: "iframe", embedUrl: s.providerPlayer!.url,
     iframeEpisodes: Object.fromEntries(Object.entries(s.providerPlayer!.episodes).map(([n, url]) => [n, { url, thumbs: [] }])),
     hlsEpisodes: undefined, hlsVariants: undefined,
   }));
-  const rawFallbacks = sourceFilter ? rawData?.fallbackSources?.filter(sourceFilter) : rawData?.fallbackSources;
+  const rawFallbacks = authStatus === "anonymous" ? scopedSources?.filter((s) => s.format === "iframe")
+    : sourceFilter ? rawData?.fallbackSources?.filter(sourceFilter) : rawData?.fallbackSources;
   const providerSources = directOnly ? [] : [...new Map([...mappedProviderSources, ...(rawFallbacks ?? []).filter((s) => isKodikUrl(s.embedUrl))].map((source) => [source.id, source])).values()];
   // Our player's streaming code, fetched while the visitor reads the page —
   // not after "play" is pressed.
@@ -218,7 +220,6 @@ export function WatchSection({
   // and threw away whatever had just been clicked, and so did a progress
   // request that simply answered after the click. A choice the viewer made
   // always outranks one we remembered for them.
-  const { status: authStatus, user: progressUser } = useAuth();
   const { data: savedProgress } = useAnimeProgress(anime.id, authStatus === "authenticated" && trackProgress, progressUser?.id);
   const progress = trackProgress && authStatus === "authenticated" ? savedProgress : undefined;
   const chosenRef = useRef(false);
@@ -275,9 +276,9 @@ export function WatchSection({
     : rawData;
   useEffect(() => {
     if (!snapshot && rawData?.available && data?.sources.length) {
-      setPinned({ animeId: anime.id, episode, data: rawData, own: useOwn });
+      setPinned({ animeId: anime.id, episode, member: authStatus === "authenticated", data: rawData, own: useOwn });
     }
-  }, [anime.id, episode, rawData, snapshot, data?.sources.length, useOwn]);
+  }, [anime.id, episode, rawData, snapshot, data?.sources.length, useOwn, authStatus]);
   usePreconnect(data?.sources);
 
   if (notYetOut && releaseDate) {
@@ -329,7 +330,7 @@ export function WatchSection({
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card/40 p-4">
       <Alert><AlertDescription><LoadingMessage failed /></AlertDescription></Alert>
-      <p className="text-xs leading-relaxed text-muted-foreground">Проверяем доступные серии у нескольких источников. У анонсов и редких выпусков видео может ещё не быть.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{authStatus === "anonymous" ? "Этой серии пока нет в Kodik. Войдите, чтобы проверить другие источники." : "У анонсов и редких выпусков видео может ещё не быть."}</p>
       <Button variant="secondary" className="w-fit" disabled={refreshing} onClick={() => {
         setRefreshing(true);
         void refreshSources().catch(() => toast.error("Источники временно недоступны. Попробуйте позже.")).finally(() => setRefreshing(false));

@@ -26,14 +26,14 @@ export function startIndexNow(prisma: PrismaClient, log: FastifyBaseLogger): voi
     const startedAt = new Date();
     try {
       const anime = await prisma.anime.findMany({
-        where: { AND: [{ updatedAt: { gte: since } }, contentGuardWhere(true)] },
+        where: { AND: [{ updatedAt: { gte: since } }, contentGuardWhere(false)] },
         orderBy: { members: { sort: "desc", nulls: "last" } },
-        select: { id: true, slug: true, type: true },
+        select: { id: true, slug: true, type: true, airing: true, watchAvailability: { select: { hasPlayer: true } } },
         take: 40_000,
       });
       // A running show's newest episode has its own page — and that page is
       // what people look for on the day it comes out.
-      const series = anime.filter((a) => a.type !== "MOVIE");
+      const series = anime.filter((a) => a.type !== "MOVIE" && a.airing !== "UPCOMING" && a.watchAvailability?.hasPlayer);
       const latest = series.length
         ? await prisma.playerSource.groupBy({
             by: ["animeId"],
@@ -77,6 +77,10 @@ export function startIndexNow(prisma: PrismaClient, log: FastifyBaseLogger): voi
           ),
         );
         const statuses = results.map((r) => (r.status === "fulfilled" ? r.value.status : "error"));
+        if (!results.some((r) => r.status === "fulfilled" && r.value.ok)) {
+          log.warn({ urls: urlList.length, statuses }, "indexnow batch rejected");
+          return;
+        }
         log.info({ urls: urlList.length, statuses }, "indexnow batch sent");
         sent += urlList.length;
       }

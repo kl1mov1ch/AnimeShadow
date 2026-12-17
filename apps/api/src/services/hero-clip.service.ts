@@ -48,6 +48,9 @@ const RENDITIONS = [
 
 const FILE = /^(\d+)-([0-9a-f]{10})-(hd|sd)\.mp4$/;
 
+// Optional silent MP4 supplied by an editor, including for upcoming titles.
+const CUSTOM_FILE = /^(\d+)-custom-[0-9a-f]{10}\.mp4$/;
+
 /**
  * Short muted clips for the homepage hero, made on this server.
  *
@@ -107,7 +110,7 @@ export class HeroClipService {
 
   /** The file behind a clip's address, or null for anything else. */
   path(file: string): string | null {
-    return FILE.test(file) ? join(this.dir, file) : null;
+    return FILE.test(file) || CUSTOM_FILE.test(file) ? join(this.dir, file) : null;
   }
 
   async refresh(): Promise<void> {
@@ -119,18 +122,20 @@ export class HeroClipService {
     this.running = true;
     try {
       await mkdir(this.dir, { recursive: true });
+      await this.index();
       const ids = (await this.spotlightIds()).slice(0, 8);
       const wanted = new Set<string>();
       let made = 0;
       const missed: number[] = [];
       for (const id of ids) {
+        const previous = this.clips[String(id)];
+        if (previous?.hd.includes("-custom-")) continue;
         const plan = await this.plan(id);
         if (!plan) {
+          if (previous) for (const url of Object.values(previous)) wanted.add(url.slice(url.lastIndexOf("/") + 1));
           missed.push(id);
           continue;
         }
-        // A title keeps the clip it has while a new one is being made.
-        const previous = this.clips[String(id)];
         for (const rendition of RENDITIONS) {
           const file = `${id}-${plan.key}-${rendition.name}.mp4`;
           wanted.add(file);
@@ -351,7 +356,7 @@ export class HeroClipService {
   private async sweep(wanted: Set<string>): Promise<number> {
     let removed = 0;
     for (const file of await readdir(this.dir).catch(() => [] as string[])) {
-      if (wanted.has(file)) continue;
+      if (!FILE.test(file) || wanted.has(file)) continue;
       await rm(join(this.dir, file), { force: true });
       removed += 1;
     }
@@ -361,9 +366,16 @@ export class HeroClipService {
   private async index(): Promise<void> {
     const clips: HeroClips = {};
     for (const file of await readdir(this.dir).catch(() => [] as string[])) {
+      const custom = CUSTOM_FILE.exec(file);
+      if (custom) {
+        const url = `/api/hero/${file}`;
+        clips[custom[1]!] = { hd: url, sd: url };
+        continue;
+      }
       const match = FILE.exec(file);
       if (!match) continue;
       const entry = (clips[match[1]!] ??= {} as HeroClips[string]);
+      if (entry.hd?.includes("-custom-")) continue;
       entry[match[3] as "hd" | "sd"] = `/api/hero/${file}`;
     }
     // Only titles with both sizes made.

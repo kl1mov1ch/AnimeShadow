@@ -20,6 +20,7 @@ export class ApiRequestError extends Error {
 }
 
 let authToken: string | null = null;
+export const hasAuthToken = () => authToken != null;
 
 /** Set by the auth layer so subsequent requests carry the bearer token. */
 export function setAuthToken(token: string | null): void {

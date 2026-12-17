@@ -1,4 +1,4 @@
-import { formatUsd, PROMO, type PromoState, promoRoundEnd, promoSecondMonthUsd } from "@animeshadow/shared";
+import { formatUsd, PROMO, type PromoState, promoSecondMonthUsd } from "@animeshadow/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CrownIcon, GiftIcon, SparklesIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -89,7 +89,7 @@ export function PromoStrip({ className }: { className?: string }) {
           <span className="text-foreground/75"> · второй −{PROMO.discountPercent}%</span>
         </span>
       </span>
-      <PromoTimer until={promoRoundEnd()} />
+      <span className="text-xs text-muted-foreground">Для новых аккаунтов</span>
     </div>
   );
 }

@@ -115,7 +115,7 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
         >
           {children ?? <BellIcon className={cn("size-[18px]", unread > 0 && "text-foreground")} />}
           {unread > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
+            <span className="absolute right-0 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
               {unread > 99 ? "99+" : unread}
             </span>
           )}

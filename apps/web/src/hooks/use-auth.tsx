@@ -90,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearSession = useCallback(() => {
     setAuthToken(null);
+    void apiRequest("/anime/media-logout", { method: "POST", keepalive: true }).catch(() => undefined);
     writeSession(null);
     setUser(null);
     setStatus("anonymous");

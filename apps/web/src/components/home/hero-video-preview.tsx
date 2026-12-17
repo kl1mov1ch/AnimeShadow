@@ -14,14 +14,14 @@ export function HeroVideoPreview({ animeId, visible, onPlayingChange }: { animeI
     const timer = setTimeout(() => setSettled(true), 400);
     return () => clearTimeout(timer);
   }, [visible]);
-  const { data, isSuccess } = useQuery({
-    queryKey: ["hero-clips"], staleTime: 5 * 60_000, enabled: settled && visible,
+  const { data, isFetched } = useQuery({
+    queryKey: ["hero-clips"], staleTime: 5 * 60_000, enabled: settled && visible, retry: false,
     queryFn: ({ signal }) => apiRequest<HeroClips>("/hero-clips", { signal }),
   });
   const clips = data?.[animeId];
   const { data: external } = useQuery({
     queryKey: ["direct-preview", animeId], staleTime: 10 * 60_000,
-    enabled: settled && visible && isSuccess && (!clips || localFailed),
+    enabled: settled && visible && isFetched && (!clips || localFailed),
     queryFn: ({ signal }) => apiRequest<{ preview: DirectPreview | null }>(`/anime/${animeId}/preview`, { signal }), retry: false,
   });
   const local = clips && !localFailed ? window.innerWidth <= 768 ? clips.sd : clips.hd : null;
@@ -45,12 +45,13 @@ function PreviewClip({ url, onPlayingChange, onFailure }: { url: string; onPlayi
     const arm = () => { clearTimeout(stall); stall = setTimeout(fail, 5000); };
     const started = () => { clearTimeout(stall); if (alive) setPlaying(true); };
     const ready = () => { if (!done) void video.play().catch(fail); };
-    const time = () => { if (video.currentTime >= 8) { done = true; setPlaying(false); video.pause(); video.removeAttribute("src"); video.load(); } };
+    const time = () => { if (!done && (video.ended || video.currentTime >= 12)) { done = true; clearTimeout(stall); setPlaying(false); video.pause(); video.removeAttribute("src"); video.load(); } };
     video.addEventListener("canplay", ready);
     video.addEventListener("playing", started);
     video.addEventListener("waiting", arm);
     video.addEventListener("error", fail);
     video.addEventListener("timeupdate", time);
+    video.addEventListener("ended", time);
     // Restore on every setup, including React Strict Mode's setup/cleanup/setup.
     video.muted = true;
     video.src = url.startsWith("/") ? `${(import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "")}${url}` : url;
@@ -62,6 +63,7 @@ function PreviewClip({ url, onPlayingChange, onFailure }: { url: string; onPlayi
       video.removeEventListener("waiting", arm);
       video.removeEventListener("error", fail);
       video.removeEventListener("timeupdate", time);
+      video.removeEventListener("ended", time);
       video.pause(); video.removeAttribute("src"); video.load();
     };
   }, [url, onFailure]);
@@ -69,6 +71,6 @@ function PreviewClip({ url, onPlayingChange, onFailure }: { url: string; onPlayi
     onPlayingChange(playing && !failed);
     return () => onPlayingChange(false);
   }, [playing, failed, onPlayingChange]);
-  return <video ref={ref} aria-hidden muted playsInline preload="auto" disablePictureInPicture
-    className={`pointer-events-none absolute inset-0 z-10 size-full object-cover transition-opacity duration-500 ${playing && !failed ? "opacity-100" : "opacity-0"}`} />;
+  return <video ref={ref} aria-hidden tabIndex={-1} muted playsInline controls={false} disableRemotePlayback draggable={false} preload="auto" disablePictureInPicture
+    className={`pointer-events-none absolute inset-0 z-[11] size-full object-cover transition-opacity duration-500 ${playing && !failed ? "opacity-100" : "opacity-0"}`} />;
 }

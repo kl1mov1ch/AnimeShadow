@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { levelEffectSchema } from "./level-effects.js";
 import { avatarFrameSchema, feedEventSchema, profileTitleSchema, titleIconSchema } from "./profile.js";
 
 /** Someone, as a list of people shows them. */
@@ -29,6 +30,7 @@ export type UserCard = z.infer<typeof userCardSchema>;
 export const directoryUserCardSchema = userCardSchema.omit({ episodes: true }).extend({
   episodes: z.number().int().nonnegative().nullable(),
   titlesCompleted: z.number().int().nonnegative().nullable().optional(),
+  levelEffect: levelEffectSchema.nullable().optional(),
   xp: z.number().int().nonnegative().nullable(),
 });
 export type DirectoryUserCard = z.infer<typeof directoryUserCardSchema>;

@@ -422,95 +422,58 @@ export class CatalogService {
     );
   }
 
-  /**
-   * The hero carousel's own small ranking algorithm: blend the community
-   * score, how many people track it, whether it's currently airing, and — the
-   * part no upstream API can give us — how much *our own* visitors have
-   * actually engaged with it lately (watch sessions, list adds, comments).
-   * The final order is re-shuffled with a day-keyed seed so the same handful
-   * of "best" titles don't sit frozen at #1 forever; the ranking itself is
-   * what decides who's even in the running.
-   */
-  /**
-   * The homepage hero: what is airing right now and popular in Russia.
-   *
-   * Two signals, both from a Russian-speaking audience: Shikimori's ongoing
-   * titles in order of popularity (how many of its users have them in their
-   * lists), and what our own visitors opened and watched this week. Only
-   * titles that are actually airing make it, ranked by the two together.
-   * Titles our own player plays come first: the hero shows a clip only for
-   * them (HeroClipService cuts it from that stream), and they play without
-   * the provider's ads; others only fill the places left. Ordered most
-   * popular first — the hero opens on the title most people came for.
-   *
-   * Falls back to the local airing lists when Shikimori doesn't answer.
-   */
+  /** A seasonal balance of fresh releases and the most anticipated premieres. */
   private async pickHeroLineup(lang: Locale, allowAdult: boolean, fallback: AnimeSummary[]): Promise<AnimeDetail[]> {
-    const shiki = await withTimeout(
-      this.shikimori
-        .listAnimes({
-          status: "ongoing",
-          order: "popularity",
-          kind: "tv,ona",
-          limit: 30,
-          censored: true,
-          rating: allowAdult ? "!rx" : "!rx,!r_plus",
-        })
-        .catch((error: unknown) => {
-          this.logger.warn({ error }, "hero: Shikimori ongoing list failed");
-          return [];
-        }),
-      8_000,
-      [],
-    );
-    if (shiki.length > 0) await persistAnimeSummaries(shiki.map(shikiToSummary)).catch(() => undefined);
-    const shikiRank = new Map(shiki.map((a, i) => [a.id, i]));
-
-    // Our visitors this week: title-page views and time in the player.
-    const since = new Date(Date.now() - 7 * 86_400_000);
-    const siteViews = await this.prisma.$queryRaw<Array<{ id: number; views: number }>>`
-      SELECT (substring(path from '^/anime/([0-9]+)'))::int AS id, COUNT(*)::int AS views
-      FROM "PageView"
-      WHERE "createdAt" >= ${since} AND path ~ '^/anime/[0-9]' AND (device IS NULL OR device <> 'bot')
-      GROUP BY 1 ORDER BY 2 DESC LIMIT 40
-    `.catch(() => [] as Array<{ id: number; views: number }>);
-    const views = new Map(siteViews.map((r) => [r.id, r.views]));
-
-    const ids = [...new Set([...shiki.map((a) => a.id), ...siteViews.map((r) => r.id), ...fallback.map((a) => a.id)])].slice(0, 45);
-    if (ids.length === 0) return [];
-    const [rows, engagement] = await Promise.all([
-      this.prisma.anime.findMany({
-        where: withContentGuard({ id: { in: ids }, airing: "AIRING" }, allowAdult),
-        select: { id: true, imageUrl: true, imageLargeUrl: true, watchAvailability: { select: { hasPlayer: true, hasCustomPlayer: true } } },
-      }),
-      this.engagementScores(ids),
+    const now = new Date();
+    const recent = new Date(now.getTime() - 115 * 86_400_000);
+    const upcomingEnd = new Date(now.getTime() + 120 * 86_400_000);
+    const base: Prisma.AnimeWhereInput = { type: { in: ["TV", "ONA", "MOVIE"] } };
+    const [releases, upcoming] = await Promise.all([
+      this.queryCache({ ...base, airing: { in: ["AIRING", "FINISHED"] }, airedFrom: { gte: recent, lte: now } }, "members", 24, allowAdult),
+      this.queryCache({ ...base, airing: "UPCOMING", airedFrom: { gte: now, lte: upcomingEnd } }, "members", 20, allowAdult),
     ]);
+    const ids = [...new Set(releases.map((anime) => anime.id))];
+    const [engagement, sources] = await Promise.all([
+      this.engagementScores(ids),
+      this.prisma.playerSource.findMany({
+        where: { animeId: { in: ids }, format: "hls" },
+        select: { animeId: true },
+      }),
+    ]);
+    const playable = new Set(sources.map((source) => source.animeId));
+    const byPopularity = (pool: AnimeSummary[], useEngagement: boolean) => pool
+      .map((anime, index) => ({
+        anime,
+        score: (pool.length - index) / Math.max(1, pool.length) * .78 +
+          (useEngagement ? Math.min(1, Math.log10(1 + (engagement.get(anime.id) ?? 0)) / 2) * .22 : 0),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .map(({ anime }) => anime);
+    const airing = byPopularity(releases, true);
+    const expected = byPopularity(upcoming, false);
 
-    const maxViews = Math.max(1, ...views.values());
-    const ranked = rows
-      .filter((r) => r.imageUrl || r.imageLargeUrl)
-      .filter((r) => r.watchAvailability?.hasPlayer !== false)
-      .map((r) => {
-        const rank = shikiRank.get(r.id);
-        const rankScore = rank == null ? 0 : 1 - rank / 30;
-        const siteScore = Math.log10((views.get(r.id) ?? 0) + 1) / Math.log10(maxViews + 1);
-        const engagementScore = Math.min(1, Math.log10((engagement.get(r.id) ?? 0) + 1) / 2);
-        return {
-          id: r.id,
-          own: r.watchAvailability?.hasCustomPlayer === true,
-          score: rankScore * 0.6 + siteScore * 0.28 + engagementScore * 0.12,
-        };
-      })
-      .sort((a, b) => b.score - a.score);
-    const scored = [...ranked.filter((r) => r.own), ...ranked.filter((r) => !r.own)]
-      .slice(0, 6)
-      .sort((a, b) => b.score - a.score);
-
-    if (scored.length < 4) return this.pickTrendingSpotlights(fallback, lang);
-
-    const details = await Promise.all(scored.map((s) => this.getAnimeById(s.id, lang).catch(() => null)));
-    const lineup = details.filter((d): d is AnimeDetail => d != null);
-    return Promise.all(lineup.map((anime) => this.resolveSpotlightBanner(anime)));
+    // Keep at most one entry per subtitle/season of a series where titles
+    // share the same stem, and rotate within the shortlist each Moscow day.
+    const distinct = new Set<string>();
+    const take = (pool: AnimeSummary[], count: number) => {
+      const result: AnimeSummary[] = [];
+      for (const anime of pool) {
+        const stem = anime.title.normalize("NFKC").toLowerCase().split(/[:：]/)[0]!
+          .replace(/\s+(?:season|part|cour)\s+\d+.*$/i, "").replace(/\s+\d+(?:st|nd|rd|th)?\s+season.*$/i, "").trim();
+        if (distinct.has(stem)) continue;
+        distinct.add(stem);
+        result.push(anime);
+        if (result.length === count) break;
+      }
+      return result;
+    };
+    const shortlist = seededShuffle(airing.slice(0, 12), `seasonal-releases:${todayKey()}`);
+    const recentPicks = take([...shortlist.filter((anime) => playable.has(anime.id)), ...shortlist], 4);
+    const premieres = take(seededShuffle(expected.slice(0, 5), `seasonal-premieres:${todayKey()}`), 2);
+    const selected = [...recentPicks, ...premieres];
+    if (selected.length < 6) selected.push(...take([...airing, ...expected, ...fallback], 6 - selected.length));
+    const details = await Promise.all(selected.map((anime) => this.getAnimeById(anime.id, lang).catch(() => null)));
+    return Promise.all(details.filter((anime): anime is AnimeDetail => anime != null).map((anime) => this.resolveSpotlightBanner(anime)));
   }
 
   private async pickTrendingSpotlights(

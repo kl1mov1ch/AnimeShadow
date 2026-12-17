@@ -1,24 +1,42 @@
 import type { CSSProperties } from "react";
+import {
+  eligibleLevelEffects, LEVEL_EFFECT_SELECTION_FROM, LEVEL_EFFECTS, resolveLevelEffect, type LevelEffect,
+} from "@animeshadow/shared";
+import { toast } from "sonner";
+import { useUpdateProfile } from "@/lib/query";
 import { cn } from "@/lib/utils";
 import type { LevelInfo } from "./profile-level";
 import "./level-visuals.css";
 
-export function LevelLabel({ level }: { level: number }) {
+const effectNames: Record<LevelEffect, string> = {
+  steel: "Стальная звезда", fire: "Пламя", frost: "Мороз", blood: "Багровая печать",
+  lightning: "Гроза", forest: "Дух леса", solar: "Солнце", void: "Бездна",
+  moon: "Лунный свет", ocean: "Прилив", phoenix: "Феникс",
+};
+
+export function LevelLabel({ level, selected, animated = false }: { level: number; selected?: LevelEffect | null | undefined; animated?: boolean }) {
+  const effect = resolveLevelEffect(level, selected);
+  const index = LEVEL_EFFECTS.indexOf(effect);
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-foreground tabular-nums">
-      <span className="text-primary">{level}</span> уровень
+    <span className={cn("level-plaque", animated && "level-plaque-motion")} data-effect={effect} title={effectNames[effect]}>
+      <span className="level-plaque-art" aria-hidden style={{
+        "--level-art-x": `${(index % 4) * 100 / 3}%`,
+        "--level-art-y": `${Math.floor(index / 4) * 50}%`,
+      } as CSSProperties} />
+      <span className="level-plaque-text">{level} <span>ур.</span></span>
     </span>
   );
 }
 
-export function LevelBadge({ info, size = 56, className, animated = size >= 48 }: {
-  info: LevelInfo; size?: number; className?: string; animated?: boolean;
+export function LevelBadge({ info, size = 56, className, animated = size >= 48, selected }: {
+  info: LevelInfo; size?: number; className?: string; animated?: boolean; selected?: LevelEffect | null | undefined;
 }) {
   const { tier, level } = info;
   const icon = Math.floor(tier.grade / 3);
+  const effect = resolveLevelEffect(level, selected);
   const title = `Уровень ${level} · ${tier.name} · ${tier.anime}`;
   return (
-    <span role="img" aria-label={title} title={title}
+    <span role="img" aria-label={title} title={title} data-effect={effect}
       className={cn("rank-emblem", animated && "rank-emblem-motion", className)}
       style={{ width: size, height: size, "--rank-color": tier.colors[1] } as CSSProperties}>
       {size >= 36 && <span className="rank-art" style={{
@@ -32,20 +50,36 @@ export function LevelBadge({ info, size = 56, className, animated = size >= 48 }
   );
 }
 
-export function LevelBar({ info, labels = true, className }: { info: LevelInfo; labels?: boolean; className?: string }) {
-  const percent = Math.round(Math.max(0, Math.min(1, info.progress)) * 100);
-  const maxed = info.ceiling === info.floor;
-  const remaining = Math.max(0, info.ceiling - info.xp);
+export function LevelExperience({ info, className }: { info: LevelInfo; className?: string }) {
+  const number = (value: number) => value.toLocaleString("ru-RU");
   return (
-    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
-      <div role="progressbar" aria-label="Опыт до следующего уровня" aria-valuemin={0} aria-valuemax={100}
-        aria-valuenow={percent} className="rank-track" style={{ "--rank-color": info.tier.colors[1] } as CSSProperties}>
-        <div key={info.level} style={{ width: percent + "%" }} />
-      </div>
-      {labels && <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] tabular-nums">
-        <span className="font-semibold">{info.xp.toLocaleString("ru-RU")} XP · {percent}%</span>
-        <span className="text-muted-foreground">{maxed ? "Максимальный уровень" : `Ещё ${remaining.toLocaleString("ru-RU")} XP до ур. ${info.level + 1}`}</span>
-      </div>}
-    </div>
+    <p className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums", className)}>
+      <strong className="font-semibold">{number(info.xp)} XP</strong>
+      <span className="text-muted-foreground">
+        {info.floor === info.ceiling
+          ? "Максимальный уровень"
+          : `Ещё ${number(Math.max(0, info.ceiling - info.xp))} XP до уровня ${info.level + 1}`}
+      </span>
+    </p>
+  );
+}
+
+export function LevelEffectPicker({ level, selected }: { level: number; selected?: LevelEffect | null | undefined }) {
+  const update = useUpdateProfile();
+  if (level < LEVEL_EFFECT_SELECTION_FROM) return <p className="text-xs text-muted-foreground">Выбор эффекта откроется на уровне {LEVEL_EFFECT_SELECTION_FROM}.</p>;
+  const available = eligibleLevelEffects(level);
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted-foreground">Эффект уровня</span>
+      <select value={selected && available.includes(selected) ? selected : ""} disabled={update.isPending}
+        className="min-h-9 max-w-full rounded-lg border border-border bg-card px-2 text-foreground"
+        onChange={(event) => {
+          const value = available.find((effect) => effect === event.target.value) ?? null;
+          update.mutate({ levelEffect: value }, { onError: () => toast.error("Не удалось сохранить эффект") });
+        }}>
+        <option value="">По уровню</option>
+        {available.map((effect) => <option key={effect} value={effect}>{effectNames[effect]}</option>)}
+      </select>
+    </label>
   );
 }

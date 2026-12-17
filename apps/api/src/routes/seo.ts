@@ -124,7 +124,7 @@ export const seoRoutes: FastifyPluginAsync = async (fastify) => {
         where: {
           kind: { not: "subtitles" },
           episodesCount: { gt: 0 },
-          anime: { AND: [contentGuardWhere(false), { type: { not: "MOVIE" } }, { watchAvailability: { is: { hasPlayer: true } } }] },
+          anime: { AND: [contentGuardWhere(false), { type: { not: "MOVIE" }, airing: { not: "UPCOMING" } }, { watchAvailability: { is: { hasPlayer: true } } }] },
         },
         _max: { episodesCount: true },
       });
@@ -145,9 +145,8 @@ export const seoRoutes: FastifyPluginAsync = async (fastify) => {
       for (let i = 1; i <= Math.max(1, Math.ceil(count / ANIME_PER_SITEMAP)); i++) parts.push(`sitemap-anime-${i}.xml`);
       const episodes = (await episodeTitles()).reduce((sum, t) => sum + t.released, 0);
       for (let i = 1; i <= Math.ceil(episodes / EPISODES_PER_SITEMAP); i++) parts.push(`sitemap-episodes-${i}.xml`);
-      const now = new Date().toISOString();
       return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${parts
-        .map((p) => `<sitemap><loc>${SITE}/${p}</loc><lastmod>${now}</lastmod></sitemap>`)
+        .map((p) => `<sitemap><loc>${SITE}/${p}</loc></sitemap>`)
         .join("\n")}\n</sitemapindex>\n`;
     });
   });

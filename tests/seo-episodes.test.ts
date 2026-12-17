@@ -71,9 +71,12 @@ test("an episode no player has yet is not a page, and a wrong address moves to t
 test("the title page reads like the top results, links every episode and answers the usual questions", async () => {
   const page = await renderer().render("/anime/7-jujutsu-kaisen");
   const html = page.html!;
-  assert.match(html, /<title>Магическая битва \(2020\) смотреть онлайн все серии бесплатно \| AnimeShadow<\/title>/);
+  assert.match(html, /<title>Магическая битва \(2020\) — смотреть аниме онлайн \| AnimeShadow<\/title>/);
   assert.match(html, /href="\/anime\/7-jujutsu-kaisen\/episode\/12"/);
   assert.match(html, /"@type":"FAQPage"/);
   assert.match(html, /Сколько серий в аниме «Магическая битва»\?/);
   assert.match(html, /JJK/);
+  assert.match(html, /Доступно 12 серий/);
+  assert.match(html, /href="#watch"/);
+  assert.match(html, /Гостям доступен Kodik/);
 });

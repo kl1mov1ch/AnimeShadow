@@ -59,7 +59,17 @@
     if (loading) return;
     loading = true; load.disabled = true; message('Ищем доступные озвучки…');
     var xhr = new XMLHttpRequest(); xhr.open('GET', '/api/tv/sources/' + player.getAttribute('data-anime')); xhr.timeout = 35000;
+    try {
+      var session = JSON.parse(localStorage.getItem('animeshadow.auth.v1') || 'null');
+      if (session && session.token) xhr.setRequestHeader('Authorization', 'Bearer ' + session.token);
+    } catch (_) {}
     xhr.onload = function () {
+      if (xhr.status === 401 || xhr.status === 403) {
+        loading = false; load.disabled = false;
+        message('Для плеера AnimeShadow нужен аккаунт. ');
+        var login = document.createElement('a'); login.href = '/login'; login.textContent = 'Войти';
+        if (status) status.appendChild(login); return;
+      }
       loading = false; load.disabled = false;
       if (xhr.status !== 200) { message('Не удалось загрузить озвучки. Нажмите «Загрузить озвучки» ещё раз.'); return; }
       try {

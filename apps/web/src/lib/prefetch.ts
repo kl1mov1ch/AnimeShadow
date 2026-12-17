@@ -1,7 +1,7 @@
 import type { AnimeStats, WatchResponse } from "@animeshadow/shared";
 import { animeIdFromReference } from "@animeshadow/shared";
 import { readLocale } from "@/i18n";
-import { apiRequest } from "./api";
+import { apiRequest, hasAuthToken } from "./api";
 import { animeQueryOptions, queryClient, queryKeys } from "./query";
 
 /** The title page's code: fetched once, alongside its data. */
@@ -28,7 +28,7 @@ export function prefetchAnime(param: string, full = true): void {
   const id = animeIdFromReference(param);
   if (id == null) return;
   void queryClient.prefetchQuery({
-    queryKey: queryKeys.watch(id),
+    queryKey: queryKeys.watch(id, hasAuthToken()),
     queryFn: ({ signal }) => apiRequest<WatchResponse>(`/anime/${id}/watch`, { signal }),
     staleTime: 15 * 60_000,
   });

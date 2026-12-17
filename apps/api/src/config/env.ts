@@ -220,6 +220,7 @@ const envSchema = z.object({
   YANDEX_VERIFICATION: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
   GOOGLE_SITE_VERIFICATION: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
   BING_VERIFICATION: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+  PLAYER_PROMO_START: z.string().datetime().optional(),
   INDEXNOW_KEY: z.preprocess(
     (value) => (value === "" ? undefined : value),
     z.string().regex(/^[A-Za-z0-9-]{8,128}$/).optional(),

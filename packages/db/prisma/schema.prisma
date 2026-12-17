@@ -107,6 +107,7 @@ model User {
   /// The achievement each one needs is re-checked in profile.service.ts on
   /// every write, so a key here is never trusted on its own.
   avatarFrame           String?
+  levelEffect           String?
   guessScore            GuessScore?
   openingScore          OpeningScore?
   dailyAttempts         DailyAttempt[]

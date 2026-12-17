@@ -295,7 +295,7 @@ function ProfileModalBody({
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
               {profile.username && <span>@{profile.username}</span>}
               {!profile.hidden.profile && (
-                <LevelLabel level={level.level} />
+                <LevelLabel level={level.level} selected={profile.levelEffect} />
               )}
               <span className={cn("inline-flex items-center gap-1 font-medium", online.text)}>
                 <span className={cn("size-1.5 rounded-full", online.dot)} />
@@ -436,7 +436,7 @@ function ProfileModalBody({
                 ["--tw-ring-color" as string]: `color-mix(in srgb, ${level.tier.colors[0]} 30%, transparent)`,
               }}
             >
-              <LevelBadge info={level} size={44} animated={false} />
+              <LevelBadge info={level} size={44} animated={false} selected={profile.levelEffect} />
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline gap-2 font-display text-base leading-tight" style={{ color: level.tier.colors[0] }}>
                   {level.tier.name}

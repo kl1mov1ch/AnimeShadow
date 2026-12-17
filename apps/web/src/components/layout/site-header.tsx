@@ -256,7 +256,7 @@ export function SiteHeader() {
               {FEATURES.lightTheme && <ThemeToggle />}
               {(canInstall || isIosSafari) && <InstallAppButton />}
             </div>
-            <NotificationBell className="hdr-bell hidden md:grid" />
+            <NotificationBell className="hdr-bell relative z-10 hidden md:mr-4 md:grid" />
             <div className="hidden md:block">
               <UserMenu />
             </div>

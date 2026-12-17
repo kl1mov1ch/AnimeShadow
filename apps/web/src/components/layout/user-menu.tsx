@@ -81,7 +81,7 @@ export function UserMenu() {
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative" aria-label={t("common.account")}>
-          <HeaderAvatar user={user} />
+          <HeaderAvatar user={user} className="size-8" />
           {needsSetup && <span aria-hidden className="absolute right-0 top-0 size-2.5 rounded-full bg-primary ring-2 ring-background" />}
         </Button>
       </DropdownMenuTrigger>
@@ -108,7 +108,7 @@ export function UserMenu() {
                 </span>
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   <span className="min-w-0 break-all">{handle ? `@${handle}` : user.email}</span>
-                  {level !== null && <LevelLabel level={level} />}
+                  {level !== null && <LevelLabel level={level} selected={profile?.levelEffect} />}
                 </span>
                 <ProLeft />
               </span>

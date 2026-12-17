@@ -17,7 +17,7 @@ import { AvatarFrameGallery } from "../avatar-frame-gallery";
 import { levelOf } from "../profile-level";
 import { BannerEditButtons } from "../profile-media-editor";
 import { ProfileBanner } from "../profile-banner";
-import { LevelBar, LevelLabel } from "../level-visuals";
+import { LevelEffectPicker, LevelExperience, LevelLabel } from "../level-visuals";
 import { ShareProfileButton } from "../share-profile";
 import type { ProfileMedia } from "../use-profile-media";
 import { plural } from "./format";
@@ -69,8 +69,6 @@ export function ProfileStage({
   const t = useT();
   const level = useMemo(() => levelOf(profile), [profile]);
   const showProgress = own || (!profile.hidden.profile && !profile.hidden.stats);
-  const maxLevel = level.floor === level.ceiling;
-  const xpRemaining = Math.max(0, level.ceiling - level.xp);
   const [opened, setOpened] = useState<EarnedAchievement | null>(null);
   const initial = (profile.displayName || "?").charAt(0).toUpperCase();
   const since = new Date(profile.memberSince).toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
@@ -157,7 +155,7 @@ export function ProfileStage({
           </div>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             {profile.username && <span className="break-all">@{profile.username}</span>}
-            <LevelLabel level={level.level} />
+            <LevelLabel level={level.level} selected={profile.levelEffect} animated />
             {presence && (
               <span className={cn("inline-flex items-center gap-1.5", profile.onlineStatus === "ONLINE" ? "text-emerald-400" : "text-amber-400")}>
                 <span className="size-1.5 rounded-full bg-current" />
@@ -167,13 +165,9 @@ export function ProfileStage({
             <span className="text-muted-foreground/70">· на сайте с {since}</span>
           </p>
           {showProgress && (
-            <div className="mt-1 flex w-full max-w-64 flex-col gap-1.5">
-              <p className="text-xs leading-snug text-muted-foreground tabular-nums">
-                {maxLevel ? "Максимальный уровень" : (
-                  <>До уровня {level.level + 1} · <strong className="font-semibold text-foreground">{xpRemaining.toLocaleString("ru-RU")} XP</strong></>
-                )}
-              </p>
-              <LevelBar info={level} labels={false} />
+            <div className="mt-1 flex flex-col gap-1.5">
+              <LevelExperience info={level} />
+              {own && <LevelEffectPicker level={level.level} selected={profile.levelEffect} />}
             </div>
           )}
           {profile.bio && <Bio text={profile.bio} />}

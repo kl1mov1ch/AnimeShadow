@@ -198,7 +198,8 @@ function AnimeDetailView({ param }: { param: string }) {
         }
       : data
         ? {
-            title: t("seo.titleTemplate", { title: seoTitle }),
+            title: data.airing === "UPCOMING" ? `${seoTitle} — дата выхода и описание | AnimeShadow`
+              : data.hasPlayer === false ? `${seoTitle} — описание и отзывы | AnimeShadow` : t("seo.titleTemplate", { title: seoTitle }),
             description: t("seo.descriptionTemplate", {
               title: seoTitle,
               type: labels.typeLabel(data.type),
@@ -532,10 +533,9 @@ function AnimeDetailView({ param }: { param: string }) {
         title={t("detail.sections.watch")}
         className="min-w-0 max-sm:p-2.5"
       >
+        {data.airing !== "UPCOMING" && <GuestPlayerBanner />}
         <WatchSection anime={data} title={title} active episode={episode} onEpisodeChange={setEpisode} startAt={startAt} />
       </Panel>
-
-      <GuestPlayerBanner />
 
       {/* Under the player: on the left what the title is (the description)
           and what viewers did with it (their marks, beside it on a wide

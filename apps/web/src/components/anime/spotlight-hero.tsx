@@ -11,6 +11,7 @@ import {
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { HeroVideoPreview } from "@/components/home/hero-video-preview";
 import { Button } from "@/components/ui/button";
 import { MorphIcon } from "@/components/ui/morph-icon";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,7 +25,7 @@ import { useLibrary, useUpsertLibraryEntry } from "@/lib/query";
 import { cn } from "@/lib/utils";
 
 /** How long a title stays up. */
-const SLIDE_MS = 10_000;
+const SLIDE_MS = 13_000;
 /** How long each frame of it shows before the next fades in. */
 const FRAME_MS = 4_000;
 /** Frames per title: as many as fit in a slide. */
@@ -94,6 +95,7 @@ export function SpotlightHero({ items }: { items: AnimeDetail[] }) {
   const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0);
   const [stopped, setStopped] = useState(false);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
   const clockRef = useRef({ key: "", remaining: SLIDE_MS });
   const paused = hidden || stopped || !onScreen;
 
@@ -190,10 +192,13 @@ export function SpotlightHero({ items }: { items: AnimeDetail[] }) {
               under={i === under}
               // The next title's first frame is fetched ahead, quietly.
               warm={i === (index + 1) % count}
-              paused={paused || calm}
+              paused={paused || calm || previewPlaying}
               first={i === 0}
             />
           ))}
+          {!paused && !calm && (
+            <HeroVideoPreview key={current.id} animeId={current.id} visible onPlayingChange={setPreviewPlaying} />
+          )}
           {!calm && <button type="button" onClick={() => setStopped((v) => !v)}
             aria-label={stopped ? "Продолжить слайдер" : "Приостановить слайдер"}
             className="absolute right-3 top-3 z-30 grid size-9 place-items-center rounded-full border border-white/15 bg-black/40 text-white hover:bg-black/65">
@@ -205,7 +210,7 @@ export function SpotlightHero({ items }: { items: AnimeDetail[] }) {
             className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-3/4 bg-gradient-to-t from-background from-10% via-background/80 to-transparent lg:hidden"
           />
           {count > 1 && (
-            <div className="absolute inset-y-0 right-3 hidden items-center lg:flex">
+            <div className="absolute inset-y-0 right-3 z-20 hidden items-center lg:flex">
               <HeroArrow label={t("common.next")} onClick={() => go(index + 1, true)}>
                 <ChevronRightIcon className="size-4" />
               </HeroArrow>
@@ -432,6 +437,7 @@ function SlidePitch({ anime, title }: { anime: AnimeDetail; title: string }) {
             {labels.airingLabel(anime.airing)}
           </span>
         )}
+        {anime.airing === "UPCOMING" && <span className="shrink-0 font-semibold text-primary">Скоро</span>}
         <span className="truncate text-foreground/75">{facts.join(" · ")}</span>
       </div>
 
@@ -447,9 +453,9 @@ function SlidePitch({ anime, title }: { anime: AnimeDetail; title: string }) {
 
       <div className="mt-3.5 flex items-center gap-2.5 lg:mt-5">
         <Button asChild size="lg" className="h-11 flex-1 px-6 text-[15px] sm:flex-none">
-          <Link to={`${animeHref(anime)}#watch`} viewTransition>
-            <PlayIcon className="fill-current" />
-            Плеер
+          <Link to={anime.airing === "UPCOMING" ? animeHref(anime) : `${animeHref(anime)}#watch`} viewTransition>
+            {anime.airing !== "UPCOMING" && <PlayIcon className="fill-current" />}
+            {anime.airing === "UPCOMING" ? "Подробнее" : "Смотреть"}
           </Link>
         </Button>
         <KeepButton anime={anime} title={title} />

@@ -145,6 +145,7 @@ export function earnedSources(profile: LevelInput): XpSource[] {
   const earned = profile.achievements.filter((a) => a.earned);
   const byRarity = (r: AchievementRarity) => earned.filter((a) => a.rarity === r).length;
   const raw: Array<Omit<XpSource, "xp">> = [
+    { key: "watch-time", label: "Время просмотра", each: 10, count: Math.floor((profile.stats.levelWatchSeconds ?? 0) / 60), unit: "мин." },
     { key: "episodes", label: "Просмотренные серии", each: 10, count: profile.stats.episodesWatched, unit: plural(profile.stats.episodesWatched, "серия", "серии", "серий") },
     { key: "titles", label: "Досмотренные тайтлы", each: 60, count: profile.stats.titlesCompleted, unit: plural(profile.stats.titlesCompleted, "тайтл", "тайтла", "тайтлов") },
     { key: "legendary", label: "Легендарные достижения", each: RARITY_XP.legendary, count: byRarity("legendary"), unit: "шт." },

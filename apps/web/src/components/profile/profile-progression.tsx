@@ -3,7 +3,7 @@ import { AtSignIcon, BookmarkPlusIcon, CheckIcon, ChevronRightIcon, CrownIcon, F
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { LevelBadge, LevelBar } from "./level-visuals";
+import { LevelBadge, LevelExperience } from "./level-visuals";
 import { RewardRoad } from "./reward-road";
 import { LEVEL_TIERS, levelOf, xpForLevel } from "./profile-level";
 
@@ -48,8 +48,7 @@ type CardTab = "tasks" | "rewards" | "xp" | "ranks";
  * Progression, as one card with a switch: the tasks that grow the profile
  * (one's own), the road of rewards, where the experience came from, and
  * every title of rank. Something is always open — the card is never an
- * empty header with buttons. On top: the level, its title, and the bar to
- * the next level (or, compact, a line with how much is left).
+ * empty header with buttons. On top: the level, its title, and the XP needed for the next level.
  */
 export function LevelCard({
   profile,
@@ -61,7 +60,7 @@ export function LevelCard({
   profile: PublicProfile;
   own: boolean;
   actions?: ProfileTaskActions;
-  /** A line instead of the badge and the bar — for a page that shows them. */
+  /** A line instead of the badge — for a page that shows them. */
   compact?: boolean;
   className?: string;
 }) {
@@ -108,7 +107,7 @@ export function LevelCard({
       ) : (
         <div className="flex items-center gap-4">
           <span className="grid shrink-0 place-items-center">
-            <LevelBadge info={info} size={72} />
+            <LevelBadge info={info} size={72} selected={profile.levelEffect} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Уровень профиля</p>
@@ -116,7 +115,7 @@ export function LevelCard({
               {info.tier.name}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{info.tier.anime}</p>
-            <LevelBar info={info} className="mt-2" />
+            <LevelExperience info={info} className="mt-2" />
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@animeshadow/db";
 import {
-  effectiveAvatarFrame, effectiveProfileTitle, levelOf,
+  effectiveAvatarFrame, effectiveProfileTitle, levelOf, levelEffectSchema,
   type DirectoryUserCard, type ProfileStats,
 } from "@animeshadow/shared";
 import { AchievementService } from "../services/achievement.service.js";
@@ -16,12 +16,13 @@ const USER_SELECT = {
   onlineStatus: true, avatarFrame: true, profileTitle: true,
   titlePrefix: true, titleIcon: true, titleUnlocked: true,
   profilePrivacy: true, bio: true, bannerUrl: true, favoriteAnimeIds: true,
-  showcaseAchievementIds: true, bonusXp: true,
+  showcaseAchievementIds: true, bonusXp: true, levelEffect: true,
 } satisfies Prisma.UserSelect;
 
 interface Totals {
   userId: string;
   episodes: bigint;
+  rewardSeconds: bigint;
   completed: bigint;
   rated: bigint;
   listed: bigint;
@@ -57,16 +58,17 @@ export async function publicUserCards(
     prisma.$queryRaw<Totals[]>`
       WITH selected AS (SELECT unnest(ARRAY[${Prisma.join(visibleIds)}]::text[]) AS id),
       episodes AS (SELECT p."userId", count(*) AS n FROM "WatchProgress" p JOIN selected s ON s.id=p."userId" WHERE p.completed=true GROUP BY p."userId"),
+      watch AS (SELECT w."userId", COALESCE(sum(w."rewardSeconds"),0) AS seconds FROM "WatchSession" w JOIN selected s ON s.id=w."userId" GROUP BY w."userId"),
       library AS (SELECT l."userId", count(*) AS listed, count(*) FILTER (WHERE l.status='COMPLETED') AS completed, count(*) FILTER (WHERE l.score IS NOT NULL) AS rated FROM "LibraryEntry" l JOIN selected s ON s.id=l."userId" GROUP BY l."userId"),
       comments AS (SELECT c."userId", count(*) AS n, COALESCE(sum(c."likeCount"),0) AS likes FROM "Comment" c JOIN selected s ON s.id=c."userId" WHERE c."deletedAt" IS NULL GROUP BY c."userId"),
       followers AS (SELECT f."followingId" AS "userId", count(*) AS n FROM "Follow" f JOIN selected s ON s.id=f."followingId" GROUP BY f."followingId"),
       friends AS (SELECT a."followerId" AS "userId", count(*) AS n FROM "Follow" a JOIN selected s ON s.id=a."followerId" JOIN "Follow" b ON b."followerId"=a."followingId" AND b."followingId"=a."followerId" GROUP BY a."followerId")
-      SELECT s.id AS "userId", COALESCE(e.n,0)::bigint AS episodes,
+      SELECT s.id AS "userId", COALESCE(e.n,0)::bigint AS episodes, COALESCE(w.seconds,0)::bigint AS "rewardSeconds",
         COALESCE(l.completed,0)::bigint AS completed, COALESCE(l.rated,0)::bigint AS rated,
         COALESCE(l.listed,0)::bigint AS listed, COALESCE(c.n,0)::bigint AS comments,
         COALESCE(c.likes,0)::bigint AS likes, COALESCE(f.n,0)::bigint AS followers,
         COALESCE(fr.n,0)::bigint AS friends
-      FROM selected s LEFT JOIN episodes e ON e."userId"=s.id
+      FROM selected s LEFT JOIN episodes e ON e."userId"=s.id LEFT JOIN watch w ON w."userId"=s.id
       LEFT JOIN library l ON l."userId"=s.id LEFT JOIN comments c ON c."userId"=s.id
       LEFT JOIN followers f ON f."userId"=s.id LEFT JOIN friends fr ON fr."userId"=s.id
     `,
@@ -91,20 +93,22 @@ export async function publicUserCards(
     };
     const episodes = Number(counts?.episodes ?? 0);
     const completed = Number(counts?.completed ?? 0);
-    const stats: ProfileStats = { episodesWatched: episodes, titlesCompleted: completed, hoursWatched: 0,
+    const stats: ProfileStats = { episodesWatched: episodes, titlesCompleted: completed, hoursWatched: 0, levelWatchSeconds: Number(counts?.rewardSeconds ?? 0),
       meanScore: null, topGenres: [], mostProductiveDay: null, avgSessionMinutes: null, dailyActivity: [], topRated: [] };
-    const xp = levelOf({
+    const level = levelOf({
       achievements: earned, stats, totalCommentLikes: Number(counts?.likes ?? 0),
       favorites: row.favoriteAnimeIds.filter((id) => existingFavorites.has(id)),
       showcaseAchievementIds: row.showcaseAchievementIds.filter((id) => cosmetics.earnedIds.includes(id)),
       avatarUrl: row.avatarUrl, bannerUrl: row.bannerUrl, bio: row.bio, bonusXp: row.bonusXp, hiddenXp: 0,
       counters: { rated: Number(counts?.rated ?? 0), listed: Number(counts?.listed ?? 0), comments: Number(counts?.comments ?? 0), followers: Number(counts?.followers ?? 0), friends: Number(counts?.friends ?? 0) },
-    }).xp;
+    });
+    cosmetics.level = level.level;
     const publicStats = readPrivacy(row.profilePrivacy).stats === "public";
     result.set(row.id, {
       id: row.id, username: row.username, displayName: row.displayName, avatarUrl: row.avatarUrl,
       isPro: cosmetics.pro, onlineStatus: row.onlineStatus as DirectoryUserCard["onlineStatus"],
-      episodes: publicStats ? episodes : null, titlesCompleted: publicStats ? completed : null, xp,
+      episodes: publicStats ? episodes : null, titlesCompleted: publicStats ? completed : null, xp: level.xp,
+      levelEffect: levelEffectSchema.safeParse(row.levelEffect).data ?? null,
       avatarFrame: effectiveAvatarFrame(row.avatarFrame, cosmetics),
       profileTitle: effectiveProfileTitle(row.profileTitle, cosmetics),
       weeklyWatchPlace: cosmetics.weeklyWatchPlace ?? null, monthlyWatchPlace: cosmetics.monthlyWatchPlace ?? null,

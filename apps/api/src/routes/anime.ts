@@ -1,3 +1,5 @@
+import { env } from "../config/env.js";
+import { guestWatch, mediaGrant, requireMedia } from "../lib/player-access.js";
 import { ANIME_WITH_GENRES_INCLUDE, toSummaryDto } from "@animeshadow/db";
 import {
   animeQuerySchema,
@@ -289,21 +291,41 @@ export const animeRoutes: FastifyPluginAsync = async (fastify) => {
     return fetchSkipTimes(id, episode);
   });
 
-  fastify.get("/anime/:id/watch", async (request, reply) => {
+  const community = new TtlCache<{ claimed: number; endsAt: string | null }>(300_000, 1);
+  fastify.get("/community-size", async (_request, reply) => {
+    reply.header("cache-control", "public, max-age=300");
+    return community.wrap("accounts", async () => {
+      const claimed = await fastify.prisma.user.count({ where: { trialUntil: { not: null } } });
+      const endsAt = env.PLAYER_PROMO_START
+        ? new Date(Date.parse(env.PLAYER_PROMO_START) + 5 * 86_400_000).toISOString()
+        : null;
+      return { claimed, endsAt };
+    });
+  });
+
+  fastify.post("/anime/media-logout", async (request, reply) => {
+    mediaGrant(request, reply);
+    return reply.code(204).send();
+  });
+
+  fastify.get("/anime/:id/watch", { preHandler: fastify.optionalAuth }, async (request, reply) => {
     reply.header("cache-control", "private, no-store");
     const { id } = parse(idParams, request.params);
     const { refresh } = parse(
       z.object({ refresh: z.literal("1").optional() }),
       request.query,
     );
-    return slimWatch(await (refresh ? watch.refreshSources(id) : watch.getSources(id)));
+    const response = await (refresh ? watch.refreshSources(id) : watch.getSources(id));
+    if (!request.userId) return guestWatch(response);
+    mediaGrant(request, reply);
+    return slimWatch(response);
   });
 
   fastify.get(
     "/anime/:id/streams/alloha/:translationId/:episode/master.m3u8",
     {
       config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
-      preHandler: fastify.optionalAuth,
+      preHandler: [fastify.optionalAuth, requireMedia],
     },
     async (request, reply) => {
       const { id, translationId, episode } = parse(
@@ -355,7 +377,7 @@ export const animeRoutes: FastifyPluginAsync = async (fastify) => {
     "/anime/:id/streams/kodik/:translationId/:episode/master.m3u8",
     {
       config: { rateLimit: { max: 90, timeWindow: "1 minute" } },
-      preHandler: fastify.optionalAuth,
+      preHandler: [fastify.optionalAuth, requireMedia],
     },
     async (request, reply) => {
       const { id, translationId, episode } = parse(
@@ -388,7 +410,7 @@ export const animeRoutes: FastifyPluginAsync = async (fastify) => {
     "/anime/:id/streams/animevost/:releaseId/:episode/video.mp4",
     {
       config: { rateLimit: { max: 240, timeWindow: "1 minute" } },
-      preHandler: fastify.optionalAuth,
+      preHandler: [fastify.optionalAuth, requireMedia],
     },
     async (request, reply) => {
       const { id, releaseId, episode } = parse(

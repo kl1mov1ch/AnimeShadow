@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { boundedWatchSession, splitWatchDays } from "../apps/api/src/lib/watch-session.ts";
 import { sessionAccount, forgetSession } from "../apps/api/src/lib/session-guard.ts";
 import { registerInputSchema, usernameSchema } from "../packages/shared/src/auth.ts";
-import { levelForXp, xpForLevel, MAX_LEVEL, LEVEL_TIERS } from "../packages/shared/src/levels.ts";
+import { resolveLevelEffect, LEVEL_EFFECTS } from "../packages/shared/src/level-effects.ts";
+import { levelOf, type LevelInput, levelForXp, xpForLevel, MAX_LEVEL, LEVEL_TIERS } from "../packages/shared/src/levels.ts";
 
 test("midnight in Moscow splits a month without losing fractional seconds", () => {
   const end = new Date("2026-11-30T21:00:40.250Z");
@@ -99,4 +100,27 @@ test("PostgreSQL: unique signup handle and independent public rankings", {
     assert.equal(all.top[0]?.userId, user.id);
     throw rollback;
   }, { timeout: 20000 }), (error) => error === rollback);
+});
+
+test("each full credited minute pays 10 XP, independently of episode marks", () => {
+  const xp = (seconds: number, episodesWatched = 0) => levelOf({
+    stats: { episodesWatched, titlesCompleted: 0, levelWatchSeconds: seconds },
+    counters: { rated: 0, listed: 0, comments: 0, followers: 0, friends: 0 },
+    achievements: [], totalCommentLikes: 0, favorites: [], showcaseAchievementIds: [],
+    avatarUrl: null, bannerUrl: null, bio: null, bonusXp: 0, hiddenXp: 0,
+  } as LevelInput).xp;
+  assert.equal(xp(59), 0);
+  assert.equal(xp(60), 10);
+  assert.equal(xp(3600), 600);
+  assert.equal(xp(3600, 1), 610);
+});
+
+test("level frames unlock every 300 levels, selection starts at 1200", () => {
+  LEVEL_EFFECTS.forEach((effect, index) => {
+    assert.equal(resolveLevelEffect(Math.max(1, index * 300)), effect);
+    if (index) assert.equal(resolveLevelEffect(index * 300 - 1), LEVEL_EFFECTS[index - 1]);
+  });
+  assert.equal(resolveLevelEffect(1199, "fire"), "blood");
+  assert.equal(resolveLevelEffect(1200, "fire"), "fire");
+  assert.equal(resolveLevelEffect(1200, "phoenix"), "lightning");
 });

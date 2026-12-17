@@ -87,7 +87,7 @@ export const queryKeys = {
   recommendations: (id: number) => ["anime", id, "recommendations"] as const,
   franchise: (id: number) => ["anime", id, "franchise"] as const,
   animeStats: (id: number) => ["anime", id, "stats"] as const,
-  watch: (id: number) => ["anime", id, "watch"] as const,
+  watch: (id: number, member: boolean) => ["anime", id, "watch", member] as const,
   library: (status?: LibraryStatus) => ["library", status ?? "all"] as const,
   librarySummary: ["library", "summary"] as const,
 };
@@ -124,6 +124,8 @@ export function useDiscover() {
   const { locale } = useLocale();
   return useQuery({
     queryKey: queryKeys.discover(locale),
+    // A cold server can send the local catalogue before the hero is ready.
+    refetchInterval: ({ state }) => state.data && !state.data.spotlights?.length && state.dataUpdateCount < 3 ? 5_000 : false,
     queryFn: ({ signal }) =>
       apiRequest<DiscoverResponse>("/discover", { signal, query: { lang: locale } }),
     staleTime: 5 * 60_000,
@@ -373,10 +375,12 @@ export function useFrameSearch() {
 
 export function useWatchSources(id: number, enabled = true) {
   const client = useQueryClient();
+  const { status } = useAuth();
+  const member = status === "authenticated";
   const query = useQuery<WatchResponse>({
-    queryKey: queryKeys.watch(id),
+    queryKey: queryKeys.watch(id, member),
     refetchInterval: (query) => (query.state.data?.sourcesPending ? 2000 : false),
-    enabled,
+    enabled: enabled && status !== "loading",
     queryFn: ({ signal }) =>
       apiRequest<WatchResponse>(`/anime/${id}/watch`, { signal }),
     staleTime: 30_000,
@@ -387,7 +391,7 @@ export function useWatchSources(id: number, enabled = true) {
       const fresh = await apiRequest<WatchResponse>(`/anime/${id}/watch?refresh=1`, {
         signal: AbortSignal.timeout(20_000),
       });
-      client.setQueryData(queryKeys.watch(id), fresh);
+      client.setQueryData(queryKeys.watch(id, member), fresh);
       return fresh;
     },
   };

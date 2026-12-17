@@ -245,7 +245,7 @@ export function createServices(deps: ContainerDeps): Services {
     anilibria,
     logger: deps.logger,
     spotlightIds: async () =>
-      (await catalog.getDiscover()).spotlights.map((anime) => anime.id),
+      (await catalog.getDiscover()).spotlights.filter((anime) => anime.airing !== "UPCOMING").map((anime) => anime.id),
     resolveSources: (animeId) => watch.getSources(animeId),
     dir: env.HERO_CLIP_DIR ?? join(process.cwd(), "cache", "hero"),
     ffmpeg: env.FFMPEG_PATH,

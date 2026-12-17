@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { levelEffectSchema } from "./level-effects.js";
 import { usernameSchema } from "./auth.js";
 import { earnedAchievementSchema, isEarlyAdopter } from "./achievements.js";
 import { animeSummarySchema } from "./anime.js";
@@ -403,6 +404,7 @@ export type TitleIcon = z.infer<typeof titleIconSchema>;
 export const profileStatsSchema = z.object({
   episodesWatched: z.number().int(),
   hoursWatched: z.number(),
+  levelWatchSeconds: z.number().int().nonnegative().optional(),
   titlesCompleted: z.number().int(),
   meanScore: z.number().nullable(),
   topGenres: z.array(z.object({ name: z.string(), count: z.number().int() })),
@@ -549,6 +551,7 @@ export const publicProfileSchema = z.object({
   /** Earned cosmetics. Null on both means "wearing nothing", which is a
    *  real choice and not the same as never having picked. */
   avatarFrame: avatarFrameSchema.nullable().default(null),
+  levelEffect: levelEffectSchema.nullable().optional(),
   profileTitle: profileTitleSchema.nullable().default(null),
   /** Likes received across every comment that's still visible (not deleted). */
   totalCommentLikes: z.number().int(),
@@ -627,6 +630,7 @@ export const updateProfileInputSchema = z.object({
     .optional(),
   titleIcon: titleIconSchema.nullable().optional(),
   avatarFrame: avatarFrameSchema.nullable().optional(),
+  levelEffect: levelEffectSchema.nullable().optional(),
   profileTitle: profileTitleSchema.nullable().optional(),
   layout: profileLayoutSchema.optional(),
   favoriteAnimeIds: z.array(z.number().int().positive()).max(5).optional(),

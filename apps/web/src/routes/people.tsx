@@ -317,7 +317,7 @@ function PersonCard({
           </h2>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <span className="min-w-0 break-all">{person.username ? `@${person.username}` : "Участник AnimeShadow"}</span>
-            {level && <LevelLabel level={level.level} />}
+            {level && <LevelLabel level={level.level} selected={person.levelEffect} />}
           </p>
         </div>
       </div>

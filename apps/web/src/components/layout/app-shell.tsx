@@ -1,5 +1,4 @@
 import { useAuth } from "@/hooks/use-auth";
-import { GuestNudge } from "@/components/auth/guest-nudge";
 import { PushOffer } from "@/components/push-offer";
 import { CookieConsent } from "@/components/cookie-consent";
 import { NavProgress } from "@/components/layout/nav-progress";
@@ -76,7 +75,6 @@ function SiteContent() {
       <MusicPlayer />
       <Toaster position="bottom-right" />
       <AchievementWatcher />
-      {!studioPage && <GuestNudge />}
       {!studioPage && <PushOffer />}
       <CookieConsent />
       <NavProgress />
