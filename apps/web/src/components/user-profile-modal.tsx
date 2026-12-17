@@ -24,7 +24,7 @@ import { toast } from "sonner";
 import { fmtDuration } from "@/components/anime/progress-row";
 import { ProMark } from "@/components/common/pro-mark";
 import { HoloAchievementBadge } from "@/components/holo-achievement-badge";
-import { LevelBadge, LevelBar } from "@/components/profile/level-visuals";
+import { LevelBadge, LevelLabel } from "@/components/profile/level-visuals";
 import { useProfileAccentStyle } from "@/components/profile/profile-accent";
 import { AvatarFrameRing, ProfileTitleBadge } from "@/components/profile/profile-cosmetics";
 import { levelOf } from "@/components/profile/profile-level";
@@ -278,7 +278,6 @@ function ProfileModalBody({
       </div>
 
       <div className="relative -mt-14 flex min-w-0 flex-col gap-3.5 px-4 pb-5 sm:px-5">
-        {/* Who: face with level and status, name, title, handle. */}
         <div className="flex items-end gap-3.5">
           <div className="relative shrink-0">
             <AvatarFrameRing frame={profile.avatarFrame} weeklyPlace={profile.weeklyWatchAward?.place} monthlyPlace={profile.monthlyWatchAward?.place} fallback={RANK_RING[profile.rank]}>
@@ -286,9 +285,6 @@ function ProfileModalBody({
                 {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
               </div>
             </AvatarFrameRing>
-            <span className="absolute -bottom-1 -left-1">
-              <LevelBadge info={level} size={34} animated={false} />
-            </span>
             <span className={cn("absolute right-1 top-1 size-4 rounded-full ring-4 ring-card", online.dot)} title={online.label} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1 pb-1">
@@ -298,6 +294,9 @@ function ProfileModalBody({
             </h2>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
               {profile.username && <span>@{profile.username}</span>}
+              {!profile.hidden.profile && (
+                <LevelLabel level={level.level} />
+              )}
               <span className={cn("inline-flex items-center gap-1 font-medium", online.text)}>
                 <span className={cn("size-1.5 rounded-full", online.dot)} />
                 {online.label}
@@ -429,7 +428,7 @@ function ProfileModalBody({
           </div>
         ) : (
           <>
-            {/* The level, as on the account page. */}
+            {/* Current rank and its emblem. */}
             <div
               className="flex items-center gap-3 rounded-2xl p-3 ring-1"
               style={{
@@ -441,9 +440,7 @@ function ProfileModalBody({
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline gap-2 font-display text-base leading-tight" style={{ color: level.tier.colors[0] }}>
                   {level.tier.name}
-                  <span className="text-[11px] font-sans font-medium text-muted-foreground">{level.level} уровень</span>
                 </p>
-                <LevelBar info={level} labels={false} className="mt-1.5" />
               </div>
             </div>
 

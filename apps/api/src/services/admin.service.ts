@@ -269,6 +269,25 @@ export class AdminService {
     }) as Promise<AdminOverview>;
   }
 
+  async today() {
+    const since = moscowDayStart();
+    return this.overviewCache.wrap(`today:${since.getTime()}`, async () => {
+      const options = { where: { startedAt: { gte: since } }, _sum: { seconds: true } } as const;
+      const [traffic, members, guests] = await Promise.all([
+        this.prisma.$queryRaw<Array<{ visitors: number }>>`
+          SELECT COUNT(DISTINCT ${PERSON})::int AS visitors
+          FROM "PageView" WHERE "createdAt" >= ${since} AND ${PEOPLE_NOT_BOT}
+        `,
+        this.prisma.watchSession.aggregate(options),
+        this.prisma.guestWatchSession.aggregate(options),
+      ]);
+      return {
+        visitors: traffic[0]?.visitors ?? 0,
+        seconds: (members._sum.seconds ?? 0) + (guests._sum.seconds ?? 0),
+      };
+    });
+  }
+
   // -- overview pieces ---------------------------------------------------
 
   /** Signed-in visitors and guests, side by side, for today / 7 / 30 days. */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { usernameSchema } from "./auth.js";
 import { earnedAchievementSchema, isEarlyAdopter } from "./achievements.js";
 import { animeSummarySchema } from "./anime.js";
 import { libraryStatusSchema } from "./enums.js";
@@ -639,11 +640,7 @@ export const updateProfileInputSchema = z.object({
 export type UpdateProfileInput = z.infer<typeof updateProfileInputSchema>;
 
 export const setUsernameInputSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9_]{3,20}$/, "3–20 chars: a–z, 0–9, _"),
+  username: usernameSchema,
 });
 export type SetUsernameInput = z.infer<typeof setUsernameInputSchema>;
 

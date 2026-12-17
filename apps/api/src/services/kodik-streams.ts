@@ -16,17 +16,17 @@ export interface KodikStreamsResult {
 /** Only metadata is stored in Postgres. Signed CDN links live briefly in memory. */
 export class KodikStreams {
   private active = 0;
-  private cache = new TtlCache<KodikStreamsResult>(2 * 60_000, 1024);
+  private readonly cache = new TtlCache<KodikStreamsResult>(2 * 60_000, 1024);
   private readonly endpoints = new TtlCache<string>(60 * 60_000, 20);
 
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
-  invalidate(): void {
-    this.cache = new TtlCache<KodikStreamsResult>(2 * 60_000, 1024);
+  invalidate(animeId: number): void {
+    this.cache.deletePrefix(`${animeId}:`);
   }
 
-  async resolve(link: string): Promise<KodikStreamsResult> {
-    return this.cache.wrap(link, async () => {
+  async resolve(link: string, animeId?: number): Promise<KodikStreamsResult> {
+    return this.cache.wrap(animeId == null ? link : `${animeId}:${link}`, async () => {
       if (this.active >= 8) throw new Error("Kodik resolver busy");
       this.active++;
       try {

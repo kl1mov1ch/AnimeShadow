@@ -1,14 +1,15 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 
-const PETALS = Array.from({ length: 12 }, (_, i) => ({
-  left: [3, 94, 9, 88, 15, 98, 6, 91, 18, 84, 1, 96][i],
-  duration: 27 + (i % 5) * 4,
-  delay: -i * 7.3,
-  size: 9 + (i % 4) * 2,
-  sway: 5 + (i % 3) * 2,
-}));
+// Four star profiles and five trails, appearing in sequence.
+const METEORS = Array.from({ length: 20 }, (_, i) => ({
+  left: `${15 + (i * 47) % 98}%`,
+  top: `${(i * 31) % 62}%`,
+  color: ["#ff5679", "#ff947d", "#fff3ec", "#dcabff", "#ff315d"][i % 5],
+  "--angle": `${-24 - (i * 7) % 28}deg`,
+  "--tail": `${64 + (i * 29) % 115}px`,
+  "--delay": `${i * 2.8}s`,
+} as CSSProperties));
 
-/** Cached artwork plus a fixed set of compositor-only petal animations. */
 export default function SiteBackground() {
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -44,60 +45,19 @@ export default function SiteBackground() {
   }, []);
   return (
     <div ref={scene} className="site-scenery" aria-hidden>
-      <div className="scenery-stars" />
-      <picture className="scenery-nebula">
-        <source
-          media="(max-width: 767px)"
-          srcSet="/background/nebula-small.webp"
-          type="image/webp"
-        />
-        <source srcSet="/background/nebula.webp" type="image/webp" />
-        <img
-          src="/background/nebula.png"
-          alt=""
-          width="768"
-          height="768"
-          draggable={false}
-        />
+      <picture className="scenery-galaxy">
+        <source media="(max-width: 767px)" srcSet="/celestial/sky-mobile.webp" type="image/webp" />
+        <source srcSet="/celestial/milky-way.webp" type="image/webp" />
+        <img src="/celestial/milky-way.png" alt="" decoding="async" />
       </picture>
-      <div className="scenery-moon">
-        <picture>
-          <source srcSet="/background/moon.webp" type="image/webp" />
-          <img
-            src="/background/moon.png"
-            alt=""
-            width="400"
-            height="400"
-            draggable={false}
-          />
-        </picture>
+      <picture className="scenery-moon">
+        <source srcSet="/celestial/dragon-moon.webp" type="image/webp" />
+        <img src="/celestial/dragon-moon.png" alt="" decoding="async" />
+      </picture>
+      <div className="scenery-showers">
+        {METEORS.map((style, i) => <i key={i} style={style} />)}
       </div>
       <div className="scenery-content-shade" />
-      <div className="scenery-petals">
-        {PETALS.map((petal, i) => (
-          <span
-            key={i}
-            className="scenery-petal"
-            style={
-              {
-                left: `${petal.left}%`,
-                "--fall-time": `${petal.duration}s`,
-                "--fall-delay": `${petal.delay}s`,
-                "--sway-time": `${petal.sway}s`,
-                "--petal-size": `${petal.size}px`,
-              } as CSSProperties
-            }
-          >
-            <img
-              src="/background/sakura-petal.svg"
-              alt=""
-              width="32"
-              height="40"
-              draggable={false}
-            />
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

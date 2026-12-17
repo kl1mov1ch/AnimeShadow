@@ -19,6 +19,7 @@ export interface WatchRank {
   xp?: number | null;
 }
 export interface WatchBoard {
+  calculatedAt: string;
   top: WatchRank[];
   me: WatchRank | null;
   week: { startsAt: string; endsAt: string; proDays: number[] };

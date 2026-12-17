@@ -70,9 +70,9 @@ export class AnalyticsService {
       sessionId: input.sessionId || null,
       entry: input.entry ?? false,
       sessionRef: input.sessionRef || null,
-      device: agent.device,
-      browser: agent.browser,
-      os: agent.os,
+      device: agent.device === "bot" ? "bot" : null,
+      browser: null,
+      os: null,
       lang: input.lang?.slice(0, 2).toLowerCase() || null,
       screenW: input.screenW ?? null,
       utmSource: input.utmSource || null,
@@ -185,6 +185,12 @@ export class AnalyticsService {
       FROM UNNEST(${views.map(([id]) => id)}::int[], ${views.map(([, n]) => n)}::int[]) AS v(id, n)
       WHERE a.id = v.id
     `.catch((error: unknown) => this.logger?.warn({ error }, "anime view counters not written"));
+  }
+
+  // Public popularity counters need only the total, without a PageView row.
+  countTitle(id: number, userId?: string): void {
+    this.animeViews.set(id, (this.animeViews.get(id) ?? 0) + 1);
+    if (userId) this.touchLastSeen(userId);
   }
 
   private touchLastSeen(userId: string): void {

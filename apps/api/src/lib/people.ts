@@ -23,10 +23,4 @@ export const IS_MEMBER = Prisma.sql`EXISTS (SELECT 1 FROM "VisitorUser" vu WHERE
 
 export const NOT_BOT = Prisma.sql`("PageView".device IS NULL OR "PageView".device <> 'bot')`;
 
-const MSK_OFFSET = 3 * 3_600_000;
-const DAY_MS = 86_400_000;
-
-/** The start of today in Moscow (no daylight saving there) — the admin's day everywhere. */
-export function moscowDayStart(now = new Date()): Date {
-  return new Date(Math.floor((now.getTime() + MSK_OFFSET) / DAY_MS) * DAY_MS - MSK_OFFSET);
-}
+export { moscowDayStart } from "./watch-session.js";

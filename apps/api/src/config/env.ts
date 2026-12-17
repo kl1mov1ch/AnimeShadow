@@ -166,6 +166,10 @@ const envSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().optional(),
   ),
+  GMAIL_ADDRESS: z.string().email().or(z.literal("")).default(""),
+  GMAIL_CLIENT_ID: z.string().default(""),
+  GMAIL_CLIENT_SECRET: z.string().default(""),
+  GMAIL_REFRESH_TOKEN: z.string().default(""),
   EMAIL_FROM: z.string().default("AnimeShadow <onboarding@resend.dev>"),
   // Temporary signup mode: restore the code flow by setting this to true.
   EMAIL_VERIFICATION_REQUIRED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),

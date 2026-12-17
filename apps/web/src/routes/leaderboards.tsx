@@ -57,8 +57,9 @@ function WatchLeaderboard() {
     queryFn: ({ signal }) =>
       apiRequest<WatchBoard>("/leaderboards/watch", { signal, query: { period } }),
     enabled: status === "authenticated",
-    staleTime: 60_000,
-    refetchInterval: 60_000,
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
   });
   useDocumentHead({
@@ -90,11 +91,12 @@ function WatchLeaderboard() {
               Топ зрителей
             </h1>
           </div>
-          <p>Смотри любимые истории, поднимайся в рейтинге и забирай награды.</p>
+          <p>Места зависят от времени просмотра. При равном времени выше тот, кто посмотрел больше тайтлов.</p>
         </div>
       </header>
 
-      <div className="hall-board">
+      <div className="hall-board flex flex-col">
+        <p className="order-1 px-4 pb-4 text-center text-xs text-muted-foreground">Время поступает из плеера раз в минуту. Рейтинг обновляется каждые 30 секунд. Начало недели и месяца — в 00:00 по Москве.</p>
         <div className="hall-toolbar">
           <Tabs
             value={period}
@@ -128,7 +130,11 @@ function WatchLeaderboard() {
                 ) : (
                   <span className="hall-live-dot" />
                 )}
-                {board.isFetching ? "Обновляем рейтинг" : "Обновляется раз в минуту"}
+                <button type="button" className="inline-flex min-h-9 items-center gap-2 hover:text-primary" disabled={board.isFetching} onClick={() => void board.refetch()}>
+                  {board.isFetching ? "Обновляем рейтинг" : data?.calculatedAt
+                    ? "Обновлено в " + new Date(data.calculatedAt).toLocaleTimeString("ru-RU") : "Обновить рейтинг"}
+                  {!board.isFetching && <RefreshCwIcon className="size-3.5" />}
+                </button>
               </>
             )}
           </div>
@@ -167,18 +173,23 @@ function WatchLeaderboard() {
               ))}
             </div>
           ) : leaders.length ? (
-            <div className="hall-podium-grid" key={period} data-count={leaders.length}>
-              {leaders.map((row, slot) => (
-                <PodiumCard
-                  key={row.userId}
-                  slot={slot}
-                  row={row}
-                  currentUserId={user?.id}
-                  proDays={
-                    period === "week" ? data?.week?.proDays[row.rank - 1] : undefined
-                  }
-                />
-              ))}
+            <div className="victory-sky" key={period}>
+              <div className="victory-stand">
+                {leaders.map((row) => (
+                  <PodiumCard
+                    key={row.userId}
+                    row={row}
+                    currentUserId={user?.id}
+                    proDays={
+                      period === "week" ? data?.week?.proDays[row.rank - 1] : undefined
+                    }
+                  />
+                ))}
+                <picture aria-hidden="true">
+                  <source type="image/webp" srcSet="/celestial/podium.webp" />
+                  <img src="/celestial/podium.png" width="1350" height="450" alt="" />
+                </picture>
+              </div>
             </div>
           ) : !data?.top.length ? (
             <div className="hall-empty">
@@ -200,30 +211,6 @@ function WatchLeaderboard() {
           ) : null}
         </section>
 
-        {remaining.length > 0 && (
-          <section aria-label="Рейтинг зрителей" className="hall-list-surface">
-            <div className="hall-section-heading hall-list-heading">
-              <h2 className="font-display text-base">В погоне за вершиной</h2>
-            </div>
-            <div className="hall-table-head">
-              <span>Место</span>
-              <span>Зритель</span>
-              <span className="hidden text-right sm:block">Аниме</span>
-              <span className="text-right">Просмотрено</span>
-            </div>
-            <ol className="hall-ranking-list">
-              {remaining.map((row, index) => (
-                <WatchRankingRow
-                  key={row.userId}
-                  row={row}
-                  leaderSeconds={data?.top[0]?.seconds ?? 1}
-                  mine={row.userId === user?.id}
-                  index={index}
-                />
-              ))}
-            </ol>
-          </section>
-        )}
         {status === "authenticated" && data && (
           <section aria-label="Твоё место в рейтинге" className="hall-personal">
             {data.me ? (
@@ -261,6 +248,30 @@ function WatchLeaderboard() {
                 </Link>
               </>
             )}
+          </section>
+        )}
+        {remaining.length > 0 && (
+          <section aria-label="Рейтинг зрителей" className="hall-list-surface">
+            <div className="hall-section-heading hall-list-heading">
+              <h2 className="font-display text-base">В погоне за вершиной</h2>
+            </div>
+            <div className="hall-table-head">
+              <span>Место</span>
+              <span>Зритель</span>
+              <span className="hidden text-right sm:block">Аниме</span>
+              <span className="text-right">Просмотрено</span>
+            </div>
+            <ol className="hall-ranking-list">
+              {remaining.map((row, index) => (
+                <WatchRankingRow
+                  key={row.userId}
+                  row={row}
+                  leaderSeconds={data?.top[0]?.seconds ?? 1}
+                  mine={row.userId === user?.id}
+                  index={index}
+                />
+              ))}
+            </ol>
           </section>
         )}
       </div>

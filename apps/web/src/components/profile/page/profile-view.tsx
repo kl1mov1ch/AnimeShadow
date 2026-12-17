@@ -10,7 +10,7 @@ import type { ProfileTaskActions } from "../profile-progression";
 import type { StudioTab } from "../profile-studio";
 import { useProfileMedia } from "../use-profile-media";
 import { STATUS_ORDER, type ListStatus } from "./format";
-import { PlayerStrip, ProfileStage, ProfileTabs, type TabDef } from "./profile-stage";
+import { ProfileStage, ProfileStatsStrip, ProfileTabs, type TabDef } from "./profile-stage";
 import { ActivityTab } from "./tab-activity";
 import { CollectionsTab } from "./tab-collections";
 import { InviteTab } from "./tab-invite";
@@ -164,7 +164,7 @@ export function ProfileView({
         </section>
       ) : (
         <>
-      <PlayerStrip profile={profile} />
+      <ProfileStatsStrip profile={profile} />
       <span id="profile-tabs-anchor" className="-mb-5 block scroll-mt-28" />
       <ProfileTabs tabs={tabs} value={tab} onChange={(id) => open(id)} />
       <div

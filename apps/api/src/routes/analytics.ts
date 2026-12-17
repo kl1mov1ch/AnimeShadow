@@ -1,9 +1,21 @@
 import { pageLeaveInputSchema, pageViewInputSchema } from "@animeshadow/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { parse } from "../lib/validation.js";
+import { z } from "zod";
+import { parseUserAgent } from "../lib/user-agent.js";
+
+const titleView = z.object({ id: z.number().int().positive().max(2147483647) });
 
 export const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   const { analytics } = fastify.services;
+
+  fastify.post("/analytics/title", { preHandler: fastify.optionalAuth }, async (request, reply) => {
+    const { id } = parse(titleView, request.body);
+    if (parseUserAgent(request.headers["user-agent"]).device !== "bot") {
+      analytics.countTitle(id, request.userId);
+    }
+    reply.code(204);
+  });
 
   fastify.post(
     "/analytics/pageview",

@@ -5,9 +5,14 @@ export const passwordSchema = z
   .min(8, "Use at least 8 characters")
   .max(128, "That password is too long");
 
+export const usernameSchema = z.string({ required_error: "Введите ник" })
+  .trim().toLowerCase().transform((value) => value.replace(/^@/, ""))
+  .pipe(z.string().regex(/^[a-z0-9_]{3,20}$/, "Ник должен содержать от 3 до 20 латинских букв, цифр или знаков _"));
+
 export const registerInputSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
   password: passwordSchema,
+  username: usernameSchema,
   displayName: z
     .string()
     .trim()
@@ -51,6 +56,7 @@ export const publicUserSchema = z.object({
   id: z.string(),
   email: z.string().email(),
   displayName: z.string(),
+  username: z.string().nullable(),
   avatarUrl: z.string().nullable().default(null),
   /** The frame the account wears — drawn on its avatar in the header too. */
   avatarFrame: z.string().nullable().default(null),

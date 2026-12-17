@@ -44,7 +44,7 @@ import { apiRequest } from "@/lib/api";
 import { imageSrc } from "@/lib/format";
 import { isKodikUrl, useKodikBridge } from "@/lib/kodik-bridge";
 import { type PlayerPrefs, usePlayerPrefs } from "@/lib/player-prefs";
-import { dubName, hasEpisode, nativeVariantsFromMaster, resumePosition, sourcesForEpisode } from "@/lib/playback-sources";
+import { dubName, hasEpisode, mergeEpisodeSources, nativeVariantsFromMaster, resumePosition, sourcesForEpisode } from "@/lib/playback-sources";
 import { persistPlayerSettings, pictureFilter, setPlayerSetting, speedLabel, usePlayerSettings } from "@/lib/player-settings";
 import { useNavigate } from "react-router-dom";
 import { useAnimeProgress, useUpdateProgress, useWatchSources } from "@/lib/query";
@@ -163,7 +163,35 @@ export function WatchSection({
     releaseDate != null &&
     releaseDate.getTime() > Date.now();
 
-  const { data: rawData, isPending, refreshSources } = useWatchSources(anime.id, active && !notYetOut);
+  const { data: latest, isPending, refreshSources } = useWatchSources(anime.id, active && !notYetOut);
+  // A partial catalogue response must never tear down a mounted stream.
+  const [pinned, setPinned] = useState<{ animeId: number; episode: number; data: WatchResponse; own: boolean } | null>(null);
+  const snapshot = pinned?.animeId === anime.id && pinned.episode === episode ? pinned.data : null;
+  const rawData = snapshot ?? latest;
+  const mergeCatalogue = useCallback((fresh: WatchResponse, renew: boolean) => {
+    if (!fresh.available) return;
+    setPinned((current) => {
+      if (!current || current.animeId !== anime.id || current.episode !== episode) return current;
+      const old = current.data;
+      if (old === fresh) return current;
+      return {
+        ...current,
+        data: {
+          ...old,
+          sources: mergeEpisodeSources(old.sources, fresh.sources, episode, renew),
+          fallbackSources: mergeEpisodeSources(old.fallbackSources ?? [], fresh.fallbackSources ?? [], episode, renew),
+        },
+      };
+    });
+  }, [anime.id, episode]);
+  useEffect(() => {
+    if (latest) mergeCatalogue(latest, false);
+  }, [latest, mergeCatalogue]);
+  const refreshPlayer = async () => {
+    const fresh = await refreshSources();
+    mergeCatalogue(fresh, true);
+    return fresh;
+  };
 
   // The API exposes direct sources only; every dub uses the same controls.
   const scopedSources = sourceFilter ? rawData?.sources.filter(sourceFilter) : rawData?.sources;
@@ -222,18 +250,18 @@ export function WatchSection({
   // player is asked for it, rather than letting the provider's page fall
   // back to some episode of its own choosing and call that "playing".
   useEffect(() => {
-    if (catalog.available != null && episode > catalog.available) {
+    if (!snapshot && !latest?.sourcesPending && catalog.available != null && episode > catalog.available) {
       onEpisodeChange(catalog.available);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog.available, episode]);
+  }, [catalog.available, episode, snapshot, latest?.sourcesPending]);
 
   // Our player only for episodes our stream actually has. AniLibria can be
   // a few episodes behind Kodik on a show that is airing; asking it for one
   // it doesn't carry would quietly play its first episode instead.
   const ownHasEpisode = ownSources.some((s) => hasEpisode(s, episode));
   const canUseProvider = providerSources.some((s) => hasEpisode(s, episode));
-  const useOwn = canUseOwn && ownHasEpisode && (preferOwn || !canUseProvider);
+  const useOwn = canUseOwn && ownHasEpisode && ((snapshot ? pinned?.own : preferOwn) || !canUseProvider);
 
   // A direct stream can be reachable from our server and not from the
   // viewer — AniLibria's CDN is blocked or throttled in some countries, and
@@ -245,9 +273,11 @@ export function WatchSection({
   const data = rawData
     ? { ...rawData, sources: sourcesForEpisode(useOwn ? ownSources : providerSources, episode) }
     : rawData;
-  // Warm the TCP/TLS handshake for the top few candidate embeds the moment
-  // we know them — that connection setup is otherwise dead time that only
-  // starts once the iframe itself is in the DOM.
+  useEffect(() => {
+    if (!snapshot && rawData?.available && data?.sources.length) {
+      setPinned({ animeId: anime.id, episode, data: rawData, own: useOwn });
+    }
+  }, [anime.id, episode, rawData, snapshot, data?.sources.length, useOwn]);
   usePreconnect(data?.sources);
 
   if (notYetOut && releaseDate) {
@@ -281,7 +311,7 @@ export function WatchSection({
         runtime={anime.duration}
         episode={episode}
         onEpisodeChange={chooseEpisode}
-        onRefreshSources={refreshSources}
+        onRefreshSources={refreshPlayer}
         startAt={switchStart ?? startAt}
         useOwn={useOwn}
         canUseOwn={canUseOwn && ownHasEpisode}
@@ -289,6 +319,7 @@ export function WatchSection({
         onUseOwnChange={(next) => {
           const clock = readPlayerClock(anime.id);
           setSwitchStart(clock?.episode === episode ? { episode, seconds: clock.time } : { episode, seconds: 0 });
+          setPinned(null);
           setPreferOwn(next);
         }}
       />
@@ -1039,7 +1070,7 @@ export function CustomHlsPlayer({
   const applyResume = () => {
     const video = videoRef.current;
     const loadId = `${src}#${reloadKey}`;
-    if (video && readySentRef.current !== loadId && (video.readyState >= 2 || format === "mp4" || video.canPlayType("application/vnd.apple.mpegurl"))) {
+    if (video && readySentRef.current !== loadId && (video.readyState >= 3 || format === "mp4" || (video.canPlayType("application/vnd.apple.mpegurl") && /Apple/.test(navigator.vendor)))) {
       readySentRef.current = loadId;
       onReady();
     }
@@ -1157,29 +1188,43 @@ export function CustomHlsPlayer({
   // back to the page as failed. Switching dubs over a slow line restarted the
   // episode from nothing and was the "it keeps reloading" people saw.
   const stallReloadsRef = useRef(0);
-  useEffect(() => {
-    stallReloadsRef.current = 0;
-  }, [src]);
   const reloadInPlaceRef = useRef<() => void>(() => undefined);
+  const recoverRef = useRef<() => void>(() => undefined);
+  const recovering = useRef(false);
+  const generation = useRef(0);
+  recoverRef.current = () => {
+    if (recovering.current) return;
+    if (!isWinnerRef.current || !playRequestedRef.current || stallReloadsRef.current >= 2) {
+      onFailedRef.current();
+      return;
+    }
+    recovering.current = true;
+    stallReloadsRef.current += 1;
+    setStatus({ kind: "retrying", attempt: stallReloadsRef.current });
+    if (stallReloadsRef.current === 2 && onRefreshSource) {
+      const current = generation.current;
+      void onRefreshSource().catch(() => undefined).then(() => {
+        if (generation.current === current && recovering.current && playRequestedRef.current) reloadInPlaceRef.current();
+      });
+    } else {
+      reloadInPlaceRef.current();
+    }
+  };
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    recovering.current = false;
     const proxied = format === "hls" && /\/(?:streams\/(?:kodik|alloha)\/|studios\/hon-kon\/(?:clips|uploads)\/)/.test(src);
     const monitor = watchMediaResponse(
       video,
-      () => onFailedRef.current(),
+      () => recoverRef.current(),
       proxied ? 20_000 : STREAM_START_MS,
-      () => {
-        if (stallReloadsRef.current >= 2) {
-          onFailedRef.current();
-          return;
-        }
-        stallReloadsRef.current += 1;
-        reloadInPlaceRef.current();
-      },
+      () => recoverRef.current(),
+      format === "hls" && !(video.canPlayType("application/vnd.apple.mpegurl") && /Apple/.test(navigator.vendor)),
     );
     responseRef.current = monitor;
     return () => {
+      generation.current += 1;
       monitor.destroy();
       responseRef.current = null;
     };
@@ -1288,7 +1333,7 @@ export function CustomHlsPlayer({
             onResponse: () => responseRef.current?.progress(),
             onTracks: setTracks,
             onFatal: () => {
-              onFailedRef.current();
+              if (!cancelled) recoverRef.current();
             },
           });
           engineRef.current = engine;
@@ -1504,6 +1549,7 @@ export function CustomHlsPlayer({
   }, [Math.floor(currentTime), momentsOn, isWinner, playing]);
 
   const reload = async () => {
+    stallReloadsRef.current = 0;
     const video = videoRef.current;
     if (video && Number.isFinite(video.currentTime)) {
       resumeRef.current = video.currentTime;
@@ -1554,6 +1600,9 @@ export function CustomHlsPlayer({
     if (!video) return;
 
     const onTimeUpdate = () => {
+      if (playedRef.current && !video.seeking && video.currentTime > resumeRef.current + 15) {
+        stallReloadsRef.current = 0;
+      }
       setCurrentTime(video.currentTime);
       previewRef.current?.capture(video);
       onTimeRef.current?.(video.currentTime, Number.isFinite(video.duration) ? video.duration : 0);
@@ -1581,6 +1630,7 @@ export function CustomHlsPlayer({
     const onPlaying = () => {
       onPlaybackChangeRef.current?.(true);
       bufferingRef.current = false;
+      recovering.current = false;
       playedRef.current = true;
       setStartedSource(src);
       setBuffering(false);
@@ -1599,7 +1649,7 @@ export function CustomHlsPlayer({
       if (engineRef.current || !video.error) return;
       console.warn("[AnimeShadow] Native video failed", format, video.error.code, video.error.message);
       setStatus({ kind: "failed", reason: `media:${video.error.code}` });
-      onFailedRef.current();
+      recoverRef.current();
     };
     const onVolumeChange = () => {
       setVolume(video.volume);
@@ -1707,7 +1757,10 @@ export function CustomHlsPlayer({
       if (!playedRef.current) video.muted = false;
       void video.play().catch(() => undefined);
     }
-    else video.pause();
+    else {
+      playRequestedRef.current = false;
+      video.pause();
+    }
     wake();
   };
 
@@ -2978,11 +3031,17 @@ function Player({
   const reportedFailureRef = useRef(false);
   useEffect(() => {
     if (winnerId != null || racePool.length > 0) return;
+    // A provider can finish after the initial list has been exhausted.
+    const extra = viableSources(data.sources).find((s) => !triedIds.includes(s.id));
+    if (extra) {
+      setRacePool([extra.id]);
+      return;
+    }
     if (reportedFailureRef.current) return;
     reportedFailureRef.current = true;
     onAllFailed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winnerId, racePool.length]);
+  }, [winnerId, racePool.length, data.sources, triedIds]);
 
   // The list offers every episode any dub has, so the one just chosen may
   // not be in the dub on screen. Rather than let that dub's page play
@@ -3084,8 +3143,8 @@ function Player({
     if (!racePoolRef.current.includes(id)) return;
     if (winnerId != null && winnerId !== id) return;
     setActuallyPlaying(false);
-    setNotice("Источник не ответил. Проверяем следующую озвучку…");
-    handoff.current = { episode, seconds: lastTime.current };
+    const failed = data.sources.find((source) => source.id === id);
+    if (lastTime.current > 0) handoff.current = { episode, seconds: lastTime.current };
     setWinnerId(null);
     setTriedIds((tried) => {
       if (tried.includes(id)) return tried;
@@ -3093,7 +3152,9 @@ function Player({
       const remaining = viableSources(data.sources).filter(
         (s) => !nextTried.includes(s.id),
       );
-      setRacePool(remaining.slice(0, RACE_SIZE).map((s) => s.id));
+      const mirror = failed && remaining.find((s) => dubName(s.title) === dubName(failed.title) && s.kind === failed.kind);
+      const alternate = mirror ?? remaining.find((s) => s.kind === failed?.kind) ?? remaining[0];
+      setRacePool(alternate ? [alternate.id] : []);
       return nextTried;
     });
   };
@@ -3102,6 +3163,7 @@ function Player({
   const retryAll = () => {
     handoff.current = { episode, seconds: lastTime.current };
     reportedFailureRef.current = false;
+    void onRefreshSources().catch(() => undefined);
     setAttempt((value) => value + 1);
     setTriedIds([]);
     setWinnerId(null);
@@ -3162,6 +3224,7 @@ function Player({
                 onNextEpisode={nextEpisode == null ? undefined : () => onEpisodeChange(nextEpisode)}
                 onTime={(time, length) => {
                   if (!isWinner) return;
+                  if (time === 0 && length <= 0) return;
                   lastTime.current = time;
                   if (length > 0) lastDuration.current = length;
                   publishClock(animeId, episode, time);

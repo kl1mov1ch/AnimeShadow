@@ -67,12 +67,18 @@ export function watchMediaResponse(
   onTimeout: () => void,
   startMs = STREAM_START_MS,
   onStall?: () => void,
+  requireCanPlay = false,
 ) {
   let started = false;
   const watchdog = new ResponseWatchdog(() => (started ? onStall?.() : onTimeout()), startMs);
   const suspend = () => watchdog.suspend(document.visibilityState === "hidden" || !navigator.onLine);
   const progress = () => watchdog.progress();
   const ready = () => {
+    // MSE may expose metadata long before the first playable frame.
+    if (!started && requireCanPlay && video.readyState < 3) {
+      watchdog.progress();
+      return;
+    }
     if (!started && video.readyState >= 2) {
       started = true;
       watchdog.useDelay(STREAM_STALL_MS);
@@ -85,7 +91,9 @@ export function watchMediaResponse(
     watchdog.wait();
   };
   const play = () => { if (video.readyState < 3) wait(); };
-  const pause = () => watchdog.ready();
+  const pause = () => {
+    if (started || !requireCanPlay) watchdog.ready();
+  };
   const events: Array<[string, () => void]> = [
     // Metadata is an answer: the source is real. A paused iPhone may stop
     // right there (preload "metadata") and that is not a failure.

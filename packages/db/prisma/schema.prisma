@@ -303,6 +303,7 @@ model PendingRegistration {
   id          String   @id @default(cuid())
   email       String   @unique
   displayName String
+  username    String?
   passwordHash String
   referrer    String?
   /// The friend's invite code typed (or carried in the link) at sign-up.

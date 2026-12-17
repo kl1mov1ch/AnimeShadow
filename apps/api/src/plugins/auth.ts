@@ -3,7 +3,7 @@ import type { preHandlerHookHandler } from "fastify";
 import fp from "fastify-plugin";
 import { env } from "../config/env.js";
 import { ForbiddenError, UnauthorizedError } from "../lib/errors.js";
-import { sessionIsValid } from "../lib/session-guard.js";
+import { sessionAccount } from "../lib/session-guard.js";
 
 declare module "@fastify/jwt" {
   interface FastifyJWT {
@@ -47,8 +47,13 @@ export default fp(
       } catch {
         throw new UnauthorizedError();
       }
-      if (!(await sessionIsValid(fastify.prisma, request.user.sub, request.user.tv ?? 0))) {
+      const account = await sessionAccount(fastify.prisma, request.user.sub, request.user.tv ?? 0);
+      if (!account) {
         throw new UnauthorizedError("Your session has ended. Please sign in again.");
+      }
+      const route = request.routeOptions.url;
+      if (!account.hasUsername && !route?.endsWith("/auth/me") && !route?.endsWith("/me/username")) {
+        throw new ForbiddenError("Для продолжения выберите @ник.");
       }
       request.userId = request.user.sub;
     });
@@ -61,7 +66,7 @@ export default fp(
       } catch {
         return;
       }
-      if (await sessionIsValid(fastify.prisma, request.user.sub, request.user.tv ?? 0)) {
+      if ((await sessionAccount(fastify.prisma, request.user.sub, request.user.tv ?? 0))?.hasUsername) {
         request.userId = request.user.sub;
       }
     });

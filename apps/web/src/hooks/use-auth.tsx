@@ -105,7 +105,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setAuthToken(session.token);
     setUser(session.user);
-    setStatus("authenticated");
+    // Older saved sessions predate the username field. Wait for /auth/me
+    // before asking a member who may already have a handle to choose one.
+    if (session.user.username) setStatus("authenticated");
 
     // Only the server saying "this token is no good" ends a session. A
     // network error or a 5xx — the API restarting, a proxy hiccup, a bad
@@ -126,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             clearSession();
             return;
           }
+          if (attempt === 5) setStatus("authenticated");
           if (attempt < 5) timer = setTimeout(() => check(attempt + 1), 2_000 * (attempt + 1));
         });
     };

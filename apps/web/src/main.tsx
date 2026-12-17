@@ -33,17 +33,6 @@ import "@fontsource/russo-one/latin-400.css";
 import "@/index.css";
 import { FEATURES } from "@/lib/features";
 
-// A deploy replaces every built asset with a freshly-hashed filename — a tab
-// left open across that moment still has the *old* index.html in memory, so
-// its next route-level lazy import points at a chunk that no longer exists
-// on the server. Vite recognizes exactly this and fires `vite:preloadError`
-// instead of letting it surface as a bare fetch failure; reloading once
-// fetches the new index.html (and therefore the right chunk hashes) and the
-// visitor never sees anything went wrong at all.
-window.addEventListener("vite:preloadError", () => {
-  window.location.reload();
-});
-
 // The site no longer uses a service worker (the push-notification one,
 // /push-sw.js, only shows notifications and is kept — see lib/push.ts). The one people already had kept
 // serving an old copy of the site after every deploy (see vite.config.ts);

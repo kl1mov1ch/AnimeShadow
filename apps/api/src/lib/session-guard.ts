@@ -7,6 +7,7 @@ const MAX_ENTRIES = 50_000;
 interface Entry {
   version: number;
   banned: boolean;
+  hasUsername: boolean;
   missing: boolean;
   at: number;
 }
@@ -23,19 +24,19 @@ const cache = new Map<string, Entry>();
  * One primary-key read per account per minute, kept in memory; revoking
  * drops the account's entry at once, so it takes effect on the next request.
  */
-export async function sessionIsValid(prisma: PrismaClient, userId: string, version: number): Promise<boolean> {
+export async function sessionAccount(prisma: PrismaClient, userId: string, version: number) {
   const now = Date.now();
   let entry = cache.get(userId);
   if (!entry || now - entry.at > TTL_MS) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { tokenVersion: true, isBanned: true },
+      select: { tokenVersion: true, isBanned: true, username: true },
     });
     if (cache.size >= MAX_ENTRIES) cache.clear();
-    entry = { version: user?.tokenVersion ?? 0, banned: user?.isBanned ?? false, missing: !user, at: now };
-    cache.set(userId, entry);
+    entry = { hasUsername: Boolean(user?.username), version: user?.tokenVersion ?? 0, banned: user?.isBanned ?? false, missing: !user, at: now };
+    if (entry.hasUsername || entry.missing || entry.banned) cache.set(userId, entry);
   }
-  return !entry.missing && !entry.banned && version === entry.version;
+  return !entry.missing && !entry.banned && version === entry.version ? entry : null;
 }
 
 /** Ends every session of an account: its tokens stop working at once. */

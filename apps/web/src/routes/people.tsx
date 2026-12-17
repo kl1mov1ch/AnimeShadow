@@ -15,7 +15,7 @@ import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MembersOnly } from "@/components/common/members-only";
 import { ProMark } from "@/components/common/pro-mark";
-import { LevelBadge } from "@/components/profile/level-visuals";
+import { LevelLabel } from "@/components/profile/level-visuals";
 import {
   AvatarFrameRing,
   ProfileTitleBadge,
@@ -315,17 +315,10 @@ function PersonCard({
             </button>
             {person.isPro && <ProMark />}
           </h2>
-          <p className="truncate text-xs text-muted-foreground">
-            {person.username ? `@${person.username}` : "Участник AnimeShadow"}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span className="min-w-0 break-all">{person.username ? `@${person.username}` : "Участник AnimeShadow"}</span>
+            {level && <LevelLabel level={level.level} />}
           </p>
-          {level && (
-            <div className="flex min-w-0 items-center gap-1.5">
-              <LevelBadge info={level} size={28} animated={false} />
-              <span className="truncate text-[11px] text-muted-foreground">
-                {level.tier.name}
-              </span>
-            </div>
-          )}
         </div>
       </div>
       {(person.profileTitle || person.titlePrefix) && (

@@ -660,6 +660,7 @@ export function useLogSession() {
     }) =>
       apiRequest<void>("/me/session", { method: "POST", body: input, keepalive: true }),
     onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["watch-board"] });
       void client.invalidateQueries({ queryKey: ["me", "profile"], refetchType: "none" });
     },
   });

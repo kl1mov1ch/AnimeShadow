@@ -115,6 +115,7 @@ export function LevelCard({
             <p className="font-display text-xl leading-tight" style={{ color: info.tier.colors[0] }}>
               {info.tier.name}
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">{info.tier.anime}</p>
             <LevelBar info={info} className="mt-2" />
           </div>
         </div>
@@ -356,7 +357,7 @@ function QuestList({ profile, quests, actions }: { profile: PublicProfile; quest
  */
 function TierLadder({ level }: { level: number }) {
   return (
-    <ol className="grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-4">
+    <ol className="grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-3">
       {LEVEL_TIERS.map((tier) => {
         const reached = level >= tier.from;
         const current = reached && !LEVEL_TIERS.some((t) => t.from > tier.from && level >= t.from);
@@ -368,11 +369,12 @@ function TierLadder({ level }: { level: number }) {
             className={cn("relative flex flex-col items-center gap-2.5 rounded-2xl px-1 pb-2 pt-4 text-center", current && "bg-[var(--accent-surface-strong)] ring-1 ring-primary/40")}
           >
             <span className={cn("transition-[filter,opacity]", !reached && "opacity-35 grayscale")}>
-              <LevelBadge info={preview} size={40} animated={current} />
+              <LevelBadge info={preview} size={52} animated={current} />
             </span>
             <span className="relative z-10 line-clamp-2 text-[10px] font-medium leading-tight" style={reached ? { color: tier.colors[0] } : undefined}>
               {tier.name}
             </span>
+            <span className="text-[10px] leading-tight text-muted-foreground">{tier.anime}</span>
             {!reached && (
               <span className="inline-flex items-center gap-0.5 text-[9px] text-muted-foreground">
                 <LockIcon className="size-2.5" />

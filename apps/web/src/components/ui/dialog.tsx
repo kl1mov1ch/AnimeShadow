@@ -6,6 +6,7 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { fitModal } from "./fit-modal"
 
 function Dialog({
   ...props
@@ -63,6 +64,7 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-default-close={showCloseButton}
         className={cn(
           // Rounded and shadowed to match the cards it opens over, and it
           // rises slightly as it appears rather than only scaling — every
@@ -82,6 +84,7 @@ function DialogContent({
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
+            ref={fitModal}
             data-slot="dialog-close"
             // A real hit target rather than a bare glyph: a rounded button
             // that fills in on hover, which also gives it a sane tap size

@@ -24,7 +24,7 @@ import { readReferral, useReferralCheck } from "@/lib/referral";
 import { getFirstTouchReferrer } from "@/lib/visitor";
 import { forgetReferral } from "@/lib/referral";
 
-type FieldName = "displayName" | "email" | "password";
+type FieldName = "username" | "displayName" | "email" | "password";
 type Errors = Partial<Record<FieldName | "form", string>>;
 
 export function Component() {
@@ -84,6 +84,7 @@ export function Component() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const input = {
+      username: String(form.get("username") ?? ""),
       displayName: String(form.get("displayName") ?? ""),
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
@@ -127,6 +128,7 @@ export function Component() {
     } catch (error) {
       if (error instanceof ApiRequestError) {
         setErrors({
+          username: error.fieldError("username"),
           displayName: error.fieldError("displayName"),
           email: error.fieldError("email"),
           password: error.fieldError("password"),
@@ -134,7 +136,7 @@ export function Component() {
         });
         toast.error("Не получилось зарегистрироваться", {
           description:
-            error.fieldError("email") ?? error.fieldError("displayName") ?? error.fieldError("password") ?? error.message,
+            error.fieldError("username") ?? error.fieldError("email") ?? error.fieldError("displayName") ?? error.fieldError("password") ?? error.message,
         });
       } else {
         setErrors({ form: t("auth.genericError") });
@@ -176,6 +178,14 @@ export function Component() {
             />
           )}
         </AuthField>
+
+        <AuthField label="Уникальный @ник" error={errors.username}>
+          {(p) => (
+            <TextInput {...p} name="username" autoComplete="username" autoCapitalize="none"
+              spellCheck={false} placeholder="@shadow_07" maxLength={21} required />
+          )}
+        </AuthField>
+        <p className="-mt-2 text-xs text-muted-foreground">По нику тебя найдут друзья. От 3 до 20 символов — латинские буквы, цифры и _.</p>
 
         <AuthField label={t("auth.email")} error={errors.email}>
           {(p) => (

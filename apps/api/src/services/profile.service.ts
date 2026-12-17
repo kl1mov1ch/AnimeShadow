@@ -1,11 +1,11 @@
-import { ANIME_WITH_GENRES_INCLUDE, type PrismaClient, toSummaryDto } from "@animeshadow/db";
+import { forgetSession } from "../lib/session-guard.js";
+import { ANIME_WITH_GENRES_INCLUDE, Prisma, type PrismaClient, toSummaryDto } from "@animeshadow/db";
 import { canSeePart, readPrivacy, visibleParts } from "../lib/privacy.js";
 import { proActive } from "../lib/pro.js";
 import { weeklyWatchAwards } from "../lib/weekly-watch-awards.js";
 import { monthlyWatchAwards } from "../lib/monthly-watch-awards.js";
 import { animeQualifiedEpisodes, frameWatchProgress } from "../lib/frame-watch-progress.js";
-import { boundedWatchSession } from "../lib/watch-session.js";
-import { watchWeek } from "../lib/watch-week.js";
+import { boundedWatchSession, moscowDayStart, splitWatchDays } from "../lib/watch-session.js";
 import type {
   GuestSessionInput,
   MyProfile,
@@ -268,7 +268,18 @@ export class ProfileService {
     if (taken && taken.id !== userId) {
       throw new ConflictError("Этот ник уже занят.");
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { username } });
+    try {
+      const saved = await this.prisma.user.updateMany({
+        where: { id: userId, username: null }, data: { username },
+      });
+      if (!saved.count && taken?.id !== userId) throw new ConflictError("У аккаунта уже есть ник. Обновите страницу.");
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictError("Этот ник уже занят.");
+      }
+      throw error;
+    }
+    forgetSession(userId);
     return this.getMine(userId);
   }
 
@@ -433,25 +444,14 @@ export class ProfileService {
       let previous = await tx.watchSession.findFirst({ where: { userId, endedAt: { not: null } }, orderBy: { startedAt: "desc" }, select: { id: true, startedAt: true, endedAt: true, animeId: true, episode: true } });
       const bounded = boundedWatchSession(input, previous?.endedAt ?? null);
       if (!bounded) return 0;
-      // A delayed/forged first timestamp cannot instantly unlock a cosmetic.
-      // Heartbeats arrive each minute; the user lock also excludes parallel tabs.
-      let rewardBudget = Math.min(bounded.seconds, 75);
-      // A session crossing Monday belongs partly to each week, not entirely to its start.
-      let start = bounded.startedAt;
-      while (start < bounded.endedAt) {
-        const end = new Date(Math.min(watchWeek(start).end.getTime(), bounded.endedAt.getTime()));
-        const seconds = Math.floor((end.getTime() - start.getTime()) / 1000);
-        if (seconds > 0) {
-          const rewardSeconds = Math.min(seconds, rewardBudget);
-          rewardBudget -= rewardSeconds;
-          const merge = previous?.endedAt && previous.animeId === input.animeId && previous.episode === input.episode &&
-            start.getTime() - previous.endedAt.getTime() <= 5000 && watchWeek(previous.startedAt).start.getTime() === watchWeek(start).start.getTime();
-          // The heartbeat updates the current session, instead of adding a row every minute.
-          if (merge) await tx.watchSession.update({ where: { id: previous!.id }, data: { seconds: { increment: seconds }, rewardSeconds: { increment: rewardSeconds }, endedAt: end } });
-          else await tx.watchSession.create({ data: { userId, animeId: input.animeId, episode: input.episode, seconds, rewardSeconds, startedAt: start, endedAt: end } });
-          previous = null;
-        }
-        start = end;
+      for (const { start, end, seconds } of splitWatchDays(bounded.startedAt, bounded.endedAt)) {
+        const rewardSeconds = seconds;
+        const merge = previous?.endedAt && previous.animeId === input.animeId && previous.episode === input.episode &&
+          start.getTime() - previous.endedAt.getTime() <= 5000 && moscowDayStart(previous.startedAt).getTime() === moscowDayStart(start).getTime();
+        // The heartbeat updates the current session, instead of adding a row every minute.
+        if (merge) await tx.watchSession.update({ where: { id: previous!.id }, data: { seconds: { increment: seconds }, rewardSeconds: { increment: rewardSeconds }, endedAt: end } });
+        else await tx.watchSession.create({ data: { userId, animeId: input.animeId, episode: input.episode, seconds, rewardSeconds, startedAt: start, endedAt: end } });
+        previous = null;
       }
       return bounded.seconds;
     });
@@ -467,16 +467,18 @@ export class ProfileService {
    *  to a person: the only key is the random browser id. */
   async logGuestSession(input: GuestSessionInput): Promise<void> {
     if (input.seconds < 15) return;
-    await this.prisma.guestWatchSession.create({
-      data: {
+    const bounded = boundedWatchSession(input, null);
+    if (!bounded) return;
+    await this.prisma.guestWatchSession.createMany({
+      data: splitWatchDays(bounded.startedAt, bounded.endedAt).map(({ start, seconds }) => ({
         visitorId: input.visitorId,
         animeId: input.animeId,
         episode: input.episode,
-        seconds: input.seconds,
-        startedAt: new Date(input.startedAt),
-      },
+        seconds,
+        startedAt: start,
+      })),
     });
-    watchSecondsTotal.inc({ audience: "guest" }, input.seconds);
+    watchSecondsTotal.inc({ audience: "guest" }, bounded.seconds);
     watchSessionsTotal.inc({ audience: "guest" });
   }
 

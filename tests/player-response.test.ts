@@ -3,6 +3,28 @@ import { test } from "node:test";
 import { ResponseWatchdog, SOURCE_RESPONSE_MS, STREAM_STALL_MS, STREAM_START_MS, watchMediaResponse } from "../apps/web/src/components/player/response-watchdog.ts";
 import { FramePreview, seekTo } from "../apps/web/src/components/player/frame-preview.ts";
 
+import { TtlCache } from "../apps/api/src/lib/cache.ts";
+import { mergeEpisodeSources } from "../apps/web/src/lib/playback-sources.ts";
+
+test("refreshing one title leaves other player caches intact", () => {
+  const cache = new TtlCache<string>(60_000);
+  cache.set("1:episode", "old");
+  cache.set("10:episode", "playing");
+  cache.deletePrefix("1:");
+  assert.equal(cache.get("1:episode"), undefined);
+  assert.equal(cache.get("10:episode"), "playing");
+});
+
+test("catalogue polling preserves playback and explicit refresh renews valid URLs only", () => {
+  const active = { id: "a", format: "hls" as const, title: "Studio", kind: "voice" as const, embedUrl: "", quality: null, stable: null, episodesCount: 2, hlsEpisodes: { "2": "old" } };
+  const mirror = { ...active, id: "b" };
+  const renewed = { ...active, hlsEpisodes: { "2": "new" } };
+  assert.deepEqual(mergeEpisodeSources([active], [mirror], 2), [active, mirror]);
+  assert.deepEqual(mergeEpisodeSources([active], [renewed], 2), [active]);
+  assert.deepEqual(mergeEpisodeSources([active], [renewed], 2, true), [renewed]);
+  assert.deepEqual(mergeEpisodeSources([active], [{ ...active, hlsEpisodes: {} }], 2, true), [active]);
+});
+
 function globalStub(t: { after: (fn: () => void) => void }, key: string, value: unknown) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, key);
   Object.defineProperty(globalThis, key, { configurable: true, value });
@@ -91,6 +113,23 @@ test("a stall after playback began reloads the same stream instead of switching 
   t.mock.timers.tick(1);
   assert.equal(stalls, 1);
   assert.equal(failures, 0);
+  watch.destroy();
+});
+
+test("MSE metadata and a single frame cannot leave startup waiting forever", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  globalStub(t, "document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
+  globalStub(t, "window", new EventTarget());
+  globalStub(t, "navigator", { onLine: true });
+  const video = Object.assign(new EventTarget(), { paused: true, readyState: 1 });
+  let failures = 0;
+  const watch = watchMediaResponse(video as unknown as HTMLVideoElement, () => failures++, STREAM_START_MS, undefined, true);
+  video.dispatchEvent(new Event("loadedmetadata"));
+  video.readyState = 2;
+  video.dispatchEvent(new Event("loadeddata"));
+  video.dispatchEvent(new Event("pause"));
+  t.mock.timers.tick(STREAM_START_MS);
+  assert.equal(failures, 1);
   watch.destroy();
 });
 

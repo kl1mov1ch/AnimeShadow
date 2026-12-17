@@ -163,7 +163,7 @@ async function readText(response: Response, limit: number): Promise<string> {
 
 export class AllohaStreams {
   private readonly catalogues = new TtlCache<Page>(10 * 60_000, 512);
-  private streams = new TtlCache<string>(90_000, 256);
+  private readonly streams = new TtlCache<string>(90_000, 256);
   private readonly sessions = new Map<string, Session>();
   private active = 0;
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
@@ -172,8 +172,8 @@ export class AllohaStreams {
     this.catalogues.delete(link);
   }
 
-  invalidateStreams() {
-    this.streams = new TtlCache<string>(90_000, 256);
+  invalidateStreams(animeId: number) {
+    this.streams.deletePrefix(`${animeId}:`);
   }
 
   private async page(link: string): Promise<Page> {

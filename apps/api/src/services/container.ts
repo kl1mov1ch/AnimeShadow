@@ -36,7 +36,7 @@ import { CuratedService } from "./curated.service.js";
 import { AuthService } from "./auth.service.js";
 import { CatalogService } from "./catalog.service.js";
 import { CommentService } from "./comment.service.js";
-import { EmailService } from "./email.service.js";
+import { EmailService, type EmailServiceDeps } from "./email.service.js";
 import { FrameService } from "./frame.service.js";
 import { LibraryService } from "./library.service.js";
 import { ProfileService } from "./profile.service.js";
@@ -80,11 +80,7 @@ export interface ContainerDeps {
   };
   traceMoeApiKey?: string | undefined;
   adminEmails: string[];
-  email: {
-    apiKey?: string | undefined;
-    from: string;
-    appUrl: string;
-  };
+  email: Omit<EmailServiceDeps, "logger">;
 }
 
 export interface Services {
@@ -188,9 +184,7 @@ export function createServices(deps: ContainerDeps): Services {
   });
 
   const email = new EmailService({
-    apiKey: deps.email.apiKey,
-    from: deps.email.from,
-    appUrl: deps.email.appUrl,
+    ...deps.email,
     logger: deps.logger,
   });
   const auth = new AuthService({

@@ -133,7 +133,14 @@ export class AuthService {
    * nobody should be signed in, before that happens.
    */
   /** Temporary direct signup. An unconfirmed inbox is never marked verified. */
+  private async checkUsername(username: string) {
+    if (await this.prisma.user.findUnique({ where: { username }, select: { id: true } })) {
+      throw new ConflictError("Этот ник уже занят. Выберите другой.");
+    }
+  }
+
   async registerWithoutVerification(input: RegisterInput): Promise<PublicUser> {
+    await this.checkUsername(input.username);
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing) throw new ConflictError("An account with that email already exists.");
     const [passwordHash, avatarUrl, referredById] = await Promise.all([
@@ -142,7 +149,7 @@ export class AuthService {
     try {
       const user = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({ data: {
-          email: input.email, displayName: input.displayName, passwordHash, avatarUrl,
+          email: input.email, username: input.username, displayName: input.displayName, passwordHash, avatarUrl,
           referralCode: newReferralCode(), ...(referredById ? { referredById } : {}),
           referrer: input.referrer || null, termsAcceptedAt: new Date(), termsVersion: LEGAL_VERSION,
           trialUntil: trialEnd(), ...(this.proForAll ? { proSince: new Date() } : {}),
@@ -154,6 +161,7 @@ export class AuthService {
       return this.publicUser(await this.ensureAdminRole(user));
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        await this.checkUsername(input.username);
         throw new ConflictError("An account with that email already exists.");
       }
       throw error;
@@ -161,6 +169,7 @@ export class AuthService {
   }
 
   async requestRegistration(input: RegisterInput): Promise<{ ticket: string }> {
+    await this.checkUsername(input.username);
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing) {
       throw new ConflictError("An account with that email already exists.");
@@ -177,7 +186,7 @@ export class AuthService {
       const ticket = deadTicket();
       await this.prisma.pendingRegistration.update({
         where: { email: input.email },
-        data: { ticketHash: sha256(ticket) },
+        data: { ticketHash: sha256(ticket), username: input.username },
       });
       return { ticket };
     }
@@ -200,6 +209,7 @@ export class AuthService {
       create: {
         email: input.email,
         displayName: input.displayName,
+        username: input.username,
         passwordHash,
         referrer: input.referrer || null,
         referralCode: input.referralCode?.trim().toUpperCase() || null,
@@ -209,6 +219,7 @@ export class AuthService {
       },
       update: {
         displayName: input.displayName,
+        username: input.username,
         passwordHash,
         referrer: input.referrer || null,
         referralCode: input.referralCode?.trim().toUpperCase() || null,
@@ -275,6 +286,7 @@ export class AuthService {
             referralCode: newReferralCode(),
             ...(referredById ? { referredById } : {}),
             displayName: pending.displayName,
+            username: pending.username,
             passwordHash: pending.passwordHash,
             avatarUrl,
             referrer: pending.referrer,
@@ -299,6 +311,7 @@ export class AuthService {
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === "P2002") {
+          if (pending.username) await this.checkUsername(pending.username);
           throw new ConflictError("An account with that email already exists.");
         }
         if (error.code === "P2025") {
@@ -714,6 +727,7 @@ function toPublicUser(user: User, cosmetics: CosmeticContext): PublicUser {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
+    username: user.username,
     avatarUrl: user.avatarUrl,
     weeklyWatchPlace: cosmetics.weeklyWatchPlace ?? null,
     monthlyWatchPlace: cosmetics.monthlyWatchPlace ?? null,

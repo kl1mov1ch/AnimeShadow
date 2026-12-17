@@ -17,7 +17,7 @@ import { AvatarFrameGallery } from "../avatar-frame-gallery";
 import { levelOf } from "../profile-level";
 import { BannerEditButtons } from "../profile-media-editor";
 import { ProfileBanner } from "../profile-banner";
-import { LevelBadge, LevelBar } from "../level-visuals";
+import { LevelBar, LevelLabel } from "../level-visuals";
 import { ShareProfileButton } from "../share-profile";
 import type { ProfileMedia } from "../use-profile-media";
 import { plural } from "./format";
@@ -39,9 +39,8 @@ const PRESENCE_TEXT: Record<PublicProfile["onlineStatus"], string | null> = {
 
 /**
  * The top of the profile: the cover runs the page's full width and fades
- * into it; over its lower edge sit the avatar (in its earned frame, the
- * level medallion on its foot), the name with its PRO mark and title, the
- * nickname, presence and how long they've been here, the bio, and the
+ * into it. Over its lower edge sit the avatar and the profile details:
+ * name, nickname, level, presence, bio, and the
  * achievements pinned to the showcase. On the right — or under it all on a
  * phone — share, and "customise" on one's own profile or "compare tastes"
  * on someone else's. The cover and the avatar are edited where they are.
@@ -69,6 +68,9 @@ export function ProfileStage({
 }) {
   const t = useT();
   const level = useMemo(() => levelOf(profile), [profile]);
+  const showProgress = own || (!profile.hidden.profile && !profile.hidden.stats);
+  const maxLevel = level.floor === level.ceiling;
+  const xpRemaining = Math.max(0, level.ceiling - level.xp);
   const [opened, setOpened] = useState<EarnedAchievement | null>(null);
   const initial = (profile.displayName || "?").charAt(0).toUpperCase();
   const since = new Date(profile.memberSince).toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
@@ -79,8 +81,7 @@ export function ProfileStage({
     .filter((a): a is EarnedAchievement => a != null);
 
   // The picture itself — on one's own profile a button that changes it,
-  // with the shade and the pencil on the picture only: the frame, the
-  // level medallion and the presence dot stay on top, untouched.
+  // with the shade and pencil on the picture only, below the frame and presence dot.
   const face = (
     <div className="relative grid size-24 place-items-center overflow-hidden rounded-full bg-card font-display text-4xl sm:size-36">
       {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
@@ -109,9 +110,6 @@ export function ProfileStage({
         )}
       </AvatarFrameRing>
       <PresenceDot status={profile.onlineStatus} className={cn("z-30", framed ? "right-[15%] top-[15%]" : "right-2 top-2 sm:right-3 sm:top-3")} />
-      <span className={cn("absolute z-30 rounded-full bg-background p-0.5 shadow-lg shadow-black/40", framed ? "bottom-[7%] left-[4%]" : "-bottom-1 -left-1")} title={`${level.level} уровень · ${level.tier.name}`}>
-        <LevelBadge info={level} size={44} />
-      </span>
       {own && (
         <>
           <button
@@ -157,8 +155,9 @@ export function ProfileStage({
             {profile.isPro && <ProMark />}
             <ProfileTitleBadge title={profile.profileTitle} />
           </div>
-          <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            {profile.username && <span>@{profile.username}</span>}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            {profile.username && <span className="break-all">@{profile.username}</span>}
+            <LevelLabel level={level.level} />
             {presence && (
               <span className={cn("inline-flex items-center gap-1.5", profile.onlineStatus === "ONLINE" ? "text-emerald-400" : "text-amber-400")}>
                 <span className="size-1.5 rounded-full bg-current" />
@@ -167,6 +166,16 @@ export function ProfileStage({
             )}
             <span className="text-muted-foreground/70">· на сайте с {since}</span>
           </p>
+          {showProgress && (
+            <div className="mt-1 flex w-full max-w-64 flex-col gap-1.5">
+              <p className="text-xs leading-snug text-muted-foreground tabular-nums">
+                {maxLevel ? "Максимальный уровень" : (
+                  <>До уровня {level.level + 1} · <strong className="font-semibold text-foreground">{xpRemaining.toLocaleString("ru-RU")} XP</strong></>
+                )}
+              </p>
+              <LevelBar info={level} labels={false} />
+            </div>
+          )}
           {profile.bio && <Bio text={profile.bio} />}
           {pinned.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-1.5">
@@ -299,13 +308,8 @@ function Bio({ text }: { text: string }) {
   );
 }
 
-/**
- * The player strip: the level — its medallion, its name and the bar to the
- * next one, drawn in the style the owner picked — beside the four numbers a
- * visitor scans for. They count up as they come into view.
- */
-export function PlayerStrip({ profile }: { profile: PublicProfile }) {
-  const level = useMemo(() => levelOf(profile), [profile]);
+export function ProfileStatsStrip({ profile }: { profile: PublicProfile }) {
+  if (profile.hidden.stats) return null;
   const s = profile.stats;
   const hours = Math.floor(s.hoursWatched);
   const minutes = Math.round(s.hoursWatched * 60);
@@ -319,42 +323,14 @@ export function PlayerStrip({ profile }: { profile: PublicProfile }) {
     { label: "оценка", value: s.meanScore != null ? s.meanScore.toFixed(1) : "—" },
   ];
   return (
-    <div
-      className={cn(
-        "grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4 lg:items-center",
-        !profile.hidden.stats && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
-      )}
-    >
-      <div className="flex min-w-0 items-center gap-3 px-0.5 py-1 sm:gap-4 sm:px-1">
-        {/* Room around the medallion for its rays and crown. */}
-        <span className="grid shrink-0 place-items-center">
-          <LevelBadge info={level} size={56} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="mb-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="shrink-0 font-display text-lg leading-none sm:text-xl" style={{ color: level.tier.colors[0] }}>
-              {level.tier.name}
-            </span>
-            {level.nextTier && (
-              <span className="min-w-0 truncate text-[11px] text-muted-foreground">
-                → «{level.nextTier.name}» с {level.nextTier.from} ур.
-              </span>
-            )}
-          </p>
-          <LevelBar info={level} />
+    <dl className="grid grid-cols-4 gap-1.5 rounded-2xl border border-border bg-card p-2 sm:gap-2 sm:p-3">
+      {cells.map(({ label, value }) => (
+        <div key={label} className="flex min-w-0 flex-col-reverse items-center justify-center rounded-xl bg-background/40 px-1 py-2.5 text-center">
+          <dt className="mt-1 text-[10px] text-muted-foreground sm:text-xs">{label}</dt>
+          <dd className="max-w-full break-words font-display text-base leading-none tabular-nums sm:text-xl">{value}</dd>
         </div>
-      </div>
-      {!profile.hidden.stats && (
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-          {cells.map((c) => (
-            <div key={c.label} className="flex min-w-0 flex-col items-center justify-center rounded-2xl bg-background/40 px-0.5 py-2.5 text-center sm:px-1 sm:py-3">
-              <span className="font-display text-lg leading-none tabular-nums sm:text-2xl">{c.value}</span>
-              <span className="mt-1 truncate text-[10px] text-muted-foreground sm:text-[11px]">{c.label}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      ))}
+    </dl>
   );
 }
 

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { GmailMailer, type GmailCredentials } from "./gmail-mailer.js";
 import {
   passwordResetEmailHtml,
   passwordResetEmailText,
@@ -14,6 +15,8 @@ interface EmailLogger {
 
 export interface EmailServiceDeps {
   apiKey?: string | undefined;
+  gmail?: GmailCredentials | undefined;
+  logCodes?: boolean | undefined;
   from: string;
   /** Public web origin (no trailing slash) for the one-click links. */
   appUrl: string;
@@ -28,11 +31,15 @@ export interface EmailServiceDeps {
  */
 export class EmailService {
   private readonly client: Resend | null;
+  private readonly gmail?: GmailMailer;
+  private readonly logCodes: boolean;
   private readonly from: string;
   private readonly appUrl: string;
   private readonly logger: EmailLogger;
 
   constructor(deps: EmailServiceDeps) {
+    if (deps.gmail) this.gmail = new GmailMailer(deps.gmail);
+    this.logCodes = deps.logCodes ?? false;
     this.client = deps.apiKey ? new Resend(deps.apiKey) : null;
     this.from = deps.from;
     this.appUrl = deps.appUrl;
@@ -52,10 +59,11 @@ export class EmailService {
    * for every real visitor while working perfectly for whoever set it up.
    */
   private warnIfUndeliverable(): void {
+    if (this.gmail) return;
     if (!this.client) {
       this.logger.warn(
         {},
-        "RESEND_API_KEY is not set — verification and reset codes will be printed to this log instead of emailed",
+        this.logCodes ? "Email delivery disabled. Development codes will be logged." : "Email delivery disabled. Configure Gmail OAuth or Resend.",
       );
       return;
     }
@@ -112,7 +120,17 @@ export class EmailService {
     code: string;
     actionUrl: string;
   }): Promise<void> {
+    if (this.gmail) {
+      try {
+        await this.gmail.send(opts);
+      } catch (error) {
+        this.logger.warn({ error }, "Gmail send failed");
+      }
+      return;
+    }
+
     if (!this.client) {
+      if (!this.logCodes) return;
       // Dev fallback — no RESEND_API_KEY set. Loud and obvious in the logs
       // rather than silently doing nothing.
       this.logger.info(

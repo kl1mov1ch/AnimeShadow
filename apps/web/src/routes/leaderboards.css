@@ -202,65 +202,96 @@
 .hall-personal-link:hover {
   text-decoration: underline;
 }
-.hall-podium-grid {
+.victory-sky {
+  margin-top: 16px;
+  padding: clamp(18px, 3vw, 36px) 2% 0;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(90deg, #13091833, #080a14aa 40% 60%, #13091833),
+    url("/celestial/milky-way.webp") center / cover #080910;
+}
+.victory-stand {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 22px;
-  animation: hall-reveal 260ms ease both;
+  grid-template-columns: 31.5% 37% 31.5%;
+  align-items: end;
+  container-type: inline-size;
+  max-width: 700px;
+  margin: auto;
+  isolation: isolate;
 }
-.hall-podium-grid[data-count="1"] {
-  grid-template-columns: minmax(0, 1fr);
+.victory-stand picture {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-top: -1cqw;
+  pointer-events: none;
+  filter: drop-shadow(0 0 16px #fc375332);
 }
-.hall-podium-grid[data-count="2"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.hall-podium-card {
-  --metal: var(--hall-silver);
+.victor {
+  --metal: #ffbf9d;
+  --hall-avatar-size: clamp(42px, 11cqw, 76px);
+  display: flex;
   position: relative;
   min-width: 0;
-  padding: 16px 18px 20px;
-  isolation: isolate;
-  border: 1px solid color-mix(in srgb, var(--metal) 15%, var(--border));
-  border-radius: 15px;
-  background: color-mix(in srgb, var(--metal) 2%, transparent);
-}
-.hall-podium-card[data-metal="gold"] {
-  --metal: var(--hall-gold);
-  background: radial-gradient(ellipse at 50% 0%, #e5c58c12, transparent 80%);
-}
-.hall-podium-card[data-metal="bronze"] {
-  --metal: var(--hall-bronze);
-}
-.hall-podium-grid[data-count="3"] .hall-podium-card[data-metal="gold"] {
-  order: 2;
-  transform: translateY(-4px);
-}
-.hall-podium-grid[data-count="3"] .hall-podium-card[data-metal="silver"] {
-  order: 1;
-}
-.hall-podium-grid[data-count="3"] .hall-podium-card[data-metal="bronze"] {
-  order: 3;
-}
-.hall-podium-card::before {
-  position: absolute;
-  inset: 0 20px auto;
-  height: 2px;
-  content: "";
-  background: linear-gradient(90deg, transparent, var(--metal), transparent);
-  opacity: 0.8;
-}
-.hall-podium-top {
-  display: flex;
+  flex-direction: column;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  min-height: 28px;
-  color: var(--metal);
-  font-size: 11px;
+  grid-row: 1;
+  grid-column: 3;
+  gap: clamp(3px, .7cqw, 6px);
+  padding: 3px;
+  text-align: center;
+  border-radius: 12px;
+  transform: translateY(7cqw);
+  z-index: 1;
 }
-.hall-podium-rank-label {
-  font-weight: 600;
+.victor[data-place="2"] { grid-column: 1; --metal: #d3e6ff; transform: translateY(4cqw); }
+.victor[data-place="1"] {
+  grid-column: 2;
+  --metal: #ffda84;
+  --hall-avatar-size: clamp(52px, 14cqw, 98px);
+  transform: none;
+}
+.victor-crown {
+  width: clamp(36px, 9cqw, 60px);
+  aspect-ratio: 1;
+  background: url("/celestial/sigils.png") 100% 100% / 300% 200%;
+  animation: crown-hover 3.8s ease-in-out infinite;
+}
+.victor-portrait {
+  display: grid;
+  place-items: center;
+  height: calc(var(--hall-avatar-size) * 1.45);
+  position: relative;
+  transition: transform .24s;
+}
+.victor-portrait::before {
+  content: "";
+  position: absolute;
+  width: var(--hall-avatar-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--metal), 0 0 32px color-mix(in srgb, var(--metal) 38%, transparent);
+}
+.victor:hover .victor-portrait, .victor:focus-visible .victor-portrait { transform: translateY(-4px); }
+.victor-name, .victor-handle, .victor-tier, .victor strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.victor-name { font: 600 clamp(12px, 2.7cqw, 19px)/1.4 var(--font-sans); }
+.victor-handle, .victor-tier { font-size: clamp(10px, 1.9cqw, 13px); color: #d4d0de; }
+.victor strong { font-family: var(--font-display); color: var(--metal); font-size: clamp(11px, 2.8cqw, 20px); }
+.victor-award { display: flex; align-items: center; gap: 3px; font-size: clamp(9px, 1.8cqw, 12px); color: var(--metal); }
+@keyframes crown-hover { 50% { transform: translateY(-4px) rotate(4deg); } }
+@keyframes podium-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .victory-stand { animation: podium-rise .42s ease-out both; } }
+@media (prefers-reduced-motion: reduce) { .victor-crown { animation: none; } }
+@container (max-width: 405px) { .victor-tier { display: none; } }
+@media (max-width: 520px) {
+  .victory-sky { margin-inline: -9px; background-image: linear-gradient(#06061255, #06061277), url("/celestial/sky-mobile.webp"); }
+  .victor-tier { display: none; }
 }
 .hall-rank-seal {
   --metal: var(--muted-foreground);
@@ -292,115 +323,11 @@
 .hall-reward-place[data-metal="bronze"] {
   --metal: var(--hall-bronze);
 }
-.hall-prize {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;
-  padding: 4px 6px;
-  border-radius: 6px;
-  color: var(--metal);
-  background: color-mix(in srgb, var(--metal) 8%, transparent);
-  font-size: 10px;
-  white-space: nowrap;
-}
-.hall-podium-identity {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin-top: 18px;
-  text-align: center;
-}
-.hall-podium-identity > .min-w-0 {
-  max-width: 100%;
-}
-.hall-podium-avatar {
-  display: grid;
-  width: 72px;
-  height: 72px;
-  place-items: center;
-  border-radius: 50%;
-}
-.watch-hall .hall-podium-avatar.hall-podium-avatar--framed {
-  width: auto;
-  height: auto;
-  min-height: 112px;
-  padding: 0;
-  border: 0;
-  background: none;
-}
 .hall-avatar-fallback {
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 10%, var(--card));
   font-size: 13px;
   font-weight: 700;
-}
-.hall-podium-name {
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.6;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hall-podium-handle {
-  overflow: hidden;
-  margin-top: 3px;
-  color: var(--muted-foreground);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hall-podium-stats {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  margin-top: 18px;
-}
-.hall-podium-time {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 5px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.hall-podium-time strong {
-  color: var(--metal);
-  font-size: 29px;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.2;
-}
-.hall-podium-time > span {
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-.hall-podium-time small,
-.hall-podium-titles {
-  color: var(--muted-foreground);
-  font-size: 11px;
-}
-.hall-podium-titles {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.hall-profile-link {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border-radius: inherit;
-  outline-offset: -3px;
-  transition: background 160ms;
-}
-.hall-profile-link:hover {
-  background: color-mix(in srgb, var(--metal) 4%, transparent);
-}
-.hall-profile-link:focus-visible {
-  outline: 2px solid var(--primary);
 }
 .hall-list-surface {
   margin-bottom: 20px;
@@ -649,15 +576,6 @@
   .hall-empty-copy {
     max-width: 55ch;
   }
-  .hall-podium-card {
-    padding-inline: 13px;
-  }
-  .hall-prize {
-    font-size: 9px;
-  }
-  .hall-podium-rank-label {
-    display: none;
-  }
   .hall-reward-card {
     padding: 20px;
   }
@@ -692,58 +610,6 @@
   }
 }
 @media (max-width: 700px) {
-  .hall-podium-grid,
-  .hall-podium-grid[data-count="2"] {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .hall-podium-grid[data-count="3"] .hall-podium-card {
-    order: initial;
-    transform: none;
-  }
-  .hall-podium-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 14px;
-  }
-  .hall-podium-top {
-    grid-column: 1 / -1;
-  }
-  .hall-podium-rank-label {
-    display: inline;
-  }
-  .hall-podium-identity {
-    min-width: 0;
-    flex-direction: row;
-    gap: 10px;
-    margin-top: 0;
-    text-align: left;
-  }
-  .watch-hall .hall-podium-avatar.hall-podium-avatar--framed {
-    --hall-avatar-size: 44px;
-    min-height: 70px;
-  }
-  .hall-podium-name {
-    font-size: 13px;
-  }
-  .hall-podium-stats {
-    align-items: flex-end;
-    justify-content: center;
-    margin-top: 0;
-  }
-  .hall-podium-time strong {
-    font-size: 24px;
-  }
-  .hall-podium-time > span {
-    font-size: 11px;
-  }
-  .hall-podium-time small {
-    display: none;
-  }
-  .hall-podium-titles {
-    font-size: 10px;
-  }
   .hall-rules-content {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;

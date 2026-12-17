@@ -34,7 +34,7 @@ import { SHADOW_FRAMES } from "@/lib/avatar-frames";
 import { imageSrc } from "@/lib/format";
 import { useSetUsername, useUpdateProfile } from "@/lib/query";
 import { cn } from "@/lib/utils";
-import { LevelBadge, LevelBar } from "./level-visuals";
+import { LevelBadge } from "./level-visuals";
 import { NickTagEditor } from "./nick-tag-editor";
 import { NotifySettingsSection } from "./notify-settings";
 import { levelOf } from "./profile-level";
@@ -107,7 +107,7 @@ export function ProfileStudio({
       <DialogContent
         // No ring on the first section the moment the window opens.
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-[min(90dvh,48rem)] sm:max-w-5xl sm:rounded-3xl sm:border"
+        className="profile-settings-window flex h-[90dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:h-[min(90dvh,48rem)] sm:max-w-5xl sm:rounded-3xl"
       >
         <SettingsSearchProvider>
           <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] sm:grid-cols-[17.5rem_minmax(0,1fr)] sm:grid-rows-1">
@@ -133,10 +133,10 @@ export function ProfileStudio({
                 </div>
                 <div className="flex items-center gap-2.5 border-t border-white/5 px-3 py-2.5">
                   <LevelBadge info={level} size={34} />
-                  <LevelBar info={level} labels={false} className="flex-1" />
+                  <span className="text-xs font-medium">{level.level} уровень</span>
                 </div>
               </div>
-              <div className="flex items-center justify-between sm:hidden">
+              <div className="flex min-h-8 items-center justify-between pr-11 sm:hidden">
                 <p className="font-display text-lg">Настройки профиля</p>
               </div>
 
@@ -180,7 +180,7 @@ export function ProfileStudio({
 
             {/* The section. */}
             <div className="flex min-h-0 min-w-0 flex-col">
-              <header className="flex items-center gap-3 border-b border-[var(--accent-line-soft)] px-4 py-3 pr-12 sm:px-6 sm:py-4">
+              <header className="hidden shrink-0 items-center gap-3 border-b border-[var(--accent-line-soft)] px-4 py-3 sm:flex sm:py-4 sm:pr-14">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
                   <section.icon className="size-[18px]" />
                 </span>
@@ -440,7 +440,7 @@ function LevelPreview({ profile }: { profile: MyProfile }) {
           <p className="mb-2 font-display text-lg" style={{ color: level.tier.colors[0] }}>
             {level.tier.name}
           </p>
-          <LevelBar info={level} />
+          <p className="text-sm text-muted-foreground">{level.level} уровень</p>
         </div>
       </div>
     </Group>

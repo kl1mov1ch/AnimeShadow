@@ -33,6 +33,7 @@ const idParams = z.object({ id: z.string().min(1) });
 export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   const { admin, comments, adminAnalytics } = fastify.services;
   const guard = { preHandler: [fastify.authenticate, fastify.requireAdmin] };
+  fastify.get("/admin/today", guard, async () => admin.today());
 
   // The page's header (tab badges, today's pills) — read on every tab.
   fastify.get("/admin/summary", guard, async () => admin.summary());

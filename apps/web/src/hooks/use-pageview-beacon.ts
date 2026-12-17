@@ -1,83 +1,44 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { apiRequest } from "@/lib/api";
-import { getFirstTouchReferrer, getUtm, getVisitorId, touchSession } from "@/lib/visitor";
+import { getVisitorId } from "@/lib/visitor";
 
-const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+const key = "as:visit-day";
+let sentDay = -1;
 
-/**
- * Reports one pageview per route change to POST /analytics/pageview, and,
- * when the page is left, how long it was actually on screen (hidden-tab
- * time doesn't count) to POST /analytics/leave via sendBeacon, which
- * survives the tab closing. Fire-and-forget: never blocks or throws into the
- * app. Mounted once in AppShell.
- */
+// Count a browser once per Moscow day. No route history or leave events.
 export function usePageviewBeacon(): void {
   const { pathname } = useLocation();
-  const lastPath = useRef<string | null>(null);
-  const current = useRef<{ clientId: string; visibleMs: number; since: number | null } | null>(null);
-
-  // Visible time on the current page: counted only while the tab is shown.
+  const title = /^\/anime\/(\d+)/.exec(pathname)?.[1];
+  const lastTitle = useRef<string | undefined>(undefined);
   useEffect(() => {
-    const onVisibility = () => {
-      const page = current.current;
-      if (!page) return;
-      if (document.visibilityState === "hidden") {
-        if (page.since != null) page.visibleMs += Date.now() - page.since;
-        page.since = null;
-        sendLeave(page);
-      } else {
-        page.since = Date.now();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
-
-  useEffect(() => {
-    if (lastPath.current === pathname) return;
-    lastPath.current = pathname;
-
-    // The page being left gets its time.
-    const previous = current.current;
-    if (previous) {
-      if (previous.since != null) previous.visibleMs += Date.now() - previous.since;
-      previous.since = null;
-      sendLeave(previous);
-    }
-
-    const clientId = crypto.randomUUID();
-    current.current = { clientId, visibleMs: 0, since: document.visibilityState === "visible" ? Date.now() : null };
-    const session = touchSession();
-
-    apiRequest("/analytics/pageview", {
-      method: "POST",
-      body: {
-        path: pathname,
-        referrer: getFirstTouchReferrer() || undefined,
-        visitorId: getVisitorId(),
-        clientId,
-        sessionId: session.id,
-        entry: session.entry,
-        sessionRef: session.referrer,
-        lang: navigator.language || undefined,
-        screenW: Math.round(window.innerWidth),
-        ...getUtm(),
-      },
+    if (lastTitle.current === title) return;
+    lastTitle.current = title;
+    if (title) void apiRequest("/analytics/title", {
+      method: "POST", body: { id: Number(title) },
     }).catch(() => undefined);
+  }, [title]);
+  useEffect(() => {
+    const visit = () => {
+      if (document.hidden) return;
+      const day = Math.floor((Date.now() + 3 * 3_600_000) / 86_400_000);
+      if (sentDay === day) return;
+      try {
+        if (localStorage.getItem(key) === String(day)) {
+          sentDay = day;
+          return;
+        }
+      } catch { /* Storage is optional. */ }
+      sentDay = day;
+      void apiRequest("/analytics/pageview", {
+        method: "POST",
+        body: { path: "/", visitorId: getVisitorId() },
+      }).then(() => {
+        try { localStorage.setItem(key, String(day)); } catch { /* Memory only. */ }
+      }, () => { sentDay = -1; });
+    };
+    visit();
+    document.addEventListener("visibilitychange", visit);
+    return () => document.removeEventListener("visibilitychange", visit);
   }, [pathname]);
-}
-
-/** Sent at most once per page with a real duration; a later visibility
- *  change can't overwrite it (the server only fills an empty one). */
-function sendLeave(page: { clientId: string; visibleMs: number }) {
-  if (page.visibleMs < 500) return;
-  const body = JSON.stringify({ clientId: page.clientId, visitorId: getVisitorId(), durationMs: Math.round(page.visibleMs) });
-  const url = `${API_BASE}/api/analytics/leave`;
-  try {
-    if (navigator.sendBeacon?.(url, body)) return;
-  } catch {
-    // fall through to fetch
-  }
-  void fetch(url, { method: "POST", body, keepalive: true, headers: { "content-type": "text/plain" } }).catch(() => undefined);
 }

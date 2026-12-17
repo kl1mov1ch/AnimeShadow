@@ -381,7 +381,7 @@ export class WatchService {
         : null);
     if (!link) throw new NotFoundError("Этой серии нет в выбранной озвучке.");
     try {
-      return await this.kodikStreams.resolve(link);
+      return await this.kodikStreams.resolve(link, malId);
     } catch {
       this.logger.warn({ malId, translationId, episode }, "kodik stream unavailable");
       throw new UpstreamUnavailableError(
@@ -393,8 +393,8 @@ export class WatchService {
   /** Explicit recovery refresh; coalesced and limited to one per title / 30s. */
   async refreshSources(malId: number): Promise<WatchResponse> {
     return this.refreshCache.wrap(String(malId), async () => {
-      this.kodikStreams.invalidate();
-      this.allohaStreams.invalidateStreams();
+      this.kodikStreams.invalidate(malId);
+      this.allohaStreams.invalidateStreams(malId);
       const base = await this.resolveAndPersist(malId);
       for (const source of base.sources) if (source.id.startsWith("alloha:")) this.allohaStreams.invalidateCatalogue(source.embedUrl);
       this.cache.set(String(malId), base);

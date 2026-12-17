@@ -1,3 +1,5 @@
+import { LevelLabel } from "@/components/profile/level-visuals";
+import { levelOf } from "@/components/profile/profile-level";
 import { LogoGlyph } from "@/components/brand/logo-glyph";
 import { useHeaderOverlay } from "@/hooks/use-header-overlay";
 import { ChevronRightIcon, CrownIcon, FolderHeartIcon, GiftIcon, HeartIcon, LibraryIcon, LogInIcon, LogOutIcon, Settings2Icon, ShieldCheckIcon, SparklesIcon, WandSparklesIcon } from "lucide-react";
@@ -72,7 +74,8 @@ export function UserMenu() {
   }
 
   const banner = profile?.bannerUrl ? imageSrc(profile.bannerUrl) : undefined;
-  const handle = profile?.username ?? null;
+  const handle = profile?.username ?? user.username;
+  const level = profile ? levelOf(profile).level : null;
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -83,9 +86,7 @@ export function UserMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={10} className="w-[min(15.5rem,calc(100vw-1rem))] overflow-hidden rounded-2xl border-[var(--accent-line-soft)] p-0">
-        {/* Who you are: the cover, the face in its frame, the name with its
-            marks, and how far the next level is. The whole card is the way
-            to the profile. */}
+
         <DropdownMenuItem asChild className="block rounded-none p-0 focus:bg-transparent">
           <Link to="/profile" className="group/card relative block">
             <span className="absolute inset-x-0 top-0 block h-16 overflow-hidden">
@@ -105,7 +106,10 @@ export function UserMenu() {
                   <span className="truncate text-sm font-semibold transition-colors group-hover/card:text-primary">{user.displayName}</span>
                   {profile?.isPro && <ProMark className="text-xs" />}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">{handle ? `@${handle}` : user.email}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <span className="min-w-0 break-all">{handle ? `@${handle}` : user.email}</span>
+                  {level !== null && <LevelLabel level={level} />}
+                </span>
                 <ProLeft />
               </span>
               <ChevronRightIcon className="mb-2 size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5" />

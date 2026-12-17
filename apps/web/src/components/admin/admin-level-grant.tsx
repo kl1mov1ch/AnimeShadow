@@ -3,7 +3,7 @@ import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { LevelBadge } from "@/components/profile/level-visuals";
-import { earnedSources, levelOf, MAX_LEVEL, tierFor, xpForLevel } from "@/components/profile/profile-level";
+import { earnedSources, levelForXp, levelOf, tierFor, xpForLevel } from "@/components/profile/profile-level";
 import { useAdminSetUser, usePublicProfileById } from "@/lib/query";
 
 /**
@@ -22,8 +22,9 @@ export function AdminLevelGrant({ userId }: { userId: string }) {
 
   const info = levelOf(profile);
   const earned = earnedSources(profile).reduce((sum, s) => sum + s.xp, 0);
+  const maxGrantable = levelForXp(earned + 2_000_000_000);
   const wanted = Math.round(Number(target));
-  const valid = Number.isFinite(wanted) && wanted >= 1 && wanted <= MAX_LEVEL;
+  const valid = Number.isFinite(wanted) && wanted >= 1 && wanted <= maxGrantable;
   const preview = valid ? tierFor(wanted) : null;
 
   const apply = (bonusXp: number) =>
@@ -68,10 +69,10 @@ export function AdminLevelGrant({ userId }: { userId: string }) {
         <input
           type="number"
           min={1}
-          max={MAX_LEVEL}
+          max={maxGrantable}
           value={target}
           onChange={(e) => setTarget(e.target.value)}
-          placeholder={`Уровень, 1–${MAX_LEVEL}`}
+          placeholder={`Уровень, 1–${maxGrantable}`}
           className="h-9 w-40 rounded-lg border border-border/70 bg-background/60 px-3 text-sm outline-none focus:border-foreground/30"
         />
         <button

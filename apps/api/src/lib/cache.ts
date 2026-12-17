@@ -34,6 +34,12 @@ export class TtlCache<T> {
     this.store.delete(key);
   }
 
+  deletePrefix(prefix: string): void {
+    for (const key of this.store.keys()) {
+      if (key.startsWith(prefix)) this.store.delete(key);
+    }
+  }
+
   /** Get-or-compute, sharing one in-flight promise per key (stampede guard). */
   async wrap(key: string, produce: () => Promise<T>): Promise<T> {
     const cached = this.get(key);

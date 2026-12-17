@@ -1,0 +1,25 @@
+.rank-emblem { display: inline-grid; position: relative; flex: none; place-items: center; vertical-align: middle; }
+.rank-art { position: absolute; inset: 0; background-size: 300% 200%; mask-image: radial-gradient(circle closest-side, #000 88%, transparent 101%); }
+.rank-number {
+  position: absolute; bottom: -7%; padding: 1px .42em; min-width: 46%; border: 1px solid var(--rank-color);
+  color: #fff; background: #100e1a; border-radius: 100px; text-align: center;
+  font: 700 12px/1.2 var(--font-sans); font-variant-numeric: tabular-nums;
+}
+.rank-number-small { position: relative; bottom: auto; padding: 2px; min-width: 100%; }
+.rank-track { height: 9px; overflow: hidden; background: var(--secondary); border-radius: 99px; box-shadow: inset 0 1px 3px #0004; }
+.rank-track > div {
+  position: relative; height: 100%; overflow: hidden; border-radius: inherit; transform-origin: left center;
+  background: linear-gradient(90deg, #a31542, #ff4d6d 45%, var(--rank-color));
+  box-shadow: inset 0 1px 0 #ffffff66; transition: width .65s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rank-emblem-motion .rank-art { animation: rank-float 4s ease-in-out infinite; }
+  .rank-track > div { animation: rank-progress .75s ease-out; }
+  .rank-track > div::after {
+    content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, #ffffff88, transparent 65%);
+    animation: rank-flare 5s ease-in-out infinite;
+  }
+}
+@keyframes rank-progress { from { transform: scaleX(0); } }
+@keyframes rank-float { 50% { transform: translateY(-2px) scale(1.05); } }
+@keyframes rank-flare { 0% { transform: translateX(-100%); } 38%, 100% { transform: translateX(100%); } }

@@ -38,6 +38,10 @@ export default fp(
       adminEmails: env.ADMIN_EMAILS,
       email: {
         apiKey: env.RESEND_API_KEY,
+        logCodes: env.NODE_ENV === "development",
+        gmail: env.GMAIL_ADDRESS && env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN
+          ? { address: env.GMAIL_ADDRESS, clientId: env.GMAIL_CLIENT_ID, clientSecret: env.GMAIL_CLIENT_SECRET, refreshToken: env.GMAIL_REFRESH_TOKEN }
+          : undefined,
         from: env.EMAIL_FROM,
         appUrl: env.APP_URL,
       },

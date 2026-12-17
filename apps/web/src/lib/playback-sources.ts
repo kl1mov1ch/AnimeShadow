@@ -10,6 +10,20 @@ export function hasEpisode(source: WatchSource, episode: number): boolean {
   return source.episodesCount == null || episode <= source.episodesCount;
 }
 
+/** A partial catalogue update can add mirrors without evicting an active URL. */
+export function mergeEpisodeSources(
+  current: WatchSource[], incoming: WatchSource[], episode: number, renew = false,
+): WatchSource[] {
+  const sources = new Map(current.map((s) => [s.id, s]));
+  for (const source of incoming) {
+    const old = sources.get(source.id);
+    if (!old || ((renew || !hasEpisode(old, episode)) && hasEpisode(source, episode))) {
+      sources.set(source.id, source);
+    }
+  }
+  return [...sources.values()];
+}
+
 /** Keep quality and encode labels in the quality menu, not the studio name. */
 export function dubName(title: string): string {
   return title.replace(/\s*[[(](?:(?:360|480|720|1080|1440|2160)p?|full\s*hd|hd|[24]k|web[- ]?dl|b[dr]rip)[\])]/gi, "")
