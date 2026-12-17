@@ -282,10 +282,9 @@ export function Component() {
       )}
 
       {isTelegramLoginSupported() && (
-        <>
-          <AuthDivider label={t("auth.orDivider")} />
-          {/* The widget is Telegram's own frame: until the box is ticked, a
-              cover over it asks for the consent first. */}
+        <section aria-label={t("auth.telegramCta")} className="mt-6 grid gap-4 pb-2 sm:mt-7">
+          <AuthDivider label={t("auth.orDivider")} className="my-0" />
+          {/* Ask for consent before sending the visitor to Telegram. */}
           <div className="relative">
             <TelegramLoginButton onAuth={onTelegramAuth} />
             {!accepted && (
@@ -297,7 +296,7 @@ export function Component() {
               />
             )}
           </div>
-        </>
+        </section>
       )}
     </AuthCard>
   );

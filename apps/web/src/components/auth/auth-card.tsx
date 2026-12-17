@@ -141,9 +141,9 @@ export function AuthCard({ title, subtitle, children, footer, showcase }: AuthCa
 }
 
 /** Separates the email/password form from an alternate sign-in method below it. */
-export function AuthDivider({ label }: { label: string }) {
+export function AuthDivider({ label, className }: { label: string; className?: string }) {
   return (
-    <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
+    <div className={cn("my-4 flex items-center gap-3 text-xs text-muted-foreground", className)}>
       <span className="h-px flex-1 bg-gradient-to-r from-transparent to-border" />
       {label}
       <span className="h-px flex-1 bg-gradient-to-l from-transparent to-border" />
