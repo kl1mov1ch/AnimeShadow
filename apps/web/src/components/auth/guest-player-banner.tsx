@@ -45,28 +45,37 @@ export function GuestPlayerBanner() {
         <XIcon className="size-4" />
       </button>
       <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-        <div className="flex min-w-0 flex-1 basis-96 items-center gap-3 pr-7">
-          <img alt="" src="/celestial/premium-star.webp" width="104" height="104" className="size-14 shrink-0 self-start object-contain sm:size-24 sm:self-center" />
-          <div className="min-w-0">
-            <h3 className="font-display text-base leading-tight sm:text-xl">Смотри без рекламы в плеере AnimeShadow</h3>
-            <p className="mt-1 text-xs leading-relaxed text-foreground/80 sm:text-sm">Создай бесплатный аккаунт и получи <strong className="text-amber-400">{PROMO.trialDays} дней PRO</strong> в подарок. Попробуй улучшение до 2К, фильтры картинки и свои комнаты.</p>
-            {data && data.claimed > 0 && (
-              <p className="mt-1 text-xs text-muted-foreground"><strong className="tabular-nums text-foreground">{data.claimed.toLocaleString("ru-RU")}</strong> {people(data.claimed)} уже {data.claimed % 10 === 1 && data.claimed % 100 !== 11 ? "получил" : "получили"} PRO в подарок. Присоединяйся!</p>
-            )}
-            {campaign && (
-              <div className="mt-2 flex w-fit flex-wrap items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-400/5 px-2.5 py-1.5 text-xs text-amber-300">
-                До конца показа акции <PromoTimer until={new Date(end)} className="[&>span]:bg-black/40 [&>span]:text-amber-100" />
-              </div>
-            )}
+        <div className="min-w-0 flex-1 basis-96">
+          <div className="flex items-center gap-2 pr-7 sm:gap-4">
+            <img alt="" src="/celestial/premium-star.webp" width="88" height="88" className="size-12 shrink-0 object-contain sm:size-20" />
+            <div className="min-w-0">
+              <h3 className="font-display text-sm leading-tight sm:text-xl">Плеер без рекламы</h3>
+              <p className="mt-1 text-xs font-semibold text-amber-400 sm:text-sm">{PROMO.trialDays} дней PRO в подарок</p>
+            </div>
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-foreground/85 sm:text-sm">Улучшение видео до 2К, фильтры картинки и свои комнаты.</p>
+          {data && data.claimed > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground"><strong className="tabular-nums text-foreground">{data.claimed.toLocaleString("ru-RU")}</strong> {people(data.claimed)} уже {data.claimed % 10 === 1 && data.claimed % 100 !== 11 ? "получил" : "получили"} PRO в подарок. Забери и ты!</p>
+          )}
+          {campaign && (
+            <div className="mt-2 flex w-fit flex-wrap items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-400/5 px-2 py-1 text-[11px] text-amber-300">
+              До конца показа <PromoTimer until={new Date(end)} className="[&>span]:bg-black/40 [&>span]:text-amber-100" />
+            </div>
+          )}
         </div>
-        <div className="flex w-full flex-col items-stretch gap-2 sm:mr-5 sm:w-auto sm:flex-row lg:max-w-96">
-          <Link to="/register" state={state} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/85"><PlayIcon className="size-4 shrink-0 fill-current" />Зарегистрироваться и забрать PRO</Link>
-          <Link to="/login" state={state} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-sm hover:bg-secondary">Войти</Link>
+        <div className="flex w-full flex-wrap gap-2 sm:mr-5 sm:w-auto">
+          <Link to="/register" state={state} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-2 text-center text-xs font-semibold text-primary-foreground hover:bg-primary/85 sm:px-4 sm:text-sm">
+            <PlayIcon className="hidden size-4 shrink-0 fill-current sm:block" />
+            <span>Зарегистрироваться<span className="hidden lg:inline"> и забрать PRO</span></span>
+          </Link>
+          <Link to="/login" state={state} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs hover:bg-secondary sm:text-sm">Войти</Link>
         </div>
       </div>
-      <details className="mt-2 text-xs"><summary className="w-fit cursor-pointer py-1 text-muted-foreground hover:text-foreground">Что ещё даёт регистрация</summary><div className="mt-2"><AccountPreview compact /></div></details>
-      <p className="mt-1 text-xs text-muted-foreground">Без регистрации доступен Kodik с рекламой, если у него есть эта серия.</p>
+      <details className="mt-2 text-xs">
+        <summary className="w-fit cursor-pointer py-1 text-muted-foreground hover:text-foreground">Kodik с рекламой или свой плеер?</summary>
+        <p className="my-2 text-muted-foreground">Без регистрации доступен Kodik с рекламой, если у него есть эта серия. Зарегистрируйся бесплатно, чтобы включить плеер AnimeShadow и сохранять прогресс.</p>
+        <AccountPreview compact />
+      </details>
     </aside>
   );
 }
