@@ -115,12 +115,15 @@ test("each full credited minute pays 10 XP, independently of episode marks", () 
   assert.equal(xp(3600, 1), 610);
 });
 
-test("level frames unlock every 300 levels, selection starts at 1200", () => {
+test("level frames unlock every 300 levels, selection starts at 300", () => {
   LEVEL_EFFECTS.forEach((effect, index) => {
     assert.equal(resolveLevelEffect(Math.max(1, index * 300)), effect);
     if (index) assert.equal(resolveLevelEffect(index * 300 - 1), LEVEL_EFFECTS[index - 1]);
   });
-  assert.equal(resolveLevelEffect(1199, "fire"), "blood");
+  assert.equal(resolveLevelEffect(299, "fire"), "steel");
+  assert.equal(resolveLevelEffect(300, "steel"), "steel");
+  assert.equal(resolveLevelEffect(300, "frost"), "fire");
+  assert.equal(resolveLevelEffect(1199, "fire"), "fire");
   assert.equal(resolveLevelEffect(1200, "fire"), "fire");
   assert.equal(resolveLevelEffect(1200, "phoenix"), "lightning");
 });

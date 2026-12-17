@@ -9,44 +9,50 @@
 @media (prefers-reduced-motion: no-preference) { .rank-emblem-motion .rank-art { animation: rank-float 4s ease-in-out infinite; } }
 @keyframes rank-float { 50% { transform: translateY(-2px) scale(1.05); } }
 .level-plaque {
-  --energy: #a7aec9;
-  --field: radial-gradient(ellipse at 50% 80%, #8090b4a0, transparent 70%);
-  --motion: level-breathe;
+  --energy: #cfddff;
+  --spark: level-twinkle;
+  --pace: 4.8s;
   position: relative; isolation: isolate; display: inline-grid; flex: none; place-items: center;
-  min-width: 76px; min-height: 34px; padding: 3px 12px; color: #fff;
-  white-space: nowrap; font-size: 12px; font-weight: 720; font-variant-numeric: tabular-nums;
+  inline-size: 88px; block-size: 42px; vertical-align: middle;
+  white-space: nowrap; color: white; font: 700 12px/1 var(--font-sans); font-variant-numeric: tabular-nums;
 }
-.level-plaque::before {
-  content: ""; pointer-events: none; position: absolute; inset: 14% 8%; z-index: -2;
-  background: #100e19; border: 1px solid var(--energy); border-radius: 100px;
-}
-.level-plaque::after {
-  content: ""; pointer-events: none; position: absolute; inset: 5%; z-index: -3;
-  background: var(--field); opacity: .8;
-}
-.level-plaque-art {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+.level-plaque-art, .level-plaque-art::after {
+  position: absolute; inset: 0; pointer-events: none;
   background: url("/celestial/level-effects.png") var(--level-art-x) var(--level-art-y) / 400% 300% no-repeat;
   background-image: image-set(url("/celestial/level-effects.webp") type("image/webp"), url("/celestial/level-effects.png") type("image/png"));
 }
-.level-plaque-text { text-shadow: 0 1px 5px #000; }
-.level-plaque-text span { color: #e0dbea; font-weight: 600; }
-[data-effect="fire"] { --energy: #ff8248; --field: repeating-conic-gradient(from 220deg at 50% 110%, #ff8e31 0 9deg, #f13239 13deg 17deg, transparent 23deg 35deg); --motion: level-flame; }
-[data-effect="frost"] { --energy: #8be8ff; --field: repeating-linear-gradient(128deg, #a4efff, #a4efff 2px, transparent 4px 13px); --motion: level-shimmer; }
-[data-effect="blood"] { --energy: #ff476a; --field: radial-gradient(circle at 8% 35%, #fe214e 0 8%, transparent 14%), radial-gradient(circle at 90% 60%, #fa174f 0 6%, transparent 13%), radial-gradient(ellipse, #b80e35, transparent 78%); --motion: level-pulse; }
-[data-effect="lightning"] { --energy: #d3a6ff; --field: repeating-linear-gradient(131deg, transparent 0 10px, #b891ff 11px 12px, transparent 13px 15px); --motion: level-shimmer; }
-[data-effect="forest"] { --energy: #70efab; --field: radial-gradient(ellipse at 13% 48%, #3dea94, transparent 36%), radial-gradient(ellipse at 83% 40%, #93ef94, transparent 40%); --motion: level-sway; }
-[data-effect="solar"] { --energy: #ffdc72; --field: conic-gradient(from 40deg, #d98b2a, #ffdb57, transparent, #ffea81, #d98b2a); --motion: level-crown; }
-[data-effect="void"] { --energy: #ad7aff; --field: repeating-radial-gradient(ellipse at center, #5e1c91 2px, #b48bfe 5px, transparent 8px 12px); --motion: level-pulse; }
-[data-effect="moon"] { --energy: #ffc0e4; --field: radial-gradient(ellipse at 56% 80%, #e887e0, transparent 65%); --motion: level-sway; }
-[data-effect="ocean"] { --energy: #6eaaff; --field: repeating-linear-gradient(-12deg, #1974fa, #88d3ff 3px, transparent 4px 8px); --motion: level-shimmer; }
-[data-effect="phoenix"] { --energy: #ffca6c; --field: conic-gradient(from 240deg at 50% 100%, #f52651, #febe48, #ff5240, #f52651); --motion: level-flame; }
+.level-plaque-text { position: relative; margin-top: 5px; text-shadow: 0 1px 3px #000; }
+.level-plaque-text span { color: #e0dbea; font-weight: 600; font-size: 10px; }
+.level-plaque[data-effect="fire"] { --energy: #ff9a42; --spark: level-ember; --pace: 3.2s; }
+.level-plaque[data-effect="frost"] { --energy: #a9efff; --spark: level-drop; }
+.level-plaque[data-effect="blood"] { --energy: #ff3753; --spark: level-drop; --pace: 3.9s; }
+.level-plaque[data-effect="lightning"] { --energy: #d3a6ff; --pace: 2.9s; }
+.level-plaque[data-effect="forest"] { --energy: #96ffa4; --spark: level-ember; }
+.level-plaque[data-effect="solar"] { --energy: #ffdf73; --pace: 4s; }
+.level-plaque[data-effect="void"] { --energy: #c47bff; --pace: 5.2s; }
+.level-plaque[data-effect="moon"] { --energy: #ffbce3; --pace: 5.6s; }
+.level-plaque[data-effect="ocean"] { --energy: #65bfff; --spark: level-ember; }
+.level-plaque[data-effect="phoenix"] { --energy: #ffb341; --spark: level-ember; --pace: 2.8s; }
 @media (prefers-reduced-motion: no-preference) {
-  .level-plaque-motion:not([data-effect="steel"])::after { animation: var(--motion) 3.2s ease-in-out infinite; }
+  /* Light the original transparent pixels only. The text is a separate, static layer. */
+  .level-plaque-motion .level-plaque-art::after {
+    content: ""; filter: brightness(1.95) saturate(1.15);
+    mask-image: linear-gradient(112deg, transparent 39%, #000 50%, transparent 61%);
+    mask-size: 320% 100%;
+    animation: level-glint var(--pace) ease-in-out infinite;
+  }
+  .level-sparks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .level-sparks i {
+    position: absolute; left: 13%; top: 45%; width: 5px; height: 5px; opacity: 0;
+    background: radial-gradient(white 10%, var(--energy) 68%);
+    clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+    animation: var(--spark) var(--pace) ease-in-out infinite;
+  }
+  .level-sparks i:nth-child(2) { left: 79%; top: 33%; animation-delay: -1.7s; }
+  .level-sparks i:nth-child(3) { left: 63%; top: 76%; animation-delay: -.8s; width: 4px; height: 4px; }
+  [data-effect="blood"] .level-sparks i { border-radius: 80% 30% 65% 60%; clip-path: none; width: 3px; height: 4px; }
 }
-@keyframes level-breathe { 50% { opacity: .38; } }
-@keyframes level-flame { 25%, 75% { transform: scaleX(.97) scaleY(1.11); opacity: .85; } 50% { transform: scaleX(1.05) scaleY(.95); opacity: .58; } }
-@keyframes level-shimmer { 50% { transform: skewX(-10deg) translateX(4px); opacity: .3; } }
-@keyframes level-pulse { 40% { transform: scale(1.1); opacity: .45; } }
-@keyframes level-sway { 50% { transform: translateX(4px) rotate(5deg); opacity: .55; } }
-@keyframes level-crown { 50% { transform: scale(1.09); opacity: .52; } }
+@keyframes level-glint { 0% { mask-position: 100% 0; } 45%, 100% { mask-position: 0 0; } }
+@keyframes level-twinkle { 0%, 42%, 100% { opacity: 0; transform: scale(.3); } 21% { opacity: 1; transform: scale(1.45); } }
+@keyframes level-ember { 0% { transform: scale(.4); } 18% { opacity: 1; } 52%, 100% { transform: translate(3px,-12px) scale(.5); opacity: 0; } }
+@keyframes level-drop { 0% { transform: translateY(-2px); } 20% { opacity: .94; } 55%, 100% { transform: translateY(7px) scale(.55); opacity: 0; } }

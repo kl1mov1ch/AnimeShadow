@@ -6,7 +6,7 @@ export const LEVEL_EFFECTS = [
 ] as const;
 export const levelEffectSchema = z.enum(LEVEL_EFFECTS);
 export type LevelEffect = z.infer<typeof levelEffectSchema>;
-export const LEVEL_EFFECT_SELECTION_FROM = 1200;
+export const LEVEL_EFFECT_SELECTION_FROM = 300;
 
 export function eligibleLevelEffects(level: number): readonly LevelEffect[] {
   return LEVEL_EFFECTS.slice(0, Math.floor(Math.max(0, level) / 300) + 1);

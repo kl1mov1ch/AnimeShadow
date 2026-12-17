@@ -34,7 +34,7 @@ import { SHADOW_FRAMES } from "@/lib/avatar-frames";
 import { imageSrc } from "@/lib/format";
 import { useSetUsername, useUpdateProfile } from "@/lib/query";
 import { cn } from "@/lib/utils";
-import { LevelBadge } from "./level-visuals";
+import { LevelLabel, LevelEffectPicker, LevelExperience } from "./level-visuals";
 import { NickTagEditor } from "./nick-tag-editor";
 import { NotifySettingsSection } from "./notify-settings";
 import { levelOf } from "./profile-level";
@@ -113,15 +113,15 @@ export function ProfileStudio({
           <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] sm:grid-cols-[17.5rem_minmax(0,1fr)] sm:grid-rows-1">
             {/* The column: the profile as it is now, and the sections. */}
             <aside className="flex min-h-0 flex-col gap-3 border-b border-[var(--accent-line-soft)] bg-[var(--accent-surface)] p-3 sm:border-b-0 sm:border-r sm:p-4">
-              <div className="relative isolate hidden overflow-hidden rounded-2xl border border-[var(--accent-line-soft)] sm:block">
+              <div className="relative isolate hidden shrink-0 overflow-hidden rounded-2xl border border-[var(--accent-line-soft)] sm:block">
                 {profile.bannerUrl ? (
                   <img src={imageSrc(profile.bannerUrl)} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-50" />
                 ) : (
                   <span className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/30 to-transparent" />
                 )}
                 <span className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/70 to-transparent" />
-                <div className="flex items-center gap-3 p-3 pt-8">
-                  <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-card font-display text-xl ring-2 ring-white/10">
+                <div className="flex items-center gap-3 p-3">
+                  <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-card font-display text-xl ring-2 ring-white/10">
                     {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
                   </span>
                   <div className="min-w-0">
@@ -131,16 +131,16 @@ export function ProfileStudio({
                     </DialogDescription>
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5 border-t border-white/5 px-3 py-2.5">
-                  <LevelBadge info={level} size={34} />
-                  <span className="text-xs font-medium">{level.level} уровень</span>
+                <div className="flex items-center gap-2 border-t border-white/5 bg-black/20 px-3 py-1">
+                  <LevelLabel level={level.level} selected={profile.levelEffect} animated />
+                  <span className="truncate text-xs font-medium">{level.tier.name}</span>
                 </div>
               </div>
               <div className="flex min-h-8 items-center justify-between pr-11 sm:hidden">
                 <p className="font-display text-lg">Настройки профиля</p>
               </div>
 
-              <nav ref={sectionNav} aria-label="Разделы настроек" className="flex gap-1 overflow-x-auto sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <nav ref={sectionNav} aria-label="Разделы настроек" className="flex gap-1 overflow-x-auto sm:min-h-0 sm:flex-1 sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {SECTIONS.map(({ id, icon: Icon, title, hint }) => {
                   const on = tab === id;
                   return (
@@ -170,7 +170,7 @@ export function ProfileStudio({
                 <Link
                   to={`/profile/${profile.username}`}
                   onClick={() => onOpenChange(false)}
-                  className="mt-auto hidden items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-line-soft)] px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground sm:flex"
+                  className="mt-auto hidden shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-line-soft)] px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground sm:flex"
                 >
                   <ExternalLinkIcon className="size-3.5" />
                   Мой профиль глазами гостей
@@ -193,6 +193,7 @@ export function ProfileStudio({
                 {tab === "profile" && <ProfileBasics profile={profile} />}
                 {tab === "look" && (
                   <div className="flex flex-col gap-6">
+                    <LevelPreview profile={profile} />
                     <section className="flex flex-col gap-4" aria-label="Рамки аватара">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <h3 className="text-sm font-semibold">Рамки аватара</h3>
@@ -200,7 +201,6 @@ export function ProfileStudio({
                       </div>
                       <AvatarFrameCollection profile={profile} own />
                     </section>
-                    <LevelPreview profile={profile} />
                     <CosmeticsPicker profile={profile} />
                     {FEATURES.profileCustomization && <AccentSection profile={profile} />}
                   </div>
@@ -431,17 +431,14 @@ function ProfileBasics({ profile }: { profile: MyProfile }) {
 function LevelPreview({ profile }: { profile: MyProfile }) {
   const level = useMemo(() => levelOf(profile), [profile]);
   return (
-    <Group title="Уровень" hint="Растёт сам — от просмотров, достижений и оформленного профиля. Чем выше звание, тем богаче значок.">
-      <div className="flex items-center gap-4 rounded-2xl border border-[var(--accent-line-soft)] bg-[var(--accent-surface)] p-4">
-        <span className="grid shrink-0 place-items-center p-2 pt-3">
-          <LevelBadge info={level} size={64} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="mb-2 font-display text-lg" style={{ color: level.tier.colors[0] }}>
-            {level.tier.name}
-          </p>
-          <p className="text-sm text-muted-foreground">{level.level} уровень</p>
+    <Group title="Уровень" hint="Каждая минута просмотра приносит 10 XP. Новая рамка открывается каждые 300 уровней.">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--accent-line-soft)] bg-[var(--accent-surface)] p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <LevelLabel level={level.level} selected={profile.levelEffect} animated />
+          <span className="min-w-0 break-words font-display text-base" style={{ color: level.tier.colors[0] }}>{level.tier.name}</span>
         </div>
+        <LevelExperience info={level} />
+        <LevelEffectPicker level={level.level} selected={profile.levelEffect} />
       </div>
     </Group>
   );

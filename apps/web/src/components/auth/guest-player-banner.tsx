@@ -59,7 +59,7 @@ export function GuestPlayerBanner() {
           )}
           {campaign && (
             <div className="mt-2 flex w-fit flex-wrap items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-400/5 px-2 py-1 text-[11px] text-amber-300">
-              До конца показа <PromoTimer until={new Date(end)} className="[&>span]:bg-black/40 [&>span]:text-amber-100" />
+              Успей забрать подарок <PromoTimer until={new Date(end)} className="[&>span]:bg-black/40 [&>span]:text-amber-100" />
             </div>
           )}
         </div>

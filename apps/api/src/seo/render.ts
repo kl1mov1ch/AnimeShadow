@@ -291,7 +291,10 @@ export class SeoRenderer {
         {
           "@context": "https://schema.org",
           "@type": "WebSite",
+          "@id": `${SITE}/#website`,
           name: BRAND,
+          alternateName: ["Anime Shadow", "Аниме Шэдоу", "animeshadow.online"],
+          publisher: { "@id": `${SITE}/#organization` },
           url: `${SITE}/`,
           inLanguage: "ru",
           potentialAction: {
@@ -303,6 +306,7 @@ export class SeoRenderer {
         {
           "@context": "https://schema.org",
           "@type": "Organization",
+          "@id": `${SITE}/#organization`,
           name: BRAND,
           url: `${SITE}/`,
           logo: absolute(DEFAULT_IMAGE),
@@ -315,6 +319,14 @@ export class SeoRenderer {
         ${section("Онгоинги — выходят сейчас", "/ongoing", ongoing?.items.slice(0, 18) ?? [])}
         ${section("Популярные аниме", "/popular", popular?.items.slice(0, 18) ?? [])}
         ${section("Топ аниме всех времён", "/top", top?.items.slice(0, 18) ?? [])}
+        <h2>Что посмотреть</h2>
+        ${links([
+          { href: "/browse", label: "Каталог аниме с фильтрами" },
+          { href: "/movies", label: "Полнометражные аниме-фильмы" },
+          { href: "/schedule", label: "Расписание выхода новых серий" },
+          { href: "/announced", label: "Ожидаемые аниме" },
+          { href: "/studios", label: "Аниме по студиям озвучки" },
+        ])}
         <h2>Аниме по сезонам</h2>
         ${links(seasons.map((s) => ({ href: landingPath({ kind: "season", ...s }), label: `Аниме ${seasonNameRu(s.season, "gen")} ${s.year}` })))}
         <h2>Аниме по жанрам</h2>
@@ -518,7 +530,7 @@ export class SeoRenderer {
         </article>
         ${row.synopsis ? `<h2>Сюжет</h2><p>${esc(row.synopsis)}</p>` : ""}
         ${row.background ? `<p>${esc(clip(row.background, 800))}</p>` : ""}
-        ${showEpisodes ? `<h2>Смотреть «${esc(name)}» по сериям</h2>${episodeLinks(row.slug, released)}` : ""}
+        ${showEpisodes ? `<h2>Смотреть «${esc(name)}» по сериям</h2><p><a href="${esc(canonical)}/episode/${released}">${esc(name)} — ${released} серия${row.airing === "AIRING" ? " · последняя доступная" : ""}</a></p>${episodeLinks(row.slug, released)}` : ""}
         ${faqHtml(name, faq)}
         ${comments.length ? `<h2>Отзывы зрителей</h2>${comments.map((c) => `<blockquote><p>${esc(clip(c.body, 400))}</p><footer>— ${esc(c.user.displayName)}</footer></blockquote>`).join("")}` : ""}
         ${similar.length ? section("Похожие аниме", null, similar) : ""}
@@ -801,13 +813,14 @@ export class SeoRenderer {
         {
           "@context": "https://schema.org",
           "@type": "TVEpisode",
+          "@id": `${SITE}${canonical}#episode`,
+          mainEntityOfPage: `${SITE}${canonical}`,
           name: episodeTitle ? `${n} серия — ${episodeTitle}` : `${name} — ${n} серия`,
           episodeNumber: n,
           url: `${SITE}${canonical}`,
           ...(image ? { image: absolute(image) } : {}),
           ...(minutes ? { timeRequired: `PT${minutes}M` } : {}),
-          inLanguage: "ja",
-          partOfSeries: { "@type": "TVSeries", name, url: `${SITE}${base}`, ...(altNames.length ? { alternateName: altNames } : {}) },
+          partOfSeries: { "@type": "TVSeries", "@id": `${SITE}${base}#anime`, name, url: `${SITE}${base}`, ...(altNames.length ? { alternateName: altNames } : {}) },
           potentialAction: { "@type": "WatchAction", target: `${SITE}${canonical}#watch` },
         },
         breadcrumbs([["Главная", "/"], [name, base], [`${n} серия`, canonical]]),

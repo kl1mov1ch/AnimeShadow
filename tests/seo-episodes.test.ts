@@ -54,6 +54,8 @@ test("each released episode has its own indexable page, the way people search fo
   assert.match(html, /<link rel="canonical" href="[^"]*\/anime\/7-jujutsu-kaisen\/episode\/5"/);
   assert.match(html, /"@type":"TVEpisode"/);
   assert.match(html, /"episodeNumber":5/);
+  assert.match(html, /7-jujutsu-kaisen#anime/);
+  assert.match(html, /episode\/5#episode/);
   assert.match(html, /Проклятое чрево/);
   assert.match(html, /href="\/anime\/7-jujutsu-kaisen\/episode\/6" rel="next"/);
   assert.match(html, /href="\/anime\/7-jujutsu-kaisen\/episode\/4" rel="prev"/);
@@ -77,6 +79,7 @@ test("the title page reads like the top results, links every episode and answers
   assert.match(html, /Сколько серий в аниме «Магическая битва»\?/);
   assert.match(html, /JJK/);
   assert.match(html, /Доступно 12 серий/);
+  assert.match(html, /Магическая битва — 12 серия/);
   assert.match(html, /href="#watch"/);
   assert.match(html, /Гостям доступен Kodik/);
 });

@@ -92,6 +92,7 @@ export function AnimeOpenings({
                 selected ? "bg-primary/[0.07]" : "hover:bg-secondary/50",
               )}
             >
+              {track.cover && <img src={track.cover} alt="" loading="lazy" decoding="async" className="size-10 shrink-0 rounded-lg object-cover" />}
               <button
                 type="button"
                 aria-label={`${playing ? "Пауза" : "Слушать"}: ${track.title}`}

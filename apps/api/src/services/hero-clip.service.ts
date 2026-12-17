@@ -216,10 +216,10 @@ export class HeroClipService {
     }
     episode ??= episodes.includes("1") ? "1" : episodes.sort((a, b) => Number(a) - Number(b))[0]!;
 
-    // From the middle of the opening on — its chorus, not its slow start.
+    // Offset from the actual OP mark. Keep short openings within their bounds.
     const start =
       opening && usable(opening)
-        ? Math.max(0, Math.round((opening.start + opening.stop) / 2 - 2))
+        ? Math.max(0, Math.floor(Math.min(opening.start + 20, opening.stop - CLIP_SECONDS)))
         : FALLBACK_START;
 
     const own = fresh.get(episode);

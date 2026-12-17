@@ -11,8 +11,15 @@ export function HeroVideoPreview({ animeId, visible, onPlayingChange }: { animeI
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (!visible || !allowHeroPreview(connection)) { setSettled(false); return; }
-    const timer = setTimeout(() => setSettled(true), 400);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout>;
+    const defer = () => {
+      clearTimeout(timer);
+      setSettled(false);
+      timer = setTimeout(() => setSettled(true), 550);
+    };
+    defer();
+    window.addEventListener("scroll", defer, { passive: true });
+    return () => { clearTimeout(timer); window.removeEventListener("scroll", defer); };
   }, [visible]);
   const { data, isFetched } = useQuery({
     queryKey: ["hero-clips"], staleTime: 5 * 60_000, enabled: settled && visible, retry: false,
@@ -44,8 +51,14 @@ function PreviewClip({ url, onPlayingChange, onFailure }: { url: string; onPlayi
     const fail = () => { if (alive) { setFailed(true); setPlaying(false); onFailure?.(); video.pause(); video.removeAttribute("src"); video.load(); } };
     const arm = () => { clearTimeout(stall); stall = setTimeout(fail, 5000); };
     const started = () => { clearTimeout(stall); if (alive) setPlaying(true); };
-    const ready = () => { if (!done) void video.play().catch(fail); };
-    const time = () => { if (!done && (video.ended || video.currentTime >= 12)) { done = true; clearTimeout(stall); setPlaying(false); video.pause(); video.removeAttribute("src"); video.load(); } };
+    let offset = 0;
+    const seekOpening = () => {
+      // Local MP4 previews have already been trimmed by the server.
+      if (!onFailure && video.duration >= 32) { offset = 20; video.currentTime = offset; }
+    };
+    const ready = () => { if (!done && !video.seeking) void video.play().catch(fail); };
+    const time = () => { if (!done && (video.ended || video.currentTime >= offset + 12)) { done = true; clearTimeout(stall); setPlaying(false); video.pause(); video.removeAttribute("src"); video.load(); } };
+    video.addEventListener("loadedmetadata", seekOpening);
     video.addEventListener("canplay", ready);
     video.addEventListener("playing", started);
     video.addEventListener("waiting", arm);
@@ -58,6 +71,7 @@ function PreviewClip({ url, onPlayingChange, onFailure }: { url: string; onPlayi
     video.load(); arm();
     return () => {
       alive = false; clearTimeout(stall);
+      video.removeEventListener("loadedmetadata", seekOpening);
       video.removeEventListener("canplay", ready);
       video.removeEventListener("playing", started);
       video.removeEventListener("waiting", arm);

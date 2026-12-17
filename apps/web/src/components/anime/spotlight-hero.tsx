@@ -44,12 +44,12 @@ function useTabHidden(): boolean {
 
 /** Whether the element is on screen — scrolled past, the slider rests. */
 function useOnScreen(ref: React.RefObject<Element | null>): boolean {
-  const [on, setOn] = useState(true);
+  const [on, setOn] = useState(false);
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setOn(entry ? entry.isIntersecting : true), {
-      threshold: 0.2,
+    if (!el || typeof IntersectionObserver === "undefined") { setOn(true); return; }
+    const observer = new IntersectionObserver(([entry]) => setOn(Boolean(entry && entry.intersectionRatio >= 0.4)), {
+      threshold: 0.4,
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -234,7 +234,7 @@ export function SpotlightHero({ items }: { items: AnimeDetail[] }) {
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:gap-2.5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
                 {slides.map((slide, i) => {
                   const active = i === index;
-                  const art = framesOf(slide)[0];
+                  const art = imageSrc(slide.screenshots[0] ?? slide.bannerImage ?? slide.imageLargeUrl ?? slide.imageUrl, 240);
                   return (
                     <button
                       key={slide.id}

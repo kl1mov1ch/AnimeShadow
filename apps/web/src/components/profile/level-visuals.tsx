@@ -23,6 +23,7 @@ export function LevelLabel({ level, selected, animated = false }: { level: numbe
         "--level-art-x": `${(index % 4) * 100 / 3}%`,
         "--level-art-y": `${Math.floor(index / 4) * 50}%`,
       } as CSSProperties} />
+      {animated && <span className="level-sparks" aria-hidden><i /><i /><i /></span>}
       <span className="level-plaque-text">{level} <span>ур.</span></span>
     </span>
   );
