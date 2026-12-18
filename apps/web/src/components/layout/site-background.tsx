@@ -28,7 +28,7 @@ export default function SiteBackground() {
     el.dataset.saveData = String(device.connection?.saveData ?? false);
     const sync = () => {
       const playing = [...document.querySelectorAll("video")].some(
-        (video) => !video.paused && !video.ended,
+        (video) => !video.hasAttribute("data-hero-preview") && !video.paused && !video.ended,
       );
       el.dataset.paused = String(document.hidden || playing);
     };

@@ -1,6 +1,8 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { LogoGlyph } from "@/components/brand/logo-glyph";
+
+import "./editorial-poster.css";
 
 interface PosterFallbackProps {
   title: string;
@@ -10,12 +12,7 @@ interface PosterFallbackProps {
   className?: string;
 }
 
-/**
- * A deterministic generated poster for titles with no artwork. Pure CSS — no
- * API, no canvas — so it always renders and costs nothing. The hue is derived
- * from the seed, layered over the theme's card colour, with a large 影 mark and
- * the title set in the display face.
- */
+/** Preserve character initials and give missing title artwork a custom site cover. */
 export function PosterFallback({
   title,
   seed,
@@ -43,29 +40,60 @@ export function PosterFallback({
     );
   }
 
+  const ids = [2680, 32629, 38878, 39375, 39759, 61122];
+  const art = ids.includes(seed) ? seed : ids[Math.abs(seed) % ids.length];
   return (
-    <div
-      style={style}
-      className={cn(
-        "glow-in relative flex size-full flex-col items-center justify-center overflow-hidden bg-[linear-gradient(150deg,var(--pf-a),var(--pf-b))] p-4 text-center",
-        className,
-      )}
-    >
-      {/* big shadow mark — still: a card under the pointer is not the logo */}
-      <LogoGlyph aria-hidden className="pointer-events-none absolute -right-4 -top-6 size-36 text-white/[0.07]" />
-      {/* faint diagonal texture */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:repeating-linear-gradient(135deg,#fff_0_1px,transparent_1px_10px)]"
-      />
-      <span className="relative line-clamp-4 font-display text-sm font-medium leading-tight text-white/90 sm:text-base">
-        {title}
+    <div role="img" aria-label={title + " · Обложка AnimeShadow"} className={cn("as-poster", className)}>
+      <img className="as-poster-scene" src={`/covers/editorial/${art}.webp`} alt="" />
+      <span className="as-poster-copy">
+        <span><LogoGlyph /> AnimeShadow</span>
+        <strong className="font-display" style={{ fontSize: title.length > 78 ? "5.2cqw" : title.length > 45 ? "6.2cqw" : title.length > 25 ? "7.4cqw" : "9cqw" }}>{title}</strong>
       </span>
-      <span
-        aria-hidden
-        className="relative mt-3 h-0.5 w-8 rounded-full"
-        style={{ background: `oklch(0.75 0.15 ${hue})` }}
-      />
+      <Samurai />
     </div>
+  );
+}
+
+function Samurai() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    let frame = 0;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reset = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      node.style.removeProperty("--eye-x");
+      node.style.removeProperty("--eye-y");
+    };
+    function look(e: PointerEvent) {
+      if (frame || reduced.matches || e.pointerType !== "mouse") return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const box = node!.getBoundingClientRect();
+        if (!box.width || box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) return;
+        const dx = e.clientX - (box.left + box.width * .49);
+        const dy = e.clientY - (box.top + box.height * .68);
+        const scale = 23 / Math.max(box.width * .6, Math.hypot(dx, dy));
+        node!.style.setProperty("--eye-x", dx * scale + "%");
+        node!.style.setProperty("--eye-y", dy * scale + "%");
+      });
+    }
+    window.addEventListener("pointermove", look, { passive:true });
+    document.documentElement.addEventListener("pointerleave", reset);
+    reduced.addEventListener("change", reset);
+    return () => {
+      window.removeEventListener("pointermove", look);
+      document.documentElement.removeEventListener("pointerleave", reset);
+      reduced.removeEventListener("change", reset);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return (
+    <span ref={ref} className="as-samurai" aria-hidden>
+      <img src="/covers/samurai.webp" alt="" />
+      <span className="samurai-eye" /><span className="samurai-eye" />
+    </span>
   );
 }

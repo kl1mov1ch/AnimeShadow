@@ -85,6 +85,6 @@ function PreviewClip({ url, onPlayingChange, onFailure }: { url: string; onPlayi
     onPlayingChange(playing && !failed);
     return () => onPlayingChange(false);
   }, [playing, failed, onPlayingChange]);
-  return <video ref={ref} aria-hidden tabIndex={-1} muted playsInline controls={false} disableRemotePlayback draggable={false} preload="auto" disablePictureInPicture
+  return <video ref={ref} data-hero-preview aria-hidden tabIndex={-1} muted playsInline controls={false} disableRemotePlayback draggable={false} preload="auto" disablePictureInPicture
     className={`pointer-events-none absolute inset-0 z-[11] size-full object-cover transition-opacity duration-500 ${playing && !failed ? "opacity-100" : "opacity-0"}`} />;
 }

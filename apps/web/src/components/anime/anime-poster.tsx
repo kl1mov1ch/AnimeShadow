@@ -38,7 +38,7 @@ export function AnimePoster({
   const current = candidates.find((url) => !failed.includes(url));
 
 
-  if (!current) {
+  if (!current || current.startsWith("/covers/editorial/")) {
     return <PosterFallback title={title} seed={anime.id} />;
   }
 

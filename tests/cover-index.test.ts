@@ -36,3 +36,11 @@ test("profiles accept the new decorations without invalidating old layouts", () 
   }
   assert.equal(profileLayoutSchema.safeParse({...old,decor:"invalid"}).success,false);
 });
+
+test("new upload paths and public Kitsu previews use the same verified cover", () => {
+  const alt = "https://shikimori.io/uploads/poster/animes/21/file.jpeg";
+  const kitsu = "https://media.kitsu.app/anime/1223/poster_image/a1.jpg";
+  const index = coverIndex([{id:21,imageUrl:kitsu,imageLargeUrl:primary}],{},{});
+  for (const path of [alt,kitsu]) assert.equal(index(new URL(path),480).urls[0]?.href,primary);
+  assert.equal(index(new URL(alt.replace("/21/","/999/")),480).urls.length,0);
+});

@@ -1,0 +1,37 @@
+.as-poster {
+  position:relative; isolation:isolate; overflow:hidden; width:100%;height:100%;
+  container-type:inline-size; pointer-events:none; background:#080717;color:white;
+}
+.as-poster-scene {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.as-poster-copy {
+  position:absolute; inset:39% 0 30%; display:flex; flex-direction:column; gap:3cqw;
+  align-items:center; justify-content:center; padding:0 6%;text-align:center;
+  text-shadow:0 2px 6px #050313;
+  background:linear-gradient(transparent,#070617df 42%,#070617ad 75%,transparent);
+}
+.as-poster-copy>span {display:flex;align-items:center;gap:1.6cqw;color:#ff728e;font-size:5.5cqw;font-weight:800;letter-spacing:.04em}
+.as-poster-copy strong {line-height:1.13;text-wrap:balance;overflow-wrap:anywhere;letter-spacing:-.03em}
+.as-samurai {
+  position:absolute;bottom:-1%;left:27%;width:46%;aspect-ratio:1;
+  filter:drop-shadow(0 0 4cqw #d4315c66); transform-origin:50% 100%;
+  animation:samurai-bob 5s ease-in-out infinite;
+}
+.as-samurai>img {width:100%;height:100%}
+.samurai-eye {
+  position:absolute;top:60.4%;left:21%;width:14.8%;height:15.8%;
+  overflow:hidden;border-radius:50%;background:#fff8ee;border:.68cqw solid #140f18;
+  box-shadow:inset 0 .7cqw .8cqw #3e285342;
+}
+.samurai-eye:last-child {left:63%}
+.samurai-eye:before {
+  content:"";position:absolute;inset:11%;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,white 0 13%,transparent 15%),radial-gradient(circle at 70% 69%,#ffffffcc 0 6%,transparent 8%),linear-gradient(#05040b 55%,#5f3333);
+  transform:translate(var(--eye-x,0%),var(--eye-y,0%));transition:transform 90ms ease-out;
+}
+.samurai-eye:after {content:"";position:absolute;inset:0;background:#81d6ae;border-bottom:1px solid #261624;animation:samurai-blink 5.7s infinite}
+@keyframes samurai-blink {0%,91%,95%,100%{transform:translateY(-110%)}93%{transform:translateY(0)}}
+@keyframes samurai-bob {0%,100%{transform:rotate(-2deg)}50%{transform:translateY(-4%) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce) {
+  .as-samurai {animation:none}
+  .samurai-eye:after {display:none}
+}

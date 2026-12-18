@@ -46,6 +46,11 @@ export function imageSrc(url: string | null | undefined, width?: ProxyWidth): st
   if (!url) return undefined;
   try {
     const parsed = new URL(url, window.location.origin);
+    // Kitsu's temporary storage links expire. Proxy the public CDN path instead.
+    if (parsed.hostname === "kitsu-production-media.s3.us-west-002.backblazeb2.com" &&
+        /^\/anime\/\d+\/poster_image\/[\w.-]+$/.test(parsed.pathname)) {
+      return imageSrc("https://media.kitsu.app" + parsed.pathname, width);
+    }
     if (PROXY_HOSTS.test(parsed.hostname)) {
       return `${API_BASE}/api/img?u=${encodeURIComponent(parsed.toString())}${width ? `&w=${width}` : ""}`;
     }

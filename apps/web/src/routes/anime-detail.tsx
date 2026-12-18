@@ -359,6 +359,11 @@ function AnimeDetailView({ param }: { param: string }) {
               title={title}
               seed={data.id}
             />
+            {cardCover?.startsWith("/covers/editorial/") && (
+              <span className="sr-only">
+                Обложка AnimeShadow
+              </span>
+            )}
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-3">
@@ -733,7 +738,7 @@ function PosterImage({
   const image = [src, fallbackSrc].find(
     (candidate) => candidate && !failed.includes(candidate),
   );
-  if (!image) {
+  if (!image || image.startsWith("/covers/editorial/")) {
     return (
       <div className="aspect-[2/3]">
         <PosterFallback title={title} seed={seed} />
@@ -748,7 +753,6 @@ function PosterImage({
       className="aspect-[2/3] size-full object-cover"
       fetchPriority="high"
       onError={() => setFailed((items) => [...items, image])}
-
     />
   );
 }
