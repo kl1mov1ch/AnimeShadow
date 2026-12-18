@@ -4,19 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CheckIcon,
   CircleUserRoundIcon,
-  GemIcon,
   LockKeyholeIcon,
   PauseIcon,
   PlayIcon,
   SearchIcon,
-  ChevronDownIcon,
-  SlidersHorizontalIcon,
 } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,17 +22,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { Input } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAuth } from "@/hooks/use-auth";
 import { useT } from "@/i18n";
 import { SHADOW_FRAMES, shadowFrame } from "@/lib/avatar-frames";
 import {
   frameCosmetic,
   profileCosmeticContext,
-  requirementProgress,
-  requirementTag,
   requirementText,
 } from "@/lib/cosmetics";
 import { imageSrc } from "@/lib/format";
@@ -67,13 +57,10 @@ export function AvatarFrameGallery({ profile, own = false, className }: GalleryP
           Рамки аватара
         </Button>
       </DialogTrigger>
-      <DialogContent className="avatar-frame-dialog gap-5 sm:max-w-[1040px]">
+      <DialogContent className="avatar-frame-dialog gap-3 sm:max-w-[840px]">
         <DialogHeader className="pr-6 text-left">
           <DialogTitle>Рамки AnimeShadow</DialogTitle>
-          <DialogDescription>
-            Соберите свою коллекцию. Примеряйте рамки, узнайте условия и выберите ту,
-            что подходит вам.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Выберите рамку для примерки</DialogDescription>
         </DialogHeader>
         <AvatarFrameCollection key={profile.id} profile={profile} own={own} />
       </DialogContent>
@@ -101,7 +88,7 @@ export function AvatarFrameCollection({
   const [motionEnabled, setMotionEnabled] = useState(true);
   const [collection, setCollection] = useState<CollectionFilter>("all");
   const [search, setSearch] = useState("");
-  const [showRequirements, setShowRequirements] = useState(false);
+  const [access, setAccess] = useState("all");
   const reducedMotion = useReducedMotion();
   const selected = shadowFrame(previewId) ?? SHADOW_FRAMES[0];
   const owner = own && user?.id === profile.id;
@@ -114,43 +101,20 @@ export function AvatarFrameCollection({
       : null;
   const awardFrame = Boolean(rule?.weeklyWatch || rule?.monthlyWatch);
   const previewPlace = awardFrame ? (awardPlace ?? 1) : undefined;
-  const progress =
-    owner && rule?.watchAnime ? requirementProgress(rule, 1, undefined, context) : null;
   const requirement = rule ? requirementText(rule, t as never) : selected.requirement;
   const available = cosmeticUnlocked(SHADOW_AVATAR_FRAMES, selected.id, context);
   const worn = profile.avatarFrame === selected.id;
-  const remembered = saved === selected.id && !worn && !available;
-  const collections = FRAME_COLLECTIONS.map((entry) => ({
-    ...entry,
-    count:
-      entry.id === "all"
-        ? SHADOW_FRAMES.length
-        : SHADOW_FRAMES.filter((frame) => String(frame.category) === entry.id).length,
-  })).filter((entry) => entry.count > 0);
   const normalizedSearch = search.trim().toLocaleLowerCase("ru").replaceAll("ё", "е");
-  const entries = SHADOW_FRAMES.map((frame, index) => {
-    const cosmetic = frameCosmetic(frame.id)!;
-    const unlocked = cosmeticUnlocked(SHADOW_AVATAR_FRAMES, frame.id, context);
-    const goal = cosmetic.watchAnime?.requiredEpisodes ?? 0;
-    const watched = cosmetic.watchAnime
-      ? (context.animeQualifiedEpisodes?.[cosmetic.watchAnime.animeId] ?? 0)
-      : 0;
-    return { frame, index, cosmetic, unlocked, goal, watched };
-  });
-  const visibleFrames = entries
-    .filter(
-      ({ frame, cosmetic }) =>
-        (collection === "all" || frame.category === collection) &&
-        (!normalizedSearch ||
-          `${frame.name} ${"name" in cosmetic ? cosmetic.name : ""}`
-            .toLocaleLowerCase("ru")
-            .replaceAll("ё", "е")
-            .includes(normalizedSearch)),
-    )
-    .sort((a, b) => b.index - a.index);
-  const opened = entries.filter((entry) => entry.unlocked).length;
-  const filtered = search !== "" || collection !== "all";
+  const visibleFrames = SHADOW_FRAMES.map(frame => ({
+    frame,
+    unlocked: cosmeticUnlocked(SHADOW_AVATAR_FRAMES, frame.id, context),
+  })).filter(({frame, unlocked}) =>
+    (collection === "all" || frame.category === collection) &&
+    (access === "all" || unlocked === (access === "open")) &&
+    frame.name.toLocaleLowerCase("ru").replaceAll("ё", "е").includes(normalizedSearch)
+  );
   function resetFilters() {
+    setAccess("all");
     setSearch("");
     setCollection("all");
   }
@@ -178,360 +142,52 @@ export function AvatarFrameCollection({
   }
 
   return (
-    <section
-      className={cn("avatar-frame-collection", className)}
-      aria-label="Коллекция рамок аватара"
-      style={{ "--avatar-frame-accent": selected.accent } as CSSProperties}
-    >
-      <div className="avatar-frame-collection__layout">
-        <aside
-          className="avatar-frame-collection__preview"
-          aria-label="Примерка и условия рамки"
-        >
-          <div className="avatar-frame-collection__preview-heading">
-            <span className="avatar-frame-collection__eyebrow">Примерочная</span>
-            <Toggle
-              size="sm"
-              pressed={motionEnabled && !reducedMotion}
-              onPressedChange={setMotionEnabled}
-              disabled={reducedMotion}
-              aria-label="Анимация рамки"
-              title={
-                reducedMotion
-                  ? "Движение отключено в настройках устройства"
-                  : "Включить или остановить анимацию"
-              }
-            >
-              {motionEnabled && !reducedMotion ? <PauseIcon /> : <PlayIcon />}{" "}
-              {reducedMotion ? "Без движения" : "Анимация"}
-            </Toggle>
+    <section className={cn("frame-room", className)} aria-label="Рамки аватара"
+      style={{ "--tint": selected.accent } as CSSProperties}>
+      <div className="frame-room__fit">
+        <div className="frame-room__face">
+          <ShadowAvatarFrame frame={selected.id} size={84} animated={motionEnabled && !reducedMotion} place={previewPlace}>
+            <ProfileFace profile={profile} size={84} />
+          </ShadowAvatarFrame>
+        </div>
+        <div className="min-w-0" aria-live="polite">
+          <strong className="block text-sm leading-tight sm:text-lg">{selected.name}</strong>
+          <div className="frame-room__detail">
+            {available ? selected.description : requirement}
+            {!available && rule?.watchAnime && <span> · {context.animeQualifiedEpisodes?.[rule.watchAnime.animeId] ?? 0} / {rule.watchAnime.requiredEpisodes} сер.</span>}
           </div>
-          <div className="avatar-frame-collection__portrait">
-            <ShadowAvatarFrame
-              frame={selected.id}
-              animated={motionEnabled && !reducedMotion}
-              size={128}
-              place={previewPlace}
-            >
-              <ProfileFace profile={profile} size={128} />
-            </ShadowAvatarFrame>
-          </div>
-          <div className="avatar-frame-collection__identity">
-            <span className="truncate text-sm font-semibold">
-              {profile.displayName}
-            </span>
-            {awardFrame && (
-              <span className="text-xs text-muted-foreground">
-                {awardPlace ? `Лучшее место: №${awardPlace}` : "Примерка · показано №1"}
-              </span>
-            )}
-          </div>
-          <div
-            className="avatar-frame-collection__story"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <Badge variant="outline">
-              {owner && available ? <CheckIcon /> : rule?.pro ? <GemIcon /> : null}
-              {owner && available
-                ? "Открыта"
-                : rule
-                  ? (requirementTag(rule) ?? selected.requirement)
-                  : selected.requirement}
-            </Badge>
-            <h3 className="font-display text-lg leading-snug">{selected.name}</h3>
-            <p>{selected.description}</p>
-          </div>
-          <button
-            type="button"
-            className="avatar-frame-collection__mobile-explain"
-            aria-expanded={showRequirements}
-            onClick={() => setShowRequirements((value) => !value)}
-          >
-            Условия получения <ChevronDownIcon aria-hidden />
-          </button>
-          <div
-            className="avatar-frame-collection__requirement"
-            data-expanded={showRequirements}
-          >
-            <span className="avatar-frame-collection__eyebrow">Как получить</span>
-            {rule?.watchAnime ? (
-              <>
-                <strong>{requirement}</strong>
-                <p>
-                  Смотрите в плеере AnimeShadow — прогресс засчитается автоматически.
-                </p>
-                {rule.watchAnime.episodesTotal > 24 && (
-                  <p>
-                    Для длинного тайтла достаточно {rule.watchAnime.requiredEpisodes}{" "}
-                    зачётов.
-                  </p>
-                )}
-                {progress && (
-                  <div className="avatar-frame-collection__progress">
-                    <span>
-                      {progress.target === 1
-                        ? progress.current
-                          ? "Фильм засчитан"
-                          : "Фильм ещё не засчитан"
-                        : `Засчитано ${progress.current} из ${progress.target}`}
-                    </span>
-                    <progress
-                      max={progress.target}
-                      value={progress.current}
-                      aria-label={`Зачёты просмотра: ${progress.current} из ${progress.target}`}
-                    />
-                    <span className="avatar-frame-collection__credits" aria-hidden>
-                      {Array.from({ length: progress.target }, (_, i) => (
-                        <span key={i} data-earned={i < progress.current}>
-                          {i < progress.current ? "+" : "·"}
-                        </span>
-                      ))}
-                    </span>
-                    <span>
-                      {progress.current >= progress.target
-                        ? "Цель достигнута — рамка открыта"
-                        : "Смотрите дальше — следующий зачёт появится автоматически"}
-                    </span>
-                  </div>
-                )}
-                <details className="avatar-frame-collection__rules">
-                  <summary>Как засчитывается просмотр</summary>
-                  <p>
-                    Плюс за серию появляется после подтверждённого просмотра половины её
-                    длительности. Для фильма действует такой же принцип — один зачёт за
-                    просмотр. Пауза, перемотка, ручные отметки и параллельные вкладки не
-                    ускоряют открытие. Повтор одной серии не даёт второй плюс.
-                  </p>
-                  <p>
-                    Новый точный учёт начинается после обновления: старые отметки серий
-                    не превращаются в часы.
-                  </p>
-                </details>
-              </>
-            ) : (
-              <p>
-                {rule?.pro
-                  ? "Активируйте PRO. Пробная подписка тоже открывает эту рамку; после окончания подписки выбор сохранится."
-                  : rule?.requires === "early-adopter"
-                    ? "Зарегистрируйтесь до 1 марта 2027 года. Памятная рамка остаётся навсегда."
-                    : requirement}
-              </p>
-            )}
-          </div>
-          <div className="avatar-frame-collection__actions">
-            {owner ? (
-              <>
-                {remembered && (
-                  <p>
-                    Ваш выбор сохранён. Рамка вернётся, когда снова станет доступна.
-                  </p>
-                )}
-                <Button
-                  type="button"
-                  disabled={!available || worn || update.isPending}
-                  onClick={() => save(selected.id)}
-                >
-                  {update.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : worn ? (
-                    <CheckIcon data-icon="inline-start" />
-                  ) : !available ? (
-                    <LockKeyholeIcon data-icon="inline-start" />
-                  ) : null}
-                  {worn
-                    ? "Сейчас надета"
-                    : available
-                      ? "Надеть рамку"
-                      : "Нужно открыть"}
-                </Button>
-                {!available && rule?.watchAnime && (
-                  <Button variant="outline" asChild>
-                    <Link to={`/anime/${rule.watchAnime.animeId}`}>
-                      Смотреть этот тайтл
-                    </Link>
-                  </Button>
-                )}
-                {!available && rule?.pro && (
-                  <Button variant="outline" asChild>
-                    <Link to="/support">Открыть PRO</Link>
-                  </Button>
-                )}
-                {!available && awardFrame && (
-                  <Button variant="outline" asChild>
-                    <Link
-                      to={
-                        rule?.monthlyWatch
-                          ? "/leaderboards?period=month"
-                          : "/leaderboards"
-                      }
-                    >
-                      К рейтингу зрителей
-                    </Link>
-                  </Button>
-                )}
-                {saved != null && saved !== "none" && saved !== "shadow-standard" && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={update.isPending}
-                    onClick={() => save("shadow-standard")}
-                  >
-                    Вернуть AnimeShadow
-                  </Button>
-                )}
-                <p>
-                  Примерка не меняет профиль. Изменения сохранятся по кнопке «Надеть
-                  рамку».
-                </p>
-              </>
-            ) : (
-              <>
-                <Button asChild>
-                  <Link to={user ? "/profile?studio=look" : "/register"}>
-                    {user ? "К моим рамкам" : "Создать профиль"}
-                  </Link>
-                </Button>
-                <p>Все рамки можно примерить. Сохранить выбор можно в своём профиле.</p>
-              </>
-            )}
-          </div>
-        </aside>
-        <div className="avatar-frame-collection__details">
-          <div className="avatar-frame-collection__catalog-title">
-            <div>
-              <span className="avatar-frame-collection__eyebrow">
-                Коллекция AnimeShadow
-              </span>
-              <h3>Найдите свою рамку</h3>
-            </div>
-            <span>
-              {owner
-                ? `${opened} / ${SHADOW_FRAMES.length} открыто`
-                : `${SHADOW_FRAMES.length} рамки`}
-            </span>
-          </div>
-          <div className="avatar-frame-collection__browser">
-            <div className="avatar-frame-collection__search">
-              <SearchIcon aria-hidden />
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Название рамки или аниме"
-                aria-label="Поиск рамок"
-              />
-            </div>
-            <ToggleGroup
-              type="single"
-              value={collection}
-              onValueChange={(value) => {
-                const next = FRAME_COLLECTIONS.find((entry) => entry.id === value);
-                if (next) setCollection(next.id);
-              }}
-              spacing={1}
-              size="sm"
-              aria-label="Коллекция рамок"
-              className="avatar-frame-collection__filters"
-            >
-              {collections.map((entry) => (
-                <ToggleGroupItem key={entry.id} value={entry.id}>
-                  <span>{entry.name}</span>
-                  <span>{entry.count}</span>
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <div className="avatar-frame-collection__results" aria-live="polite">
-              <span>
-                <SlidersHorizontalIcon aria-hidden /> Найдено {visibleFrames.length} из{" "}
-                {SHADOW_FRAMES.length}
-              </span>
-              {filtered && (
-                <button type="button" onClick={resetFilters}>
-                  Сбросить фильтры
-                </button>
-              )}
-            </div>
-            {visibleFrames.length ? (
-              <ToggleGroup
-                type="single"
-                value={selected.id}
-                onValueChange={(value) => {
-                  const frame = shadowFrame(value);
-                  if (frame) setPreviewId(frame.id);
-                }}
-                spacing={2}
-                variant="outline"
-                aria-label="Примерить рамку"
-                className="avatar-frame-collection__options"
-              >
-                {visibleFrames.map(({ frame, cosmetic, unlocked, goal, watched }) => (
-                  <ToggleGroupItem
-                    value={frame.id}
-                    key={frame.id}
-                    aria-label={`Примерить: ${frame.name}`}
-                    title={frame.name}
-                    className="avatar-frame-collection__option"
-                  >
-                    <span className="avatar-frame-collection__card-art">
-                      <ShadowAvatarFrame
-                        frame={frame.id}
-                        size={48}
-                        place={
-                          frame.id === "shadow-weekly"
-                            ? (profile.weeklyWatchAward?.place ?? 1)
-                            : frame.id === "shadow-monthly"
-                              ? (profile.monthlyWatchAward?.place ?? 1)
-                              : undefined
-                        }
-                      >
-                        <ProfileFace profile={profile} size={48} />
-                      </ShadowAvatarFrame>
-                    </span>
-                    <span className="avatar-frame-collection__option-name">
-                      {frame.name}
-                    </span>
-                    <span className="avatar-frame-collection__option-state">
-                      {profile.avatarFrame === frame.id ? (
-                        <>
-                          <CheckIcon /> Надета
-                        </>
-                      ) : owner && unlocked ? (
-                        <>
-                          <CheckIcon /> Открыта
-                        </>
-                      ) : (
-                        <>
-                          {owner && <LockKeyholeIcon />}
-                          {requirementTag(cosmetic) ??
-                            (cosmetic.requires ? "Ранний участник" : "Доступна всем")}
-                        </>
-                      )}
-                    </span>
-                    {owner && goal > 0 && (
-                      <span
-                        className="avatar-frame-collection__card-progress"
-                        aria-hidden
-                      >
-                        <span
-                          style={{ width: `${Math.min(100, (watched / goal) * 100)}%` }}
-                        />
-                      </span>
-                    )}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            ) : (
-              <div className="avatar-frame-collection__empty">
-                <SearchIcon />
-                <strong>Рамки не найдены</strong>
-                <p>Попробуйте другое название или снимите часть фильтров.</p>
-                <Button variant="outline" onClick={resetFilters}>
-                  Показать всю коллекцию
-                </Button>
-              </div>
-            )}
+          <div className="mt-2 flex items-center gap-2">
+            {owner && available && <Button type="button" size="sm" disabled={worn || update.isPending}
+              onClick={() => save(selected.id)}>
+              {update.isPending ? <Spinner /> : <CheckIcon />}{worn ? "Надета" : "Применить"}
+            </Button>}
+            {!available && <span className="flex items-center gap-1 text-xs text-muted-foreground"><LockKeyholeIcon size={13} />Закрыта</span>}
+            {!reducedMotion && <button type="button" className="grid size-8 shrink-0 place-items-center rounded-full bg-background/60" aria-label={motionEnabled ? "Остановить анимацию" : "Включить анимацию"} onClick={() => setMotionEnabled(!motionEnabled)}>
+              {motionEnabled ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
+            </button>}
           </div>
         </div>
+      </div>
+      <div className="frame-room__filters">
+        <select aria-label="Категория рамок" value={collection} onChange={(e) => setCollection(e.target.value as CollectionFilter)}>
+          {FRAME_COLLECTIONS.map(({id,name}) => <option key={id} value={id}>{id === "all" ? "Все категории" : name}</option>)}
+        </select>
+        <select aria-label="Доступность рамок" value={access} onChange={(e) => setAccess(e.target.value)}>
+          <option value="all">Все рамки</option><option value="open">Доступные</option><option value="locked">Закрытые</option>
+        </select>
+        <label><SearchIcon size={16} /><input type="search" placeholder="Поиск" aria-label="Поиск рамки" value={search} onChange={e => setSearch(e.target.value)} /></label>
+      </div>
+      <div className="frame-room__grid" key={collection + ":" + access + ":" + search} aria-label="Примерить рамку">
+        {visibleFrames.map(({ frame, unlocked }) => (
+          <button key={frame.id} type="button" aria-pressed={selected.id === frame.id} disabled={update.isPending}
+            onClick={() => setPreviewId(frame.id)} title={frame.name} aria-label={`Примерить ${frame.name}${unlocked ? "" : ", закрыта"}`}>
+            <img src={frame.asset.replace(".webp", "-thumb.webp")} alt="" loading="lazy" decoding="async" />
+            {profile.avatarFrame === frame.id ? <CheckIcon className="is-worn" /> : !unlocked && <LockKeyholeIcon />}
+            <span>{frame.name}</span>
+          </button>
+        ))}
+        {!visibleFrames.length && <div className="col-span-full py-4 text-center text-sm">Рамок не найдено
+          <button type="button" className="ml-2 text-primary" onClick={resetFilters}>Сбросить фильтры</button></div>}
       </div>
     </section>
   );

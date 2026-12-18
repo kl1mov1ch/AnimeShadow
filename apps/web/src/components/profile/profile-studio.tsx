@@ -31,7 +31,6 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Spinner } from "@/components/ui/spinner";
 import { useT } from "@/i18n";
 import { FEATURES } from "@/lib/features";
-import { SHADOW_FRAMES } from "@/lib/avatar-frames";
 import { imageSrc } from "@/lib/format";
 import { useSetUsername, useUpdateProfile } from "@/lib/query";
 import { cn } from "@/lib/utils";
@@ -84,6 +83,7 @@ export function ProfileStudio({
   initialTab?: StudioTab;
 }) {
   const [tab, setTab] = useState<StudioTab>(initialTab);
+  const [look, setLook] = useState("frames");
   const sectionNav = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -97,7 +97,7 @@ export function ProfileStudio({
   const [lastOpen, setLastOpen] = useState(open);
   if (open !== lastOpen) {
     setLastOpen(open);
-    if (open) setTab(initialTab);
+    if (open) { setTab(initialTab); setLook("frames"); }
   }
   const level = useMemo(() => levelOf(profile), [profile]);
   const section = SECTIONS.find((s) => s.id === tab) ?? SECTIONS[0]!;
@@ -192,20 +192,23 @@ export function ProfileStudio({
                   <p className="truncate text-xs text-muted-foreground">{section.hint}</p>
                 </div>
               </header>
-              <div key={tab} className="min-h-0 flex-1 animate-in overflow-y-auto overscroll-contain px-4 py-5 duration-300 fade-in-0 slide-in-from-right-2 sm:px-6">
+              <div key={tab} className={cn("min-h-0 flex-1 animate-in overflow-y-auto overscroll-contain duration-300 fade-in-0 slide-in-from-right-2", tab === "look" ? "p-2 sm:p-4" : "px-4 py-5 sm:px-6")}>
                 {tab === "profile" && <ProfileBasics profile={profile} />}
                 {tab === "look" && (
-                  <div className="flex flex-col gap-6">
-                    <LevelPreview profile={profile} />
-                    <section className="flex flex-col gap-4" aria-label="Рамки аватара">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-sm font-semibold">Рамки аватара</h3>
-                        <span className="text-xs text-muted-foreground">{SHADOW_FRAMES.length} в коллекции</span>
+                  <div className="flex h-full min-h-0 flex-col gap-3">
+                    <div className="flex shrink-0 gap-1 rounded-xl bg-muted/50 p-1">
+                      {[["frames", "Рамки"], ["level", "Уровень"], ["titles", "Титулы"], ...(FEATURES.profileCustomization ? [["color", "Цвет"]] : [])].map(([key = 'frames', title]) => (
+                        <button key={key} type="button" aria-pressed={look === key} onClick={() => setLook(key)}
+                          className="flex-1 rounded-lg py-2 text-xs font-semibold text-muted-foreground aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm">{title}</button>
+                      ))}
+                    </div>
+                    {look === "frames" ? <AvatarFrameCollection profile={profile} own /> : (
+                      <div key={look} className="min-h-0 overflow-y-auto">
+                        {look === "level" && <LevelPreview profile={profile} />}
+                        {look === "titles" && <CosmeticsPicker profile={profile} />}
+                        {look === "color" && FEATURES.profileCustomization && <AccentSection profile={profile} />}
                       </div>
-                      <AvatarFrameCollection profile={profile} own />
-                    </section>
-                    <CosmeticsPicker profile={profile} />
-                    {FEATURES.profileCustomization && <AccentSection profile={profile} />}
+                    )}
                   </div>
                 )}
                 {tab === "showcase" && <ShowcaseEditor profile={profile} />}
