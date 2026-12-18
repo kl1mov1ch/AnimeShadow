@@ -1844,15 +1844,6 @@ body:has([role="dialog"][data-state="open"]) main * {
 @keyframes ti-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-22px) scale(0.3); } }
 @media (prefers-reduced-motion: reduce) { .ti, .ti-ring, .ti-tick, .ti-sparks span { animation: none; stroke-dashoffset: 0; } [data-sonner-toast].toast-card { animation: none; } }
 
-/* The boot screen (also drawn by index.html before any CSS arrives). */
-.boot { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 45%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%), var(--background); }
-.boot-mark { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
-.boot-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--foreground) 7%, transparent); border-top-color: var(--primary); border-right-color: #e879f9; animation: boot-spin 0.9s linear infinite; }
-.boot-glyph { font: 700 38px/1 system-ui, sans-serif; color: var(--primary); animation: boot-pulse 1.6s ease-in-out infinite; text-shadow: 0 0 18px color-mix(in srgb, var(--primary) 60%, transparent); }
-.boot-name { position: absolute; top: calc(50% + 62px); inset-inline: 0; text-align: center; font: 600 13px/1 system-ui, sans-serif; letter-spacing: 0.24em; color: color-mix(in srgb, var(--foreground) 55%, transparent); text-transform: uppercase; }
-@keyframes boot-spin { to { transform: rotate(360deg); } }
-@keyframes boot-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.88); opacity: 0.7; } }
-
 /* The navigation bar: creeps while the next page loads, fills and fades when it's there. */
 .nav-progress { height: 100%; width: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 55%, transparent) 40%, color-mix(in srgb, var(--primary) 70%, transparent)); opacity: 0.75; animation: nav-creep 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
 .nav-progress-done { width: 100% !important; opacity: 0; transition: width 0.2s ease-out, opacity 0.3s ease 0.15s; animation: none; }
@@ -2122,4 +2113,19 @@ body:has([role="dialog"][data-state="open"]) main * {
     transform: translateY(-2px) rotate(-7deg); color: var(--primary);
   }
   @keyframes drawer-arrive { from { opacity: 0; transform: translateX(12px); } }
+}
+
+[data-slot="dialog-content"].search-window {
+  --room: var(--visible-height, 100dvh);
+  --offset: max(env(safe-area-inset-top), min(10dvh, 80px));
+  top: calc(var(--visible-top, 0px) + var(--offset));
+  max-height: calc(var(--room) - var(--offset) - max(12px, env(safe-area-inset-bottom)));
+  overflow: hidden;
+}
+.search-window > [data-slot="dialog-close"] {
+  top: 6px; right: 6px; width: 44px; height: 44px;
+  background: var(--secondary); color: var(--foreground); border-radius: 50%;
+}
+@media (max-width: 767px), (max-height: 600px), (pointer: coarse) {
+  [data-slot="dialog-content"].search-window { --offset: max(10px, env(safe-area-inset-top)); }
 }

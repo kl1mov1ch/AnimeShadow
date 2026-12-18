@@ -6,6 +6,7 @@ import {
   guestPushInputSchema,
 } from "@animeshadow/shared";
 import type { FastifyPluginAsync } from "fastify";
+import { siteUpdates } from "../lib/site-updates.js";
 import { parse } from "../lib/validation.js";
 import { z } from "zod";
 
@@ -20,9 +21,12 @@ export const notificationRoutes: FastifyPluginAsync = async (fastify) => {
   });
   fastify.delete("/me/notifications", auth, async (request) => ({ deleted: await notifications.remove(request.userId!) }));
 
+  fastify.get("/me/site-updates", auth, async () => ({ updates: siteUpdates }));
+
   fastify.get("/me/notifications", { preHandler: fastify.authenticate }, async (request) => notifications.list(request.userId!));
 
   fastify.get("/me/notifications/unread", { preHandler: fastify.authenticate }, async (request) => ({
+    release: siteUpdates[0]?.id,
     unread: await notifications.unread(request.userId!),
   }));
 

@@ -10,6 +10,7 @@ import type { ProfileTaskActions } from "../profile-progression";
 import type { StudioTab } from "../profile-studio";
 import { useProfileMedia } from "../use-profile-media";
 import { STATUS_ORDER, type ListStatus } from "./format";
+import "./profile-layout.css";
 import { ProfileStage, ProfileStatsStrip, ProfileTabs, type TabDef } from "./profile-stage";
 import { ActivityTab } from "./tab-activity";
 import { CollectionsTab } from "./tab-collections";
@@ -115,8 +116,8 @@ export function ProfileView({
   const tabs: Array<TabDef<Tab>> = useMemo(
     () => [
       { id: "overview", label: "Обзор" },
-      { id: "people", label: "Люди", count: social ? social.friends + social.followers : "" },
-      { id: "list", label: "Список", count: profile.hidden.list ? undefined : (list?.length ?? "") },
+      { id: "people", label: "Друзья", count: social?.friends ?? "" },
+      { id: "list", label: "Аниме", count: profile.hidden.list ? undefined : (list?.length ?? "") },
       { id: "trophies", label: "Трофеи", count: `${earned}/${profile.achievements.length}` },
       { id: "activity", label: "Активность" },
       { id: "collections", label: "Подборки", count: collections?.items.length ?? "" },
@@ -141,7 +142,7 @@ export function ProfileView({
     : undefined;
 
   return (
-    <div style={style} className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
+    <div style={style} className="viewer-profile mx-auto flex w-full min-w-0 max-w-[1320px] flex-col gap-4">
       <ProfileStage
         profile={profile}
         own={own}
@@ -165,13 +166,18 @@ export function ProfileView({
       ) : (
         <>
       <ProfileStatsStrip profile={profile} />
-      <span id="profile-tabs-anchor" className="-mb-5 block scroll-mt-28" />
-      <ProfileTabs tabs={tabs} value={tab} onChange={(id) => open(id)} />
+      <div id="profile-tabs-anchor" className="viewer-sections scroll-mt-24">
+      <ProfileTabs tabs={tabs} value={tab} onChange={(id) => {
+        open(id);
+        const anchor = document.getElementById("profile-tabs-anchor");
+        if (anchor && anchor.getBoundingClientRect().top < 55) anchor.scrollIntoView({ block: "start" });
+      }} />
       <div
         ref={bodyRef}
         key={tab}
         style={floor > 0 ? { minHeight: `max(50vh, ${floor}px)` } : undefined}
-        className="min-h-[50vh] animate-in duration-300 fade-in-0 slide-in-from-bottom-1"
+        role="tabpanel" aria-labelledby={`viewer-tab-${tab}`} id="viewer-panel"
+        className="viewer-body min-h-[50vh] min-w-0 animate-in duration-300 fade-in-0 slide-in-from-bottom-1"
       >
         {tab === "overview" && <OverviewTab profile={profile} own={own} actions={actions} go={open} />}
         {tab === "people" && <PeopleTab profile={profile} own={own} kind={kind} onKind={(k) => open("people", undefined, k)} />}
@@ -180,6 +186,7 @@ export function ProfileView({
         {tab === "activity" && <ActivityTab profile={profile} />}
         {tab === "collections" && <CollectionsTab profile={profile} own={own} />}
         {tab === "invite" && own && <InviteTab />}
+      </div>
       </div>
         </>
       )}

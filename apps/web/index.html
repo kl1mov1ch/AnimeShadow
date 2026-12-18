@@ -34,16 +34,19 @@
          white. React replaces it the moment the app starts. -->
     <style>
       html, body { margin: 0; background: #0a0b10; }
-      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 45%, rgba(255, 77, 109, 0.14), transparent 70%), #0a0b10; }
-      .boot-mark { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
-      .boot-ring { position:absolute; inset:0; border-radius:50%; border:1px solid #ff4d6d44; box-shadow:0 0 46px #ee36602b,inset 0 0 24px #ff4d6d24; }
-      .boot-ring::before,.boot-ring::after { content:""; position:absolute; top:50%; left:50%; width:4px; height:4px; border-radius:50%; box-shadow:0 -41px #fff,36px 22px #ff4d6d,-32px 28px #ff95cc,54px -21px #ff687d,-60px -16px #b58aff; animation:boot-orbit 3s ease-in-out infinite; }
-      .boot-ring::after { animation-delay:-1.5s; }
-      .boot-glyph { font:900 52px/1.1 system-ui,sans-serif; color:transparent; background:linear-gradient(to top,#ff375d 20%,#ffa8bf 49%,#ffffff24 50%); background-size:100% 210%; background-position:0 100%; background-clip:text; -webkit-background-clip:text; animation:boot-fill 1.65s ease-in-out both; }
-      .boot-name { position: absolute; top: calc(50% + 62px); left: 0; right: 0; text-align: center; font: 600 13px/1 system-ui, "Segoe UI", sans-serif; letter-spacing: 0.24em; color: rgba(255, 255, 255, 0.55); text-transform: uppercase; }
-      @keyframes boot-fill { from { background-position:0 0; } }
-      @keyframes boot-orbit { from { opacity:0; transform:rotate(0) scale(.8); } 40% { opacity:1; } to { opacity:0; transform:rotate(160deg) scale(1.7); } }
-      @media (prefers-reduced-motion: reduce) { .boot-ring::before,.boot-ring::after,.boot-glyph { animation:none; } }
+      .boot { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:radial-gradient(ellipse 280px 220px at 50% 46%,#45162980,transparent),#090a11; }
+      .boot-mark { position:relative; width:124px; height:124px; margin-bottom:44px; display:grid; place-items:center; }
+      .boot-ring { position:absolute; inset:0; border-radius:50%; border:1px solid #ff658633; background:radial-gradient(circle,#ff547914,transparent 70%); }
+      .boot-ring::before,.boot-ring::after { content:""; position:absolute; left:50%; top:50%; width:4px; height:4px; border-radius:50%; box-shadow:0 -62px 1px #ffedee,0 -62px 9px 2px #ff386d,-59px 9px 1px #ff5291,52px 25px 1px #cba7ff; animation:boot-orbit 4.8s linear infinite; }
+      .boot-ring::after { animation-duration:7s; animation-direction:reverse; opacity:.5; }
+      .boot-glyph { display:block; position:relative; width:82px; height:82px; color:transparent; background:#502137; mask:url(/boot-mark.svg) center/contain no-repeat; -webkit-mask:url(/boot-mark.svg) center/contain no-repeat; }
+      .boot-glyph::before { content:""; position:absolute; inset:0; background:linear-gradient(#ff9aab,#ff355d 62%,#bc2858); animation:boot-fill 2.5s cubic-bezier(.36,.1,.25,1) infinite; }
+      .boot-glyph::after { content:""; position:absolute; left:0; top:-11px; height:13px; width:200%; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 82 13'%3E%3Cpath d='M0 6 Q20.5 -4 41 6 T82 6 V13 H0Z' fill='%23ff9aab'/%3E%3C/svg%3E") repeat-x; animation:boot-wave 1.1s linear infinite, boot-fill 2.5s cubic-bezier(.36,.1,.25,1) infinite; }
+      .boot-name { position:absolute; top:calc(50% + 66px); font:700 14px/1 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.19em; color:#ffeef4; }
+      @keyframes boot-fill { 0% { translate:0 92px; } 72%,92% { translate:0 0; opacity:1; } 100% { opacity:0; } }
+      @keyframes boot-wave { to { transform:translateX(-50%); } }
+      @keyframes boot-orbit { to { transform:rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .boot-mark *::before,.boot-mark *::after { animation:none; } }
     </style>
   </head>
   <body>

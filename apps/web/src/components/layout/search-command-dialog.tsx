@@ -1,5 +1,5 @@
 import type { AnimeSummary, CollectionSummary, UserCard } from "@animeshadow/shared";
-import { Loader2Icon, SearchIcon, SparklesIcon, XIcon } from "lucide-react";
+import { Loader2Icon, SearchIcon, SparklesIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -171,23 +171,22 @@ export function SearchCommandDialog({
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          showCloseButton={false}
           // `sm:` on the width deliberately: DialogContent's own base class is
           // `sm:max-w-lg`, and tailwind-merge treats a prefixed and an
           // unprefixed utility as different groups — an unprefixed `max-w-2xl`
           // here would simply lose to it from 640px up.
-          className="top-[12%] translate-y-0 overflow-hidden p-0 sm:max-w-2xl"
+          className="search-window top-[12%] flex translate-y-0 flex-col overflow-hidden p-0 sm:max-w-2xl"
         >
           <DialogTitle className="sr-only">{t("search.open")}</DialogTitle>
           <DialogDescription className="sr-only">
             {t("search.placeholder")}
           </DialogDescription>
 
-          <Command shouldFilter={false} loop className="bg-transparent">
+          <Command shouldFilter={false} loop className="min-h-0 bg-transparent">
             {/* The field is the top of the panel itself — no border-box within
               a border-box. Same glyph-and-bloom behaviour as the header's
               pill, scaled up for a surface you opened on purpose. */}
-            <div className="group relative flex items-center border-b border-border/60 px-4">
+            <div className="group relative flex shrink-0 items-center border-b border-border/60 pl-3 pr-14">
               <SearchIcon className="pointer-events-none size-5 shrink-0 text-muted-foreground transition-colors duration-200 group-focus-within:text-primary" />
               <input
                 autoFocus
@@ -204,7 +203,7 @@ export function SearchCommandDialog({
                       : t("search.hintCollections")
                 }
                 aria-label={t("search.open")}
-                className="h-14 w-full bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground/70"
+                className="h-14 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-muted-foreground/70"
               />
               <div className="flex shrink-0 items-center gap-1.5">
                 {isFetching && showResults && (
@@ -215,9 +214,9 @@ export function SearchCommandDialog({
                     type="button"
                     onClick={() => setTerm("")}
                     aria-label={t("common.clear")}
-                    className="animate-in zoom-in-75 flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                    className="animate-in zoom-in-75 flex h-10 px-1 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                   >
-                    <XIcon className="size-4" />
+                    <span className="text-[11px]">Стереть</span>
                   </button>
                 )}
                 <kbd className="pointer-events-none hidden select-none rounded-md border border-border/70 bg-secondary/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground/80 sm:inline-block">
@@ -226,10 +225,10 @@ export function SearchCommandDialog({
               </div>
             </div>
 
-            <div className="border-b border-border/50 px-3 py-2">
+            <div className="shrink-0 border-b border-border/50 px-3 py-2">
               <ModeSwitch mode={mode} onMode={setMode} />
             </div>
-            <CommandList className="max-h-[min(68vh,34rem)]">
+            <CommandList className="min-h-0 max-h-[min(68dvh,34rem)] overscroll-contain">
               {mode === "people" ? (
                 <div className="p-1">
                   <PeopleResults

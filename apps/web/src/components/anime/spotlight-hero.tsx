@@ -62,14 +62,11 @@ function useOnScreen(ref: React.RefObject<Element | null>): boolean {
 function framesOf(anime: AnimeDetail): string[] {
   // A phone gets 640 px, a computer 1280 — the same copies the server's head preloads.
   const width = typeof window !== "undefined" && window.innerWidth <= 768 ? 640 : 1280;
-  const shots = anime.screenshots
-    .slice(0, MAX_FRAMES)
-    .map((u) => imageSrc(u))
-    .filter((u): u is string => Boolean(u))
-    .map((u) => (u.includes("/api/img?") ? `${u}&w=${width}` : u));
-  if (shots.length > 0) return shots;
-  const one = imageSrc(anime.bannerImage ?? fullSizeCover(anime.imageLargeUrl ?? anime.imageUrl));
-  return one ? [one] : [];
+  const still = anime.screenshots.find((url) => url.startsWith("/api/hero-still/"));
+  const shots = anime.screenshots.filter((url) => url !== still);
+  return [...new Set([still, anime.bannerImage, ...shots.slice(0, MAX_FRAMES),
+    fullSizeCover(anime.imageLargeUrl ?? anime.imageUrl), anime.imageUrl]
+    .map((url) => imageSrc(url, width)).filter((url): url is string => !!url))];
 }
 
 /**
@@ -90,9 +87,14 @@ export function SpotlightHero({ items }: { items: AnimeDetail[] }) {
   const sectionRef = useRef<HTMLElement>(null);
   const onScreen = useOnScreen(sectionRef);
   const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const slides = items.slice(0, 6);
+  const now = Date.now();
+  const slides = items.filter((a) => {
+    const start = Date.parse(a.airedFrom ?? "");
+    return (a.airing === "AIRING" || a.airing === "FINISHED") && start <= now && now - start <= 115 * 86400000;
+  }).slice(0, 6);
   const count = slides.length;
-  const [index, setIndex] = useState(0);
+  const [position, setIndex] = useState(0);
+  const index = position < count ? position : 0;
   const [run, setRun] = useState(0);
   const [stopped, setStopped] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState(false);
@@ -234,7 +236,8 @@ export function SpotlightHero({ items }: { items: AnimeDetail[] }) {
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:gap-2.5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
                 {slides.map((slide, i) => {
                   const active = i === index;
-                  const art = imageSrc(slide.screenshots[0] ?? slide.bannerImage ?? slide.imageLargeUrl ?? slide.imageUrl, 240);
+                  const [art, ...alternatives] = framesOf(slide).map((src) =>
+                    src.startsWith("/api/hero-still/") ? src + "?size=thumb" : src.replace(/&w=\d+$/, "&w=240"));
                   return (
                     <button
                       key={slide.id}
@@ -248,8 +251,8 @@ export function SpotlightHero({ items }: { items: AnimeDetail[] }) {
                         active ? "opacity-100" : "opacity-50 hover:opacity-90",
                       )}
                     >
-                      <span className="block size-full overflow-hidden rounded-md bg-black/30">
-                        {art && <img src={art} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
+                      <span className="relative block size-full overflow-hidden rounded-md bg-black/30">
+                        {art && <FadeImg src={art} priority={false} fallbacks={alternatives} />}
                       </span>
                       {active && (
                         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
@@ -306,7 +309,7 @@ function SlideFrames({
 }) {
   const { data } = useQuery({
     queryKey: ["hero-frames", anime.id],
-    enabled: on || warm,
+    enabled: (on || warm) && !anime.screenshots[0]?.startsWith("/api/hero-still/"),
     staleTime: Infinity,
     queryFn: ({ signal }) => apiRequest<{ frames: string[] }>(`/anime/${anime.id}/frames?v=2`, { signal }).then((r) => r.frames),
   });
@@ -319,7 +322,9 @@ function SlideFrames({
       .filter((u): u is string => Boolean(u))
       .map((u) => (u.includes("/api/img?") ? `${u}&w=${width}` : u));
     // In the order they come — the newest episodes first.
-    return own.length > 0 ? own.slice(0, 8) : framesOf(anime);
+    const initial = framesOf(anime);
+    if (initial[0]?.startsWith("/api/hero-still/")) return initial.slice(0, 1);
+    return [...new Set([...initial.slice(0, 1), ...own, ...initial])].slice(0, 8);
   }, [data, anime]);
 
   const [base, setBase] = useState<string | null>(null);
@@ -347,6 +352,12 @@ function SlideFrames({
     return () => window.clearTimeout(id);
   }, [on, paused, frames, at, incoming]);
 
+  useEffect(() => {
+    if (!incoming || arrived) return;
+    const timer = window.setTimeout(() => setIncoming(null), 3500);
+    return () => clearTimeout(timer);
+  }, [incoming, arrived]);
+
   // Once it has faded in, it becomes the base and the old one goes.
   useEffect(() => {
     if (!arrived || !incoming) return;
@@ -369,10 +380,10 @@ function SlideFrames({
       )}
     >
       <FadeImg key={base} src={base} priority={first}
-        fallbacks={[imageSrc(anime.bannerImage), imageSrc(fullSizeCover(anime.imageLargeUrl ?? anime.imageUrl)), imageSrc(anime.imageUrl)].filter((url): url is string => !!url)} />
+        fallbacks={[...framesOf(anime), ...frames]} />
       {incoming && (
         <img
-          key={incoming}
+          key={`next-${incoming}`}
           src={incoming}
           alt=""
           decoding="async"
@@ -395,7 +406,14 @@ function FadeImg({ src, priority, fallbacks }: { src: string; priority: boolean;
   useLayoutEffect(() => {
     setLoaded(!!ref.current?.complete && ref.current.naturalWidth > 0);
   }, [current]);
-  if (!current) return null;
+  useEffect(() => {
+    if (!current || loaded) return;
+    const timer = window.setTimeout(() => {
+      if (!ref.current?.naturalWidth) setFailed((urls) => [...urls, current]);
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [current, loaded]);
+  if (!current) return <img alt="" src="/celestial/sky-mobile.webp" className="absolute inset-0 size-full object-cover" />;
   return (
     <img
       ref={ref}

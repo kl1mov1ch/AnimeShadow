@@ -149,6 +149,8 @@ export class CatalogService {
   // twenty seconds; a visitor should never be the one waiting for that. So
   // the last build is served for up to a day and rebuilt in the background
   // once it is ten minutes old, and a fresh process builds it at start.
+  private readonly discoverFallback = new TtlCache<DiscoverResponse>(60_000, 1);
+  private readonly heroLineup = new TtlCache<AnimeDetail[]>(5 * 60_000, 1);
   private readonly discoverCache = new SwrCache<DiscoverResponse>(10 * 60_000, 24 * 60 * 60_000, 4);
 
   // Per-title and per-studio lookups: 256 slots filled within a few dozen
@@ -220,7 +222,8 @@ export class CatalogService {
   ): Promise<DiscoverResponse> {
     // The front page is a public showcase even for viewers allowed adult titles elsewhere.
     allowAdult = false;
-    return this.discoverCache.get(`discover:${lang}:${allowAdult}`, async () => {
+    const key = `discover:${lang}:${allowAdult}`;
+    const discover = this.discoverCache.get(key, async () => {
       await this.ensureSeeded();
 
       const [
@@ -270,10 +273,7 @@ export class CatalogService {
         );
       }
 
-      const spotlights = await this.pickHeroLineup(lang, allowAdult, [
-        ...topAiring.slice(0, 10),
-        ...thisSeason.slice(0, 10),
-      ]);
+      const spotlights = await this.pickHeroLineup();
       const spotlight = spotlights[0] ?? null;
       this.announceSpotlights(spotlights.map((anime) => anime.id));
 
@@ -289,6 +289,25 @@ export class CatalogService {
         upcoming,
       };
     }, (load) => inBackground(load));
+    if (this.discoverCache.isFresh(key)) return discover;
+    return (await withTimeout<DiscoverResponse | null>(discover, 1_200, null)) ?? this.getLocalDiscover();
+  }
+
+  private getLocalDiscover(): Promise<DiscoverResponse> {
+    // Serve the same local lineup while remote shelves are still warming.
+    return this.discoverFallback.wrap("home", async () => {
+      const [spotlights, topAiring, thisSeason, allTimeTop, mostPopular, trendingNow, trendingMonth, upcoming] = await Promise.all([
+        this.pickHeroLineup(),
+        this.queryCache({ airing: "AIRING", score: { not: null } }, "score", 20, false),
+        this.queryCache({ year: CURRENT_YEAR, season: CURRENT_SEASON }, "members", 20, false),
+        this.queryCache({ score: { not: null } }, "score", 20, false),
+        this.queryCacheAsc({}, "id", 20, false),
+        this.mostWatchedRecently(2, 20, false).then((items) => this.completeHomeRail(items, 20, false)),
+        this.mostWatchedRecently(30, 20, false).then((items) => this.completeHomeRail(items, 20, false)),
+        this.queryCacheAsc({ airing: "UPCOMING", airedFrom: { gte: new Date() } }, "airedFrom", 20, false),
+      ]);
+      return { spotlight: spotlights[0] ?? null, spotlights, topAiring, thisSeason, allTimeTop, mostPopular, trendingNow, trendingMonth, upcoming };
+    });
   }
 
   /**
@@ -422,58 +441,40 @@ export class CatalogService {
     );
   }
 
-  /** A seasonal balance of fresh releases and the most anticipated premieres. */
-  private async pickHeroLineup(lang: Locale, allowAdult: boolean, fallback: AnimeSummary[]): Promise<AnimeDetail[]> {
-    const now = new Date();
-    const recent = new Date(now.getTime() - 115 * 86_400_000);
-    const upcomingEnd = new Date(now.getTime() + 120 * 86_400_000);
-    const base: Prisma.AnimeWhereInput = { type: { in: ["TV", "ONA", "MOVIE"] } };
-    const [releases, upcoming] = await Promise.all([
-      this.queryCache({ ...base, airing: { in: ["AIRING", "FINISHED"] }, airedFrom: { gte: recent, lte: now } }, "members", 24, allowAdult),
-      this.queryCache({ ...base, airing: "UPCOMING", airedFrom: { gte: now, lte: upcomingEnd } }, "members", 20, allowAdult),
-    ]);
-    const ids = [...new Set(releases.map((anime) => anime.id))];
-    const [engagement, sources] = await Promise.all([
-      this.engagementScores(ids),
-      this.prisma.playerSource.findMany({
-        where: { animeId: { in: ids }, format: "hls" },
-        select: { animeId: true },
-      }),
-    ]);
-    const playable = new Set(sources.map((source) => source.animeId));
-    const byPopularity = (pool: AnimeSummary[], useEngagement: boolean) => pool
-      .map((anime, index) => ({
-        anime,
-        score: (pool.length - index) / Math.max(1, pool.length) * .78 +
-          (useEngagement ? Math.min(1, Math.log10(1 + (engagement.get(anime.id) ?? 0)) / 2) * .22 : 0),
-      }))
-      .sort((a, b) => b.score - a.score)
-      .map(({ anime }) => anime);
-    const airing = byPopularity(releases, true);
-    const expected = byPopularity(upcoming, false);
-
-    // Keep at most one entry per subtitle/season of a series where titles
-    // share the same stem, and rotate within the shortlist each Moscow day.
-    const distinct = new Set<string>();
-    const take = (pool: AnimeSummary[], count: number) => {
-      const result: AnimeSummary[] = [];
-      for (const anime of pool) {
-        const stem = anime.title.normalize("NFKC").toLowerCase().split(/[:：]/)[0]!
-          .replace(/\s+(?:season|part|cour)\s+\d+.*$/i, "").replace(/\s+\d+(?:st|nd|rd|th)?\s+season.*$/i, "").trim();
-        if (distinct.has(stem)) continue;
-        distinct.add(stem);
-        result.push(anime);
-        if (result.length === count) break;
-      }
-      return result;
-    };
-    const shortlist = seededShuffle(airing.slice(0, 12), `seasonal-releases:${todayKey()}`);
-    const recentPicks = take([...shortlist.filter((anime) => playable.has(anime.id)), ...shortlist], 4);
-    const premieres = take(seededShuffle(expected.slice(0, 5), `seasonal-premieres:${todayKey()}`), 2);
-    const selected = [...recentPicks, ...premieres];
-    if (selected.length < 6) selected.push(...take([...airing, ...expected, ...fallback], 6 - selected.length));
-    const details = await Promise.all(selected.map((anime) => this.getAnimeById(anime.id, lang).catch(() => null)));
-    return Promise.all(details.filter((anime): anime is AnimeDetail => anime != null).map((anime) => this.resolveSpotlightBanner(anime)));
+  /** Never wait for a third-party detail or artwork request to render the hero. */
+  private pickHeroLineup(): Promise<AnimeDetail[]> {
+    return this.heroLineup.wrap("releases", async () => {
+      const now = new Date();
+      const rows = await this.prisma.anime.findMany({
+        where: withContentGuard({
+          type: { in: ["TV", "ONA", "MOVIE"] },
+          airing: { in: ["AIRING", "FINISHED"] },
+          airedFrom: { gte: new Date(now.getTime() - 115 * 86_400_000), lte: now },
+          members: { gt: 0 },
+        }, false),
+        orderBy: [{ members: "desc" }, { id: "desc" }],
+        take: 24,
+        include: ANIME_WITH_GENRES_INCLUDE,
+      });
+      const candidates = rows.map(toDetailDto);
+      const sources = await this.prisma.playerSource.findMany({
+        where: { animeId: { in: candidates.map((a) => a.id) }, format: "hls" },
+        distinct: ["animeId"], select: { animeId: true },
+      });
+      const playable = new Set(sources.map((source) => source.animeId));
+      const seen = new Set<string>();
+      const ranked = candidates.filter((a) => {
+        if (!playable.has(a.id) && !a.bannerImage && !a.imageUrl && !a.imageLargeUrl && !a.screenshots.length) return false;
+        const stem = a.title.normalize("NFKC").toLowerCase().split(/[:：]/)[0]!
+          .replace(/\s+(?:season|part|cour)\s+\d+.*$/i, "").trim();
+        if (seen.has(stem)) return false;
+        seen.add(stem);
+        return true;
+      });
+      // Prefer playable titles within the popular dozen. Never pad with announcements.
+      const pool = ranked.slice(0, 12).sort((a, b) => Number(playable.has(b.id)) - Number(playable.has(a.id)));
+      return seededShuffle(pool.slice(0, 6), `seasonal-releases:${todayKey()}`);
+    });
   }
 
   private async pickTrendingSpotlights(

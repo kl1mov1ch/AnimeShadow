@@ -24,8 +24,15 @@ export const heroRoutes: FastifyPluginAsync = async (fastify) => {
     return { preview: await previews.get(id) };
   });
 
+  fastify.get("/hero-still/:id", async (request, reply) => {
+    const file = heroClips.still((request.params as { id: string }).id, (request.query as { size?: string }).size === "thumb");
+    const info = file && await stat(file).catch(() => null);
+    if (!file || !info || !info.size) return reply.header("cache-control", "no-store").code(404).send();
+    return reply.type("image/jpeg").header("cache-control", "public, max-age=3600").send(createReadStream(file));
+  });
+
   fastify.get("/hero-clips", async (_request, reply) => {
-    reply.header("cache-control", "public, max-age=300");
+    reply.header("cache-control", "public, max-age=60");
     return heroClips.list();
   });
 

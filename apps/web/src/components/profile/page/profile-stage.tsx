@@ -1,5 +1,5 @@
 import type { EarnedAchievement, FollowKind, PublicProfile, Rank } from "@animeshadow/shared";
-import { ChevronDownIcon, GitCompareArrowsIcon, Loader2Icon, MessageSquarePlusIcon, PencilIcon, Settings2Icon, ShuffleIcon } from "lucide-react";
+import { ActivityIcon, Clock3Icon, ClapperboardIcon, BookOpenIcon, StarIcon, CircleCheckIcon, PanelsTopLeftIcon, UsersIcon, TrophyIcon, LayersIcon, GiftIcon, ChevronDownIcon, GitCompareArrowsIcon, Loader2Icon, MessageSquarePlusIcon, PencilIcon, Settings2Icon, ShuffleIcon } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AchievementDetailDialog } from "@/components/achievement-detail-dialog";
 import { LogoWatermark } from "@/components/brand/logo-watermark";
@@ -17,7 +17,7 @@ import { AvatarFrameGallery } from "../avatar-frame-gallery";
 import { levelOf } from "../profile-level";
 import { BannerEditButtons } from "../profile-media-editor";
 import { ProfileBanner } from "../profile-banner";
-import { LevelEffectPicker, LevelExperience, LevelLabel } from "../level-visuals";
+import { LevelExperience, LevelLabel } from "../level-visuals";
 import { ShareProfileButton } from "../share-profile";
 import type { ProfileMedia } from "../use-profile-media";
 import { plural } from "./format";
@@ -81,7 +81,7 @@ export function ProfileStage({
   // The picture itself — on one's own profile a button that changes it,
   // with the shade and pencil on the picture only, below the frame and presence dot.
   const face = (
-    <div className="relative grid size-24 place-items-center overflow-hidden rounded-full bg-card font-display text-4xl sm:size-36">
+    <div className="relative grid size-[76px] place-items-center overflow-hidden rounded-full bg-card font-display text-4xl sm:size-[106px] lg:size-[120px]">
       {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
       {own && (
         <span className="pointer-events-none absolute inset-0 hidden place-items-center bg-black/45 text-white opacity-0 transition-opacity duration-200 group-hover/face:opacity-100 sm:grid">
@@ -126,9 +126,9 @@ export function ProfileStage({
   );
 
   return (
-    <section className="relative -mt-6 sm:-mt-10">
+    <section className="viewer-card">
       {/* The cover, edge to edge, fading into the page. */}
-      <div className="full-bleed relative h-44 overflow-hidden sm:h-60 lg:h-72">
+      <div className="viewer-cover relative overflow-hidden">
         <ProfileBanner url={profile.bannerUrl} accent={profile.accentColor} className="absolute inset-0 h-full" />
         <div aria-hidden className="cover-edge-fade absolute inset-0 bg-gradient-to-t from-background via-background/35 to-background/10" />
         {!profile.bannerUrl && <LogoWatermark className="-right-10 top-1/2 size-80 -translate-y-1/2 rotate-6 text-foreground/[0.05]" />}
@@ -139,35 +139,36 @@ export function ProfileStage({
         )}
       </div>
 
-      <div className="relative z-10 -mt-16 flex flex-col gap-4 sm:-mt-20 xl:flex-row xl:items-end xl:gap-6">
-        <div className="flex min-w-0 flex-1 flex-row items-start gap-3 sm:gap-5">
-        <div className="w-fit shrink-0 self-start sm:self-auto">
+      <div className="viewer-head">
+        <div className="viewer-identity">
+        <div className="viewer-face">
           {avatar}
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:pt-10">
+        <div className="viewer-name">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h1 className="min-w-0 font-display text-[1.65rem] leading-none tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
+            <h1 className="min-w-0 font-display text-[1.8rem] leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
               {profile.displayName}
             </h1>
             {profile.isPro && <ProMark />}
             <ProfileTitleBadge title={profile.profileTitle} />
           </div>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <div className="viewer-meta text-sm text-muted-foreground">
             {profile.username && <span className="break-all">@{profile.username}</span>}
             <LevelLabel level={level.level} selected={profile.levelEffect} animated />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {presence && (
               <span className={cn("inline-flex items-center gap-1.5", profile.onlineStatus === "ONLINE" ? "text-emerald-400" : "text-amber-400")}>
                 <span className="size-1.5 rounded-full bg-current" />
                 {presence}
               </span>
             )}
-            <span className="text-muted-foreground/70">· на сайте с {since}</span>
-          </p>
+            <span className="text-muted-foreground/70">На сайте с {since}</span>
+          </div>
           {showProgress && (
             <div className="mt-1 flex flex-col gap-1.5">
               <LevelExperience info={level} />
-              {own && <LevelEffectPicker level={level.level} selected={profile.levelEffect} />}
             </div>
           )}
           {profile.bio && <Bio text={profile.bio} />}
@@ -198,8 +199,8 @@ export function ProfileStage({
 
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3 xl:items-end xl:pb-1">
-        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+        <div className="viewer-actions">
+        <div className="viewer-buttons">
           <ShareProfileButton
             profile={profile}
             own={own}
@@ -245,9 +246,9 @@ export function ProfileStage({
           )}
         </div>
         {/* Friends, followers, following — under the buttons, on the right. */}
-        <div className="flex flex-wrap items-center gap-3 xl:justify-end">
+        <div className="viewer-connections">
           <AvatarFrameGallery profile={profile} own={own} />
-          <SocialLine userId={profile.id} onOpen={onPeople} className="xl:justify-end" views={profile.views} />
+          <SocialLine userId={profile.id} onOpen={onPeople} className="viewer-social max-w-full" views={profile.views} />
         </div>
         </div>
       </div>
@@ -308,20 +309,20 @@ export function ProfileStatsStrip({ profile }: { profile: PublicProfile }) {
   const hours = Math.floor(s.hoursWatched);
   const minutes = Math.round(s.hoursWatched * 60);
   const cells = [
-    { label: plural(s.episodesWatched, "серия", "серии", "серий"), value: s.episodesWatched.toLocaleString("ru-RU") },
+    { icon: ClapperboardIcon, label: plural(s.episodesWatched, "серия", "серии", "серий"), value: s.episodesWatched.toLocaleString("ru-RU") },
     {
-      label: hours > 0 ? plural(hours, "час", "часа", "часов") : plural(minutes, "минута", "минуты", "минут"),
+      icon: Clock3Icon, label: hours > 0 ? plural(hours, "час", "часа", "часов") : plural(minutes, "минута", "минуты", "минут"),
       value: (hours > 0 ? hours : minutes).toLocaleString("ru-RU"),
     },
-    { label: "досмотрено", value: s.titlesCompleted.toLocaleString("ru-RU") },
-    { label: "оценка", value: s.meanScore != null ? s.meanScore.toFixed(1) : "—" },
+    { icon: CircleCheckIcon, label: "Досмотрено", value: s.titlesCompleted.toLocaleString("ru-RU") },
+    { icon: StarIcon, label: "Ср. оценка", value: s.meanScore != null ? s.meanScore.toFixed(1) : "—" },
   ];
   return (
-    <dl className="grid grid-cols-4 gap-1.5 rounded-2xl border border-border bg-card p-2 sm:gap-2 sm:p-3">
-      {cells.map(({ label, value }) => (
-        <div key={label} className="flex min-w-0 flex-col-reverse items-center justify-center rounded-xl bg-background/40 px-1 py-2.5 text-center">
-          <dt className="mt-1 text-[10px] text-muted-foreground sm:text-xs">{label}</dt>
-          <dd className="max-w-full break-words font-display text-base leading-none tabular-nums sm:text-xl">{value}</dd>
+    <dl className="viewer-stats">
+      {cells.map(({ icon: Icon, label, value }) => (
+        <div key={label}>
+          <dt><Icon aria-hidden />{label}</dt>
+          <dd>{value}</dd>
         </div>
       ))}
     </dl>
@@ -336,8 +337,7 @@ export interface TabDef<T extends string> {
 
 /**
  * The profile's tabs: a row that sticks under the site header (taking its
- * place on a phone while it is tucked away), a line under the open tab that
- * slides to the next one.
+ * place on a phone while it is tucked away).
  */
 export function ProfileTabs<T extends string>({
   tabs,
@@ -349,64 +349,42 @@ export function ProfileTabs<T extends string>({
   onChange: (id: T) => void;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
-  const [line, setLine] = useState<{ left: number; width: number } | null>(null);
   const { down, nearTop } = useScrollDirection();
-  const tucked = down && !nearTop;
-
+  const icons: Record<string, typeof UsersIcon> = {
+    overview: PanelsTopLeftIcon, people: UsersIcon, list: BookOpenIcon, trophies: TrophyIcon,
+    activity: ActivityIcon, collections: LayersIcon, invite: GiftIcon,
+  };
   useLayoutEffect(() => {
     const row = rowRef.current;
-    const el = row?.querySelector<HTMLElement>(`[data-tab="${value}"]`);
-    if (!row || !el) return;
-    setLine({ left: el.offsetLeft, width: el.offsetWidth });
-    const left = el.offsetLeft - row.clientWidth / 2 + el.clientWidth / 2;
-    row.scrollTo({ left, behavior: "smooth" });
+    const active = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!row || !active || row.scrollWidth <= row.clientWidth) return;
+    row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
   }, [value, tabs]);
-
   return (
-    <nav
-      aria-label="Разделы профиля"
-      className={cn(
-        "sticky z-20 -mx-4 border-b border-[var(--accent-line-soft)] bg-background px-4 py-1.5 transition-[top] duration-300 ease-out sm:mx-0 sm:px-0 sm:py-0 md:top-14",
-        tucked ? "max-md:top-0" : "max-md:top-14",
-      )}
-    >
-      <div ref={rowRef} role="tablist" className="relative grid grid-cols-4 gap-1 sm:flex sm:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label="Разделы профиля" className="viewer-nav" data-tucked={down && !nearTop}>
+      <div ref={rowRef} role="tablist" aria-label="Профиль"
+        onKeyDown={(e) => {
+          const index = tabs.findIndex((tab) => tab.id === value);
+          const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1
+            : ["ArrowRight", "ArrowDown"].includes(e.key) ? (index + 1) % tabs.length
+            : ["ArrowLeft", "ArrowUp"].includes(e.key) ? (index + tabs.length - 1) % tabs.length : -1;
+          if (!tabs[next]) return;
+          e.preventDefault();
+          onChange(tabs[next].id);
+          rowRef.current?.querySelectorAll("button")[next]?.focus({ preventScroll: true });
+        }}>
         {tabs.map((tab) => {
-          const on = tab.id === value;
+          const active = tab.id === value;
+          const Icon = icons[tab.id] ?? PanelsTopLeftIcon;
           return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              data-tab={tab.id}
-              onClick={() => onChange(tab.id)}
-              className={cn(
-                "inline-flex h-8 min-w-0 shrink-0 items-center justify-center gap-1 rounded-lg px-1 text-[12px] font-medium transition-colors duration-200 sm:h-12 sm:justify-start sm:gap-1.5 sm:rounded-none sm:px-3 sm:text-sm",
-                on ? "text-foreground max-sm:bg-primary/15 max-sm:text-primary" : "text-muted-foreground hover:text-foreground max-sm:bg-foreground/[0.04]",
-              )}
-            >
-              <span className="min-w-0 truncate">{tab.label}</span>
-              {tab.count != null && tab.count !== "" && (
-                <span
-                  className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums transition-colors max-sm:hidden",
-                    on ? "bg-primary/20 text-primary" : "bg-foreground/[0.07] text-muted-foreground",
-                  )}
-                >
-                  {tab.count}
-                </span>
-              )}
+            <button key={tab.id} type="button" role="tab" id={`viewer-tab-${tab.id}`}
+              aria-selected={active} aria-controls="viewer-panel" tabIndex={active ? 0 : -1}
+              onClick={() => onChange(tab.id)}>
+              <Icon aria-hidden />{tab.label}
+              {tab.count != null && tab.count !== "" && <small>{tab.count}</small>}
             </button>
           );
         })}
-        {line && (
-          <span
-            aria-hidden
-            className="absolute bottom-0 hidden h-0.5 rounded-full bg-primary transition-[left,width] sm:block duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ left: line.left, width: line.width }}
-          />
-        )}
       </div>
     </nav>
   );

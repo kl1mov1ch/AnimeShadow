@@ -19,10 +19,9 @@ import {
   TvIcon,
   type LucideIcon,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/i18n";
 import { animeHref, genreHref, imageSrc } from "@/lib/format";
 import { useLabels } from "@/lib/labels";
@@ -53,12 +52,11 @@ export function OverviewTab({
   actions?: ProfileTaskActions;
   go: OverviewGo;
 }) {
-  const wide = useMediaQuery("(min-width: 1024px)");
   const shown = (block: string) => !profile.layout.hidden.includes(block as never);
 
   // A visitor sees no empty showcase, so it takes no room either.
   const top = shown("showcase") && (own || profile.favorites.length > 0) ? (
-    <div id="showcase" className="h-full scroll-mt-32">
+    <div id="showcase" className="min-w-0 scroll-mt-32">
       <TopFive profile={profile} own={own} />
     </div>
   ) : null;
@@ -72,7 +70,7 @@ export function OverviewTab({
   const feed = feedOn && (own || feedItems === undefined || feedItems.length > 0) ? <RecentFeed profile={profile} onMore={() => go("activity")} /> : null;
   // The level and the owner's tasks are their own business: a visitor sees
   // the level in the strip above, not the progress behind it.
-  const level = own ? <LevelCard profile={profile} own actions={actions} compact className="h-full" /> : null;
+  const level = own ? <LevelCard profile={profile} own actions={actions} compact /> : null;
   const compare = !own && shown("compare") && !profile.hidden.list ? <CompareCard profile={profile} /> : null;
   const genres = !profile.hidden.stats && profile.stats.topGenres.length > 0 ? <GenresCard profile={profile} /> : null;
   const list = !profile.hidden.list && (listItems === undefined || listItems.length > 0) ? <ListBreakdown profile={profile} go={go} /> : null;
@@ -80,82 +78,23 @@ export function OverviewTab({
   const friends = own ? <FriendsActivity userId={profile.id} /> : null;
   const invite = own ? <InviteTeaser /> : null;
 
-  if (!wide) {
-    return (
-      <div className="flex flex-col gap-4">
+  const secondary = Boolean(level || list || genres || compare || invite);
+  return (
+    <div className={cn("viewer-overview", secondary && "viewer-overview-split")}>
+      <div className="viewer-column">
         {watching}
         {top}
-        {level}
         {feed}
-        {compare}
-        {genres}
-        {list}
         {friends}
-        {invite}
         {wall}
       </div>
-    );
-  }
-  // Beside the top five: the owner's progress, or for a visitor how their
-  // tastes match. Everything else in even rows that fill the width.
-  const side = own ? level : compare;
-  return (
-    <div className="flex flex-col gap-5">
-      {invite}
-      {top && (
-        <div className="grid grid-cols-12 items-stretch gap-5">
-          <div className={cn("min-w-0", side ? "col-span-8" : "col-span-12")}>{top}</div>
-          {side && <div className="col-span-4 flex min-w-0 flex-col gap-5">{side}</div>}
-        </div>
-      )}
-      {watching}
-      {friends}
-      <EvenRows items={[top ? null : side, feed, genres, list]} />
-      {wall}
-    </div>
-  );
-}
-
-const LG_SPAN: Record<number, string> = { 6: "lg:col-span-6", 12: "lg:col-span-12" };
-const XL_SPAN: Record<number, string> = { 4: "xl:col-span-4", 6: "xl:col-span-6", 12: "xl:col-span-12" };
-
-/** How many go in each row: up to three, and never one left alone under three. */
-function rowSizes(n: number): number[] {
-  if (n <= 3) return [n];
-  if (n === 4) return [2, 2];
-  const rows: number[] = [];
-  let left = n;
-  while (left > 4) {
-    rows.push(3);
-    left -= 3;
-  }
-  return [...rows, ...(left === 4 ? [2, 2] : [left])];
-}
-
-/**
- * Cards in rows that always fill the width: one alone takes it all, two
- * halve it, three take a third each, four make two pairs, five are three
- * and two. On a narrower screen, pairs — the last one full when they're odd.
- * Every card in a row is as tall as the tallest.
- */
-function EvenRows({ items }: { items: ReactNode[] }) {
-  const cards = items.filter(Boolean);
-  if (cards.length === 0) return null;
-  const spans = rowSizes(cards.length).flatMap((size) => Array.from({ length: size }, () => 12 / size));
-  return (
-    <div className="grid grid-cols-12 items-stretch gap-5">
-      {cards.map((card, i) => (
-        <div
-          key={i}
-          className={cn(
-            "col-span-12 min-w-0 [&>*]:h-full",
-            LG_SPAN[cards.length % 2 === 1 && i === cards.length - 1 ? 12 : 6],
-            XL_SPAN[spans[i]!],
-          )}
-        >
-          {card}
-        </div>
-      ))}
+      {secondary && <aside className="viewer-column" aria-label="Информация о зрителе">
+        {list}
+        {compare}
+        {level}
+        {genres}
+        {invite}
+      </aside>}
     </div>
   );
 }

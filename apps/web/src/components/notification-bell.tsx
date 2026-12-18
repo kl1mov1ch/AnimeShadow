@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { AppNotification } from "@animeshadow/shared";
 import { BellIcon, CheckCheckIcon, PlayIcon, Trash2Icon, XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -12,7 +13,9 @@ import {
   notificationHref,
   useMarkNotificationsRead,
   useNotifications,
-  useUnreadNotifications,
+  useBellSummary,
+  useSiteUpdates,
+  type SiteUpdate,
   useDeleteNotifications,
 } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -74,8 +77,13 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
   const { status, user } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  useHeaderOverlay(open);
-  const releaseKey = user ? `as:patch:frames-10:${user.id}` : "";
+  const [detail, setDetail] = useState<SiteUpdate | null>(null);
+  useHeaderOverlay(open || !!detail);
+  const { data: summary } = useBellSummary();
+  const unread = summary?.unread ?? 0;
+  const release = summary?.release;
+  const { data: history, isError: historyError, isPending: loadingUpdates } = useSiteUpdates(release, open);
+  const releaseKey = user && release ? `as:patch:${release}:${user.id}` : "";
   const [fresh, setFresh] = useState(false);
   useEffect(() => {
     const sync = () => {
@@ -93,14 +101,17 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
   const changeOpen = (value: boolean) => {
     setOpen(value);
     onOpenChange?.(value);
-    if (value && fresh) {
+  };
+  const showUpdate = (entry: SiteUpdate) => {
+    changeOpen(false);
+    setDetail(entry);
+    if (entry.id === release && fresh) {
       setFresh(false);
       try { localStorage.setItem(releaseKey, "1"); } catch { /* private browsing */ }
       window.dispatchEvent(new Event("as:patch-read"));
     }
   };
   const remove = useDeleteNotifications();
-  const { data: unread = 0 } = useUnreadNotifications();
   const count = unread + Number(fresh);
   const { data } = useNotifications(open);
   const mark = useMarkNotificationsRead();
@@ -127,6 +138,7 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
   const items = data?.items ?? [];
 
   return (
+    <>
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <button
@@ -155,23 +167,29 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
               className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
               <CheckCheckIcon className="size-3.5" />
-              Прочитать все
+              Прочитать серии
             </button>
           )}
         </div>
         <div className="max-h-[min(26rem,60dvh)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain p-1.5">
-          <details className="mb-2 rounded-xl border border-primary/25 bg-gradient-to-br from-primary/10 to-transparent p-3 text-xs">
-            <summary className="cursor-pointer font-semibold">
-              <img src="/frames/shadow-wish-thumb.webp" alt="" className="mx-1 inline-block size-9" />
-              Обновление · 10 рамок в подарок
-            </summary>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed text-muted-foreground">
-              <li>Выберите рамку в разделе «Оформление» профиля.</li>
-              <li>Выровняли цифры на плашках уровня и обновили вкладки друзей.</li>
-              <li>Касание за пределами окна больше не сбрасывает ввод. Для выхода нажмите крестик.</li>
-              <li>В установленном приложении потяните страницу вниз, чтобы обновить данные.</li>
-            </ul>
-          </details>
+          {release && <section aria-label="Обновления сайта" className="mb-2 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 to-transparent p-2">
+            <h3 className="px-1 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Обновления сайта</h3>
+            {loadingUpdates && <p className="p-2 text-xs">Загрузка…</p>}
+            {historyError && <p className="p-2 text-xs">Не удалось загрузить обновления. Откройте уведомления позже.</p>}
+            {history?.updates.map((entry) => (
+              <button key={entry.id} type="button" onClick={() => showUpdate(entry)}
+                className="flex w-full items-center gap-2 rounded-lg p-1.5 text-left hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary">
+                <img src={entry.art} alt="" className="size-11 shrink-0" />
+                <span className="min-w-0 text-[13px] font-semibold">
+                  <span className="mb-0.5 flex items-center gap-2 text-[11px] font-normal text-muted-foreground">
+                    {entry.date.split("-").reverse().join(".")}
+                    {entry.id === release && fresh && <span className="font-semibold text-primary">Новое</span>}
+                  </span>
+                  {entry.title}
+                </span>
+              </button>
+            ))}
+          </section>}
           {items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
               <BellIcon className="size-6 text-muted-foreground" />
@@ -187,7 +205,7 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
         {items.length > 0 && <button type="button" disabled={remove.isPending}
           onClick={() => remove.mutate(undefined, { onError: () => toast.error("Не получилось очистить уведомления") })}
           className="flex w-full shrink-0 items-center justify-center gap-2 border-t border-border/60 px-3 py-2.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground disabled:opacity-40">
-          <Trash2Icon className="size-3.5" /> Очистить уведомления
+          <Trash2Icon className="size-3.5" /> Очистить серии
         </button>}
         <div className="grid shrink-0 grid-cols-2 border-t border-border/60 text-xs font-medium text-muted-foreground">
           <Link
@@ -207,5 +225,22 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
         </div>
       </PopoverContent>
     </Popover>
+    <Dialog open={!!detail} onOpenChange={(value) => { if (!value) setDetail(null); }}>
+      {detail && <DialogContent className="gap-0 overflow-y-auto p-0 sm:max-w-[30rem]">
+        <div className="relative isolate overflow-hidden rounded-t-2xl bg-card px-5 pb-5 pt-6">
+          <img src="/celestial/milky-way.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-25" />
+          <img src={detail.art} alt="" className="mb-2 size-16" />
+          <DialogDescription className="text-xs">Обновление AnimeShadow · {detail.date.split("-").reverse().join(".")}</DialogDescription>
+          <DialogTitle className="mt-1 text-xl leading-tight">{detail.title}</DialogTitle>
+        </div>
+        <dl className="divide-y divide-border/60 px-5 pb-3">
+          {detail.changes.map(([label, text]) => <div key={label} className="py-3">
+            <dt className="text-sm font-semibold text-primary">{label}</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-foreground/85">{text}</dd>
+          </div>)}
+        </dl>
+      </DialogContent>}
+    </Dialog>
+    </>
   );
 }

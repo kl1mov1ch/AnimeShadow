@@ -25,7 +25,7 @@ export function Panel({
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 sm:p-5",
+        "viewer-panel flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 sm:p-5",
         className,
       )}
     >

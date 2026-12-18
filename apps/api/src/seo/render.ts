@@ -1,3 +1,4 @@
+import { withTimeout } from "../lib/timeout.js";
 import type { PrismaClient } from "@animeshadow/db";
 import {
   type AnimeSummary,
@@ -253,12 +254,13 @@ export class SeoRenderer {
       this.landing.page({ kind: "top" }, false),
       this.landing.page({ kind: "popular" }, false),
       this.landing.genres(),
-      this.catalog?.getDiscover("ru", false).catch(() => null) ?? Promise.resolve(null),
+      this.catalog ? withTimeout(this.catalog.getDiscover("ru", false), 250, null).catch(() => null) : null,
     ]);
     // The hero waits on its data and then its first frame: both start with the HTML instead.
-    const shot = (discover?.spotlights?.[0] ?? discover?.spotlight)?.screenshots?.[0];
-    const phone = shot ? heroFrame(shot, 640) : null;
-    const wide = shot ? heroFrame(shot, 1280) : null;
+    const first = discover?.spotlights?.[0];
+    const shot = first?.screenshots?.find((url) => !url.includes("shikimori."));
+    const phone = first?.hasCustomPlayer ? `/api/hero-still/${first.id}` : shot ? heroFrame(shot, 640) : null;
+    const wide = first?.hasCustomPlayer ? phone : shot ? heroFrame(shot, 1280) : null;
     const preloads: NonNullable<PageModel["preloads"]> = [
       { href: "/api/discover?lang=ru", as: "fetch" },
       ...(phone ? [{ href: phone, as: "image" as const, media: "(max-width: 768px)", high: true }] : []),

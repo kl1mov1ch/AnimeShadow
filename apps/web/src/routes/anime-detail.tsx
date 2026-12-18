@@ -2,7 +2,7 @@ import { genreHref } from "@/lib/format";
 import { useMarkNotificationsRead, useUnreadNotifications } from "@/lib/notifications";
 import type { AnimeDetail, Character } from "@animeshadow/shared";
 import { animeIdFromReference } from "@animeshadow/shared";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpenIcon,
   CalendarIcon,
@@ -332,14 +332,8 @@ function AnimeDetailView({ param }: { param: string }) {
         banner={
           !slow && data.bannerImage ? (imageSrc(data.bannerImage, 1280) ?? null) : null
         }
-        fallbackBanner={
-          !slow
-            ? (imageSrc(
-                data.screenshots.find((src) => src !== data.bannerImage),
-                1280,
-              ) ?? null)
-            : null
-        }
+        alternatives={slow ? [] : data.screenshots.filter((src) => src !== data.bannerImage).slice(0, 4)
+          .map((src) => imageSrc(src, 1280)).filter((src): src is string => !!src)}
       >
         {/* Poster alongside everything else, not stacked in a separate
             sidebar below — the header is the one place all of a title's
@@ -360,7 +354,7 @@ function AnimeDetailView({ param }: { param: string }) {
             <PosterImage
               key={poster}
               src={poster}
-              fallbackSrc={imageSrc(cardCover)}
+              fallbackSrc={imageSrc(data.imageUrl ?? cardCover, 480)}
               title={title}
               seed={data.id}
             />
@@ -587,16 +581,24 @@ function AnimeDetailView({ param }: { param: string }) {
  */
 function TitleHeader({
   banner,
-  fallbackBanner,
+  alternatives,
   children,
 }: {
   /** AniList's own widescreen key visual, when the title has one. */
   banner: string | null;
-  fallbackBanner: string | null;
+  alternatives: string[];
   children: React.ReactNode;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
-  const image = [banner, fallbackBanner].find((src) => src && !failed.includes(src));
+  const image = [banner, ...alternatives].find((src) => src && !failed.includes(src));
+  const bannerRef = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (!image) return;
+    const timeout = window.setTimeout(() => {
+      if (!bannerRef.current?.naturalWidth) setFailed((items) => [...items, image]);
+    }, 3500);
+    return () => clearTimeout(timeout);
+  }, [image]);
 
   return (
     <div className="full-bleed relative isolate overflow-hidden border-b border-border/60 bg-card">
@@ -606,6 +608,7 @@ function TitleHeader({
           // poster stretched across a 16:5 box, which is what made the old
           // backdrop read as broken rather than cinematic.
           <img
+            ref={bannerRef}
             key={image}
             src={image}
             alt=""

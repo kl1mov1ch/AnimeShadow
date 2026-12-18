@@ -1,4 +1,5 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { setPriority } from "node:os";
@@ -79,6 +80,7 @@ export class HeroClipService {
   private readonly dir: string;
   private readonly ffmpeg: string;
   private clips: HeroClips = {};
+  private readonly stills = new Map<string, Promise<void>>();
   private running = false;
   /** The lineup changed during a pass: one more pass when it ends. */
   private again = false;
@@ -113,6 +115,30 @@ export class HeroClipService {
     return FILE.test(file) || CUSTOM_FILE.test(file) ? join(this.dir, file) : null;
   }
 
+  still(id: string, small: boolean): string | null {
+    if (!/^\d+$/.test(id)) return null;
+    const url = this.clips[id]?.[small ? "sd" : "hd"];
+    const source = url && this.path(url.slice(url.lastIndexOf("/") + 1));
+    return source ? source + (small ? ".thumb.jpg" : ".jpg") : null;
+  }
+
+  // Local stills are built once from indexed MP4s, never from a visitor-supplied path.
+  private async prepareStill(id: string, small: boolean): Promise<void> {
+    const out = this.still(id, small);
+    if (!out || this.unavailable || await exists(out)) return;
+    if (this.stills.has(out)) return this.stills.get(out);
+    const tmp = out + ".part.jpg";
+    const task = promisify(execFile)(this.ffmpeg, [
+      "-nostdin", "-loglevel", "error", "-y", "-threads", "1", "-ss", "2",
+      "-i", out.replace(/(?:\.thumb)?\.jpg$/, ""), "-frames:v", "1",
+      "-vf", small ? "scale=320:-2" : "scale=1280:-2", "-q:v", "4", "-threads", "1", tmp,
+    ], { timeout: 8000 }).then(() => rename(tmp, out)).catch(async () => {
+      await rm(tmp, { force: true }).catch(() => undefined);
+    }).finally(() => this.stills.delete(out));
+    this.stills.set(out, task);
+    return task;
+  }
+
   async refresh(): Promise<void> {
     if (this.unavailable) return;
     if (this.running) {
@@ -124,6 +150,7 @@ export class HeroClipService {
       await mkdir(this.dir, { recursive: true });
       await this.index();
       const ids = (await this.spotlightIds()).slice(0, 8);
+      if (!ids.length) return;
       const wanted = new Set<string>();
       let made = 0;
       const missed: number[] = [];
@@ -357,7 +384,11 @@ export class HeroClipService {
     let removed = 0;
     for (const file of await readdir(this.dir).catch(() => [] as string[])) {
       if (!FILE.test(file) || wanted.has(file)) continue;
-      await rm(join(this.dir, file), { force: true });
+      // Keep old URLs valid while clients still hold the previous manifest.
+      const path = join(this.dir, file);
+      const info = await stat(path).catch(() => null);
+      if (!info || Date.now() - info.mtimeMs < 3600_000) continue;
+      for (const suffix of ["", ".thumb.jpg", ".jpg"]) await rm(path + suffix, { force: true });
       removed += 1;
     }
     return removed;
@@ -380,6 +411,10 @@ export class HeroClipService {
     }
     // Only titles with both sizes made.
     this.clips = Object.fromEntries(Object.entries(clips).filter(([, c]) => c.hd && c.sd));
+    for (const id of Object.keys(this.clips)) {
+      await this.prepareStill(id, true);
+      await this.prepareStill(id, false);
+    }
   }
 }
 

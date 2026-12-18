@@ -6,8 +6,8 @@ import { allowHeroPreview, type DirectPreview } from "@/lib/hero-preview";
 
 export function HeroVideoPreview({ animeId, visible, onPlayingChange }: { animeId: number; visible: boolean; onPlayingChange: (value: boolean) => void }) {
   const [settled, setSettled] = useState(false);
-  const [localFailed, setLocalFailed] = useState(false);
-  const failed = useCallback(() => setLocalFailed(true), []);
+  const [attempt, setAttempt] = useState(0);
+  const failed = useCallback(() => setAttempt((n) => Math.min(n + 1, 2)), []);
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (!visible || !allowHeroPreview(connection)) { setSettled(false); return; }
@@ -22,16 +22,16 @@ export function HeroVideoPreview({ animeId, visible, onPlayingChange }: { animeI
     return () => { clearTimeout(timer); window.removeEventListener("scroll", defer); };
   }, [visible]);
   const { data, isFetched } = useQuery({
-    queryKey: ["hero-clips"], staleTime: 5 * 60_000, enabled: settled && visible, retry: false,
+    queryKey: ["hero-clips"], staleTime: 60_000, enabled: settled && visible, retry: 1,
     queryFn: ({ signal }) => apiRequest<HeroClips>("/hero-clips", { signal }),
   });
   const clips = data?.[animeId];
+  const local = clips ? [...new Set(window.innerWidth <= 768 ? [clips.sd, clips.hd] : [clips.hd, clips.sd])][attempt] : null;
   const { data: external } = useQuery({
     queryKey: ["direct-preview", animeId], staleTime: 10 * 60_000,
-    enabled: settled && visible && isFetched && (!clips || localFailed),
+    enabled: settled && visible && isFetched && !local,
     queryFn: ({ signal }) => apiRequest<{ preview: DirectPreview | null }>(`/anime/${animeId}/preview`, { signal }), retry: false,
   });
-  const local = clips && !localFailed ? window.innerWidth <= 768 ? clips.sd : clips.hd : null;
   const url = local ?? external?.preview?.url;
   if (!settled || !visible || !url) return null;
   return <PreviewClip key={url} url={url} onPlayingChange={onPlayingChange} onFailure={local ? failed : undefined} />;
@@ -48,8 +48,8 @@ function PreviewClip({ url, onPlayingChange, onFailure }: { url: string; onPlayi
     let alive = true;
     let done = false;
     let stall: ReturnType<typeof setTimeout>;
-    const fail = () => { if (alive) { setFailed(true); setPlaying(false); onFailure?.(); video.pause(); video.removeAttribute("src"); video.load(); } };
-    const arm = () => { clearTimeout(stall); stall = setTimeout(fail, 5000); };
+    const fail = () => { if (alive && !done) { done = true; clearTimeout(stall); setFailed(true); setPlaying(false); onFailure?.(); video.pause(); video.removeAttribute("src"); video.load(); } };
+    const arm = () => { if (done) return; setPlaying(false); clearTimeout(stall); stall = setTimeout(fail, 5000); };
     const started = () => { clearTimeout(stall); if (alive) setPlaying(true); };
     let offset = 0;
     const seekOpening = () => {

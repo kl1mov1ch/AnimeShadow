@@ -1,0 +1,106 @@
+.viewer-profile {
+  --viewer-line: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --viewer-tint: color-mix(in srgb, var(--primary) 12%, transparent);
+  --viewer-gap: clamp(12px, 1.4vw, 20px);
+}
+.viewer-card {
+  position: relative; isolation: isolate;
+  border-radius: 24px; background: var(--card); border: 1px solid var(--viewer-line);
+}
+.viewer-cover { height: clamp(164px, 19vw, 248px); border-radius: 23px 23px 0 0; }
+.viewer-cover .cover-edge-fade { mask-image: none; }
+.viewer-cover > div:first-child > div:first-child {
+  background: linear-gradient(110deg,#100d21ad,#28172e08),url(/celestial/milky-way.webp) 50% 46% / cover !important;
+}
+.viewer-cover > div:nth-child(2) { background: linear-gradient(transparent 38%,var(--card)); }
+.viewer-head {
+  position: relative; z-index: 1; display: grid; align-items: start;
+  grid-template-columns: minmax(0,1fr) minmax(300px,38%);
+  padding: 0 clamp(16px,2.4vw,34px) 24px; gap: var(--viewer-gap);
+}
+.viewer-identity { display:flex; gap:20px; align-items:flex-start; min-width:0; }
+.viewer-face { margin-top:-86px; flex:none; }
+.viewer-name { display:flex; flex:1; min-width:0; flex-direction:column; gap:6px; margin-top:-14px; }
+.viewer-name h1 { font-weight:800; letter-spacing:-.03em; }
+.viewer-meta { display:flex; align-items:center; gap:10px; margin-block:-5px; flex-wrap:wrap; }
+.viewer-meta > span:first-child { max-width:100%; }
+.viewer-actions, .viewer-connections { display:flex; flex-direction:column; min-width:0; gap:12px; }
+.viewer-actions { margin-top:-8px; align-items:end; }
+.viewer-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; max-width:100%; }
+.viewer-buttons > button, .viewer-buttons > a { min-height:42px; border-radius:13px; }
+.viewer-connections { align-items:flex-end; flex-direction:column-reverse; }
+.viewer-connections > div { flex-wrap:wrap; justify-content:flex-end; }
+.viewer-stats {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:16px 0;
+  background:linear-gradient(100deg,var(--viewer-tint),transparent 38%),var(--card);
+  border:1px solid var(--viewer-line); border-radius:18px;
+}
+.viewer-stats > div { display:flex; flex-direction:column-reverse; align-items:center; justify-content:center; gap:5px; }
+.viewer-stats > div + div { border-left:1px solid var(--viewer-line); }
+.viewer-stats dt { display:flex; gap:7px; align-items:center; font-size:12px; color:var(--muted-foreground); }
+.viewer-stats dt:first-letter { text-transform:uppercase; }
+.viewer-stats svg { color:var(--primary); width:15px; height:15px; }
+.viewer-stats dd { font:750 clamp(20px,2vw,28px)/1.1 var(--font-sans); font-variant-numeric:tabular-nums; letter-spacing:-.025em; }
+.viewer-sections { display:grid; grid-template-columns:210px minmax(0,1fr); align-items:start; gap:var(--viewer-gap); }
+.viewer-nav {
+  position:sticky; top:72px; z-index:20; padding:7px; border-radius:18px;
+  border:1px solid var(--viewer-line); background:var(--card);
+}
+.viewer-nav > div { display:flex; position:relative; flex-direction:column; gap:3px; scrollbar-width:none; }
+.viewer-nav button {
+  display:flex; flex:none; align-items:center; gap:10px; min-height:44px;
+  border-radius:12px; padding:0 12px; color:var(--muted-foreground); font-size:14px; font-weight:600;
+  transition:color .18s,background .18s;
+}
+.viewer-nav svg { width:17px; height:17px; }
+.viewer-nav button:hover { color:var(--foreground); background:var(--secondary); }
+.viewer-nav button[aria-selected=true] { color:var(--primary); background:var(--viewer-tint); }
+.viewer-nav small { margin-left:auto; font-size:11px; font-variant-numeric:tabular-nums; }
+.viewer-overview { display:grid; align-items:start; grid-template-columns:minmax(0,1fr); gap:var(--viewer-gap); }
+.viewer-column { min-width:0; display:flex; flex-direction:column; gap:var(--viewer-gap); }
+.viewer-body .viewer-panel { border-color:var(--viewer-line); border-radius:18px; }
+.viewer-panel > header { border-bottom:1px solid var(--viewer-line); padding-bottom:12px; }
+.viewer-panel > header h2 { font-weight:700; letter-spacing:-.02em; }
+.viewer-body :where(ul,ol,li,section) { min-width:0; }
+@media (min-width:1200px) {
+  .viewer-overview-split { grid-template-columns:minmax(0,1fr) minmax(315px,32%); }
+}
+@media (max-width:1099px) {
+  .viewer-sections { grid-template-columns:minmax(0,1fr); }
+  .viewer-nav { top:56px; padding:4px; background:var(--card); }
+  .viewer-nav > div { flex-direction:row; overflow-x:auto; overscroll-behavior-x:contain; }
+  .viewer-nav button { gap:7px; padding-inline:11px; font-size:13px; }
+  .viewer-nav small { display:none; }
+}
+@media (max-width:899px) {
+  .viewer-head { grid-template-columns:minmax(0,1fr); }
+  .viewer-actions { margin:0; align-items:stretch; }
+  .viewer-buttons,.viewer-connections > div { justify-content:flex-start; }
+  .viewer-connections { flex-flow:row wrap; align-items:center; }
+}
+@media (max-width:767px) {
+  .viewer-nav[data-tucked=true] { top:0; }
+}
+@media (max-width:639px) {
+  .viewer-head { padding:0 14px 16px; gap:16px; }
+  .viewer-identity { flex-direction:column; gap:6px; }
+  .viewer-face { margin-top:-77px; }
+  .viewer-name { margin-top:0; width:100%; }
+  .viewer-buttons > :is(a,button) { font-size:12px; padding-inline:10px; }
+  .viewer-buttons > button:not([aria-label]) { flex:1 1 auto; }
+  .viewer-connections { gap:10px; flex-direction:column-reverse; align-items:stretch; }
+  .viewer-stats { padding:12px 0; border-radius:15px; }
+  .viewer-stats dd { font-size:clamp(15px,4.6vw,20px); }
+  .viewer-stats dt { font-size:clamp(9px,2.55vw,11px); }
+  .viewer-stats svg { display:none; }
+  .viewer-nav button { min-height:40px; }
+}
+
+@media (max-width:639px) {
+  .viewer-connections .viewer-social:has(button) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+  .viewer-social > button { height:auto; min-height:54px; flex-direction:column; gap:1px; border-radius:12px; padding:6px 1px; font-size:clamp(10px,2.7vw,12px); }
+  .viewer-social > button .tabular-nums { font-size:15px; }
+  .viewer-social > button > span:first-child { display:none; }
+  .viewer-social > span { grid-column:1/-1; justify-self:start; }
+  .viewer-connections > button { min-height:40px; }
+}

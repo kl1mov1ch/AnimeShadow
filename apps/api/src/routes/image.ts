@@ -251,13 +251,16 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
 
   const fetchOnce = (target: URL, key: string): Promise<Fetched> =>
     (target.hostname.endsWith("nekos.best") ? gifLane : upstream)(async () => {
-      for (let attempt = 0; attempt < 2; attempt++) {
+      // Screenshots must yield to the next available frame quickly.
+      const screenshot = target.pathname.startsWith("/system/screenshots/");
+      const deadline = screenshot ? 3000 : 10_000;
+      for (let attempt = 0; attempt < (screenshot ? 1 : 2); attempt++) {
         try {
           let url = target;
           let response = await fetch(url, {
             redirect: "manual",
             headers: { "user-agent": userAgentFor(url.hostname), accept: "image/*" },
-            signal: AbortSignal.timeout(10_000),
+            signal: AbortSignal.timeout(deadline),
           });
           for (let hop = 0; response.status >= 300 && response.status < 400; hop++) {
             const location = response.headers.get("location");
@@ -268,7 +271,7 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
             response = await fetch(url, {
               redirect: "manual",
               headers: { "user-agent": userAgentFor(url.hostname), accept: "image/*" },
-              signal: AbortSignal.timeout(10_000),
+              signal: AbortSignal.timeout(deadline),
             });
           }
           if (response.ok) {
@@ -281,13 +284,13 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
             return { ok: true, buf };
           }
           if (response.status === 404 || response.status === 410) return { ok: false, status: 404 };
-          if (attempt === 0 && (response.status === 429 || response.status >= 500)) {
+          if (!screenshot && attempt === 0 && (response.status === 429 || response.status >= 500)) {
             await sleep(700);
             continue;
           }
           return { ok: false, status: 502 };
         } catch {
-          if (attempt === 0) {
+          if (!screenshot && attempt === 0) {
             await sleep(400);
             continue;
           }
