@@ -164,7 +164,7 @@ function RoomRow({ room, now }: { room: AdminPartyRoom; now: number }) {
         {room.members.length === 0 && <span className="text-[11px] text-muted-foreground">Пусто{room.emptySince ? ` ${ago(room.emptySince, now)}` : ""} — закроется сама через 10 мин</span>}
         {room.members.map((m) => (
           <span key={m.id} className="group inline-flex max-w-full items-center gap-1.5 rounded-full bg-foreground/[0.05] py-0.5 pl-0.5 pr-1 text-[11px]">
-            <UserAvatar name={m.name} url={m.avatarUrl} className="size-5" />
+            <UserAvatar name={m.name} frame={m.avatarFrame} url={m.avatarUrl} className="size-5" />
             <span className="max-w-28 truncate">{m.name}</span>
             {m.host && <CrownIcon className="size-3 shrink-0 fill-amber-400 text-amber-400" />}
             {m.loading ? <Loader2Icon className="size-3 shrink-0 animate-spin text-amber-400" /> : <SignalBars mbps={m.mbps} />}

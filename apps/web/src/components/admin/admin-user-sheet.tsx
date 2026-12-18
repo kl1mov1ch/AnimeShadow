@@ -148,7 +148,7 @@ function UserView({ detail }: { detail: AdminUserDetail }) {
       <div className="relative -mt-12 flex flex-col gap-4 px-5 pb-6">
         <div className="flex items-end gap-4">
           <span className="relative shrink-0">
-            <UserAvatar name={u.displayName} url={u.avatarUrl} className="size-20 ring-4 ring-background" />
+            <UserAvatar name={u.displayName} frame={u.avatarFrame} url={u.avatarUrl} className="size-20 ring-4 ring-background" />
             {online && <span className="absolute bottom-1 right-1 size-4 rounded-full bg-emerald-500 ring-[3px] ring-background" />}
           </span>
           <div className="min-w-0 pb-1">

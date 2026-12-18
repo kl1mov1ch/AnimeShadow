@@ -19,7 +19,6 @@ import { useDubStudios } from "@/lib/query";
 import { useDocumentHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-/** Hon-Kon has its own page (team, releases, videos); every other studio gets the catalogue page. */
 export const studioHref = (studio: DubStudio) => `/studios/${studio.slug}`;
 
 const plural = (n: number) => {

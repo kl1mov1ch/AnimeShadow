@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { PartyMember, PartySettings, PartyVisibility } from "@animeshadow/shared";
 import { CrownIcon, Loader2Icon, MicOffIcon, MessageSquareIcon, MoonIcon, SlidersHorizontalIcon, SparklesIcon } from "lucide-react";
 import { useState } from "react";
@@ -168,9 +169,11 @@ export function HostPanel({
             {shown.length === 0 && <li className="py-4 text-center text-xs text-muted-foreground">Никого с такой связью</li>}
             {shown.map((m) => (
               <li key={m.id} className="flex items-center gap-2.5 rounded-xl bg-foreground/[0.03] px-2.5 py-2">
-                <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
-                  {m.avatarUrl ? <img src={imageSrc(m.avatarUrl)} alt="" className="size-full object-cover" /> : m.name.charAt(0)}
-                </span>
+                <CompactAvatarFrame frame={m.avatarFrame}>
+                  <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
+                    {m.avatarUrl ? <img src={imageSrc(m.avatarUrl)} alt="" className="size-full object-cover" /> : m.name.charAt(0)}
+                  </span>
+                </CompactAvatarFrame>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 truncate text-sm font-medium">
                     {m.name}

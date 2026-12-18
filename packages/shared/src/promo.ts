@@ -99,6 +99,7 @@ export const adminProRowSchema = z.object({
   displayName: z.string(),
   email: z.string(),
   username: z.string().nullable(),
+  avatarFrame: z.string().nullable().optional(),
   avatarUrl: z.string().nullable(),
   createdAt: z.string(),
   proSince: z.string().nullable(),

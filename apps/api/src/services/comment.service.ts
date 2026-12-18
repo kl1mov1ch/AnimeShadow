@@ -1,3 +1,4 @@
+import { compactFrame, compactFrameSelect } from "../lib/compact-frame.js";
 import type { Prisma, PrismaClient } from "@animeshadow/db";
 import { proActive } from "../lib/pro.js";
 import type {
@@ -23,6 +24,7 @@ const COMMENT_INCLUDE = {
       id: true,
       displayName: true,
       username: true,
+      avatarFrame: true,
       avatarUrl: true,
       proSince: true,
       trialUntil: true,
@@ -211,7 +213,7 @@ export class CommentService {
       where: { animeId, episode, atSeconds: { not: null }, deletedAt: null, parentId: null },
       orderBy: [{ likeCount: "desc" }, { createdAt: "desc" }],
       take: 200,
-      select: { id: true, atSeconds: true, body: true, mode: true, anonSeq: true, user: { select: { displayName: true, avatarUrl: true } } },
+      select: { id: true, atSeconds: true, body: true, mode: true, anonSeq: true, user: { select: { displayName: true, ...compactFrameSelect, avatarUrl: true } } },
     });
     return rows
       .map((r) => {
@@ -223,6 +225,7 @@ export class CommentService {
           atSeconds: r.atSeconds!,
           body: text.length > 140 ? `${text.slice(0, 139)}…` : text,
           author: anon ? `Аниме-ниндзя #${r.anonSeq ?? 0}` : r.user.displayName,
+          avatarFrame: anon ? null : compactFrame(r.user),
           avatarUrl: anon ? null : r.user.avatarUrl,
         };
       })
@@ -294,6 +297,7 @@ export class CommentService {
             id: row.userId,
             displayName: row.user.displayName,
             username: row.user.username,
+            avatarFrame: compactFrame(row.user),
             avatarUrl: row.user.avatarUrl,
             rank: null,
             isPro: this.proForAll || proActive(row.user),

@@ -418,7 +418,7 @@ function RecentUsers({ users }: { users: AdminOverviewTop["recentUsers"] }) {
         <ul className="flex flex-col gap-2">
           {users.map((u) => (
             <li key={u.id} className="flex items-center gap-2.5">
-              <UserAvatar name={u.displayName} url={u.avatarUrl} />
+              <UserAvatar name={u.displayName} frame={u.avatarFrame} url={u.avatarUrl} />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{u.displayName}</span>
               <span className="shrink-0 text-[11px] text-muted-foreground">{timeAgo(u.createdAt, locale)}</span>
             </li>

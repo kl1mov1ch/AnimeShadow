@@ -114,6 +114,7 @@ export interface CollectionAuthor {
   id: string;
   displayName: string;
   username: string | null;
+  avatarFrame?: string | null;
   avatarUrl: string | null;
   isPro: boolean;
 }

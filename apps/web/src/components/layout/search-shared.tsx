@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type {
   AnimeSummary,
   CollectionSummary,
@@ -631,18 +632,20 @@ function PeopleGroup({
             className="group animate-in fade-in slide-in-from-top-1 gap-2.5 rounded-xl py-1.5 duration-200 data-[selected=true]:bg-primary/10 data-[selected=true]:text-foreground data-[selected=true]:ring-1 data-[selected=true]:ring-primary/20"
             style={{ animationDelay: `${i * 30}ms`, animationFillMode: "backwards" }}
           >
-            <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold">
-              {u.avatarUrl ? (
-                <img
-                  src={imageSrc(u.avatarUrl)}
-                  alt=""
-                  loading="lazy"
-                  className="size-full object-cover"
-                />
-              ) : (
-                u.displayName.charAt(0).toUpperCase()
-              )}
-            </span>
+            <CompactAvatarFrame frame={u.avatarFrame}>
+              <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold">
+                {u.avatarUrl ? (
+                  <img
+                    src={imageSrc(u.avatarUrl)}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  u.displayName.charAt(0).toUpperCase()
+                )}
+              </span>
+            </CompactAvatarFrame>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium leading-snug">
                 <span className="truncate">{u.displayName}</span>

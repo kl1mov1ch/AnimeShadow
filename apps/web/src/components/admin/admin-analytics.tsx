@@ -955,7 +955,7 @@ function VisitorRow({ v, onOpen }: { v: AdminVisitor; onOpen: () => void }) {
         <span className="flex min-w-0 items-center gap-2">
           {v.user ? (
             <>
-              <UserAvatar url={v.user.avatarUrl} name={v.user.displayName} className="size-6" />
+              <UserAvatar frame={v.user.avatarFrame} url={v.user.avatarUrl} name={v.user.displayName} className="size-6" />
               <span className="truncate font-medium">{v.user.displayName}</span>
             </>
           ) : (

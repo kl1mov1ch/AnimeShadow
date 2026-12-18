@@ -1,3 +1,4 @@
+import { compactFrame, compactFrameSelect } from "../lib/compact-frame.js";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { contentGuardWhere } from "../lib/content-guard.js";
@@ -171,7 +172,7 @@ export const dailyChallengeRoutes: FastifyPluginAsync = async (app) => {
         select: {
           score: true,
           user: {
-            select: { id: true, displayName: true, username: true, avatarUrl: true },
+            select: { id: true, displayName: true, username: true, ...compactFrameSelect, avatarUrl: true },
           },
         },
       });
@@ -187,6 +188,7 @@ export const dailyChallengeRoutes: FastifyPluginAsync = async (app) => {
             userId: r.user.id,
             displayName: r.user.displayName,
             username: r.user.username,
+            avatarFrame: compactFrame(r.user),
             avatarUrl: r.user.avatarUrl,
           };
         }),

@@ -122,7 +122,7 @@ export interface AdminOverviewTop {
   topAnime: AdminTopAnime[];
   topReferrers: Array<{ host: string; count: number }>;
   topPaths: Array<{ path: string; count: number }>;
-  recentUsers: Array<{ id: string; displayName: string; avatarUrl: string | null; hasTelegram: boolean; createdAt: string }>;
+  recentUsers: Array<{ id: string; displayName: string; avatarFrame?: string | null; avatarUrl: string | null; hasTelegram: boolean; createdAt: string }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -143,6 +143,7 @@ export const adminUserSummarySchema = z.object({
   id: z.string(),
   email: z.string(),
   displayName: z.string(),
+  avatarFrame: z.string().nullable().optional(),
   avatarUrl: z.string().nullable(),
   role: roleSchema,
   isBanned: z.boolean(),
@@ -193,6 +194,7 @@ export const adminCommentSummarySchema = z.object({
   animeImageUrl: z.string().nullable(),
   authorId: z.string(),
   authorName: z.string(),
+  authorAvatarFrame: z.string().nullable().optional(),
   authorAvatarUrl: z.string().nullable(),
   body: z.string(),
   mode: z.string(),
@@ -486,7 +488,7 @@ export type AdminVisitorsQuery = z.infer<typeof adminVisitorsQuerySchema>;
 
 export interface AdminVisitor {
   visitorId: string;
-  user: { id: string; displayName: string; username: string | null; avatarUrl: string | null } | null;
+  user: { id: string; displayName: string; username: string | null; avatarFrame?: string | null; avatarUrl: string | null } | null;
   firstSeen: string;
   lastSeen: string;
   pageviews: number;

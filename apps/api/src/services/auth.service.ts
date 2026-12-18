@@ -149,7 +149,7 @@ export class AuthService {
     try {
       const user = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({ data: {
-          email: input.email, username: input.username, displayName: input.displayName, passwordHash, avatarUrl,
+          email: input.email, username: input.username, displayName: input.displayName, passwordHash, avatarUrl, avatarFrame: "shadow-standard",
           referralCode: newReferralCode(), ...(referredById ? { referredById } : {}),
           referrer: input.referrer || null, termsAcceptedAt: new Date(), termsVersion: LEGAL_VERSION,
           trialUntil: trialEnd(), ...(this.proForAll ? { proSince: new Date() } : {}),
@@ -289,6 +289,7 @@ export class AuthService {
             username: pending.username,
             passwordHash: pending.passwordHash,
             avatarUrl,
+            avatarFrame: "shadow-standard",
             referrer: pending.referrer,
             // They just proved they own the inbox — that's exactly what
             // "verified" means; nothing left to confirm after this.
@@ -574,6 +575,7 @@ export class AuthService {
           displayName,
           passwordHash,
           avatarUrl,
+          avatarFrame: "shadow-standard",
           telegramId,
           // A first Telegram sign-in says it under the button: continuing accepts the documents.
           termsAcceptedAt: new Date(),

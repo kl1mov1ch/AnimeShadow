@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { EarnedAchievement, PublicProfile, Rank } from "@animeshadow/shared";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -56,7 +57,7 @@ const RANK_RING: Record<Rank, string> = {
 export type ProfileModalTarget = {
   id: string | null;
   username: string | null;
-  preview?: { displayName: string; avatarUrl: string | null };
+  preview?: { displayName: string; avatarFrame?: string | null | undefined; avatarUrl: string | null };
 };
 
 const STALE = 60_000;
@@ -145,9 +146,11 @@ function ModalLoading({ preview }: { preview?: ProfileModalTarget["preview"] }) 
     <div className="flex flex-col">
       <Aurora className="h-28 sm:h-32" />
       <div className="-mt-12 flex items-end gap-4 px-5">
-        <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary/60 via-fuchsia-500/40 to-sky-500/40 font-display text-3xl text-white ring-4 ring-card">
-          {preview?.avatarUrl ? <img src={imageSrc(preview.avatarUrl)} alt="" className="size-full object-cover" /> : (preview?.displayName ?? "?").charAt(0).toUpperCase()}
-        </span>
+        <CompactAvatarFrame frame={preview?.avatarFrame}>
+          <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary/60 via-fuchsia-500/40 to-sky-500/40 font-display text-3xl text-white ring-4 ring-card">
+            {preview?.avatarUrl ? <img src={imageSrc(preview.avatarUrl)} alt="" className="size-full object-cover" /> : (preview?.displayName ?? "?").charAt(0).toUpperCase()}
+          </span>
+        </CompactAvatarFrame>
         <div className="flex min-w-0 flex-1 flex-col gap-2 pb-2">
           {preview ? <p className="truncate font-display text-2xl leading-tight">{preview.displayName}</p> : <Skeleton className="h-7 w-40" />}
           <Skeleton className="h-3.5 w-28" />
@@ -343,9 +346,11 @@ function ProfileModalBody({
                 {social.friendFaces.length > 0 && (
                   <span className="flex -space-x-1.5">
                     {social.friendFaces.slice(0, 3).map((f) => (
-                      <span key={f.id} className="grid size-4 place-items-center overflow-hidden rounded-full bg-muted text-[8px] font-semibold ring-1 ring-card">
-                        {f.avatarUrl ? <img src={imageSrc(f.avatarUrl)} alt="" className="size-full object-cover" /> : f.displayName.charAt(0)}
-                      </span>
+                      <CompactAvatarFrame frame={f.avatarFrame} key={f.id}>
+                        <span className="grid size-4 place-items-center overflow-hidden rounded-full bg-muted text-[8px] font-semibold ring-1 ring-card">
+                          {f.avatarUrl ? <img src={imageSrc(f.avatarUrl)} alt="" className="size-full object-cover" /> : f.displayName.charAt(0)}
+                        </span>
+                      </CompactAvatarFrame>
                     ))}
                   </span>
                 )}

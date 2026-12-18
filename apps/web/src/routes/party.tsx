@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import {
   PARTY_REACTIONS,
   sourceBelongsToStudio,
@@ -1187,17 +1188,19 @@ function InviteDialog({
                       on ? "bg-primary/12" : "hover:bg-foreground/[0.05]",
                     )}
                   >
-                    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
-                      {f.avatarUrl ? (
-                        <img
-                          src={imageSrc(f.avatarUrl)}
-                          alt=""
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        f.displayName.charAt(0)
-                      )}
-                    </span>
+                    <CompactAvatarFrame frame={f.avatarFrame}>
+                      <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
+                        {f.avatarUrl ? (
+                          <img
+                            src={imageSrc(f.avatarUrl)}
+                            alt=""
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          f.displayName.charAt(0)
+                        )}
+                      </span>
+                    </CompactAvatarFrame>
                     <span className="min-w-0 flex-1 truncate text-sm">
                       {f.displayName}
                     </span>

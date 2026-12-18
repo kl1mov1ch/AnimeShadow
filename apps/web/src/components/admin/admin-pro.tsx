@@ -162,7 +162,7 @@ export function AdminPro() {
                 const act = (action: AdminProAction) => change.mutate({ id: u.id, action });
                 return (
                   <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
-                    <UserAvatar name={u.displayName} url={u.avatarUrl} />
+                    <UserAvatar name={u.displayName} frame={u.avatarFrame} url={u.avatarUrl} />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm font-semibold">{u.displayName}</span>
                       <span className="truncate text-xs text-muted-foreground">
@@ -284,7 +284,7 @@ type ReferralOverview = {
   referred: number;
   inviters: number;
   rewardsTaken: number;
-  top: Array<{ id: string; displayName: string; email: string; avatarUrl: string | null; friends: number; rewards: number }>;
+  top: Array<{ id: string; displayName: string; email: string; avatarFrame?: string | null; avatarUrl: string | null; friends: number; rewards: number }>;
 };
 
 /** Invites at a glance: how many came by a friend's code, how many invited, rewards taken, the top inviters. */
@@ -316,7 +316,7 @@ function ReferralPanel() {
           {data.top.slice(0, 8).map((u, i) => (
             <li key={u.id} className="flex items-center gap-2.5 rounded-xl border border-border/50 bg-background/30 p-2">
               <span className="w-4 text-center text-xs font-bold tabular-nums text-muted-foreground">{i + 1}</span>
-              <UserAvatar name={u.displayName} url={u.avatarUrl} className="size-8" />
+              <UserAvatar name={u.displayName} frame={u.avatarFrame} url={u.avatarUrl} className="size-8" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-semibold">{u.displayName}</span>
                 <span className="truncate text-[11px] text-muted-foreground">{u.email}</span>

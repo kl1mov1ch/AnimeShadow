@@ -73,7 +73,8 @@ export function AvatarFrameRing({
   badge?: FrameBadge;
   children: ReactNode;
 }) {
-  if (frame && shadowFrame(frame)) {
+  if (!frame || frame === "none") frame = "shadow-standard";
+  if (shadowFrame(frame)) {
     return (
       <ShadowAvatarFrame
         frame={frame}

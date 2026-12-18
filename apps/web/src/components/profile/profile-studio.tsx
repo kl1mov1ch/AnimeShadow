@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { EarnedAchievement, MyProfile } from "@animeshadow/shared";
 import { MAX_SHOWCASE_ACHIEVEMENTS } from "@animeshadow/shared";
 import {
@@ -121,9 +122,11 @@ export function ProfileStudio({
                 )}
                 <span className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/70 to-transparent" />
                 <div className="flex items-center gap-3 p-3">
-                  <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-card font-display text-xl ring-2 ring-white/10">
-                    {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
-                  </span>
+                  <CompactAvatarFrame frame={profile.avatarFrame}>
+                    <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-card font-display text-xl ring-2 ring-white/10">
+                      {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
+                    </span>
+                  </CompactAvatarFrame>
                   <div className="min-w-0">
                     <DialogTitle className="truncate text-base font-semibold">{profile.displayName}</DialogTitle>
                     <DialogDescription className="truncate text-xs text-muted-foreground">
@@ -259,14 +262,16 @@ function ProfileBasics({ profile }: { profile: MyProfile }) {
       <div className="grid gap-4 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
         <Group title="Аватар" hint="Квадратная картинка, обрежется кругом">
           <div className="flex items-center gap-3">
-            <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-full bg-card font-display text-2xl ring-2 ring-[var(--accent-line-soft)]">
-              {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
-              {media.avatarBusy && (
-                <span className="absolute inset-0 grid place-items-center bg-black/50">
-                  <Spinner />
-                </span>
-              )}
-            </span>
+            <CompactAvatarFrame frame={profile.avatarFrame}>
+              <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-full bg-card font-display text-2xl ring-2 ring-[var(--accent-line-soft)]">
+                {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
+                {media.avatarBusy && (
+                  <span className="absolute inset-0 grid place-items-center bg-black/50">
+                    <Spinner />
+                  </span>
+                )}
+              </span>
+            </CompactAvatarFrame>
             <div className="flex flex-col gap-1.5">
               <button type="button" onClick={media.pickAvatar} disabled={media.avatarBusy} className={SMALL_BUTTON}>
                 <UploadIcon className="size-3.5" />

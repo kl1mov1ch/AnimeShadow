@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { CollectionSummary, CollectionTag } from "@animeshadow/shared";
 import { EyeIcon,
   HeartIcon, LayersIcon, LockIcon, MessageSquareIcon, StarIcon } from "lucide-react";
@@ -151,13 +152,15 @@ export function CollectionCard({
           </div>
         )}
         <div className="mt-1 flex items-center gap-2 border-t border-white/[0.07] pt-2 text-[11px]">
-          <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 text-[10px] font-bold text-primary">
-            {collection.author.avatarUrl ? (
-              <img src={imageSrc(collection.author.avatarUrl)} alt="" className="size-full object-cover" />
-            ) : (
-              collection.author.displayName.charAt(0).toUpperCase()
-            )}
-          </span>
+          <CompactAvatarFrame frame={collection.author.avatarFrame}>
+            <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+              {collection.author.avatarUrl ? (
+                <img src={imageSrc(collection.author.avatarUrl)} alt="" className="size-full object-cover" />
+              ) : (
+                collection.author.displayName.charAt(0).toUpperCase()
+              )}
+            </span>
+          </CompactAvatarFrame>
           <span className="flex min-w-0 flex-1 items-center gap-1 truncate font-medium">
             <span className="truncate">{collection.author.displayName}</span>
             {collection.author.isPro && <ProMark className="text-xs" />}

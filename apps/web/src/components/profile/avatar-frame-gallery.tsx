@@ -95,7 +95,7 @@ export function AvatarFrameCollection({
       ? profile.selectedAvatarFrame
       : profile.avatarFrame;
   const [previewId, setPreviewId] = useState(
-    () => shadowFrame(saved)?.id ?? SHADOW_FRAMES[0].id,
+    () => shadowFrame(saved)?.id ?? "shadow-standard",
   );
   const [motionEnabled, setMotionEnabled] = useState(true);
   const [collection, setCollection] = useState<CollectionFilter>("all");
@@ -162,6 +162,7 @@ export function AvatarFrameCollection({
       {
         onSuccess: (data) => {
           updateUser({ avatarFrame: data.avatarFrame });
+          setPreviewId(shadowFrame(data.avatarFrame)?.id ?? "shadow-standard");
           if (data.username)
             void client.invalidateQueries({ queryKey: ["profile", data.username] });
           void client.invalidateQueries({ queryKey: ["profile", "by-id", data.id] });
@@ -368,14 +369,14 @@ export function AvatarFrameCollection({
                     </Link>
                   </Button>
                 )}
-                {saved != null && saved !== "none" && (
+                {saved != null && saved !== "none" && saved !== "shadow-standard" && (
                   <Button
                     type="button"
                     variant="ghost"
                     disabled={update.isPending}
-                    onClick={() => save(null)}
+                    onClick={() => save("shadow-standard")}
                   >
-                    Снять рамку
+                    Вернуть AnimeShadow
                   </Button>
                 )}
                 <p>

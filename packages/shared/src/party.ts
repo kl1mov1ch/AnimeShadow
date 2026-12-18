@@ -13,6 +13,7 @@ export const isPublicPartyCode = (code: string) => PARTY_PUBLIC_ROOMS.some((room
 export interface PartyMember {
   id: string;
   name: string;
+  avatarFrame?: string | null;
   avatarUrl: string | null;
   host: boolean;
   pro: boolean;
@@ -41,7 +42,7 @@ export interface PartyChatMessage {
   id: string;
   at: number;
   /** null: a line from the room itself ("Аня присоединилась"). */
-  author: { id: string; name: string; avatarUrl: string | null; pro: boolean } | null;
+  author: { id: string; name: string; avatarFrame?: string | null; avatarUrl: string | null; pro: boolean } | null;
   /** text: words (PRO); emoji: only emoji (everyone); sticker / gif: a picture (PRO). */
   kind: "text" | "emoji" | "sticker" | "gif" | "system";
   text: string;
@@ -136,7 +137,7 @@ export interface AdminPartyRoom {
   playing: boolean;
   position: number;
   settings: PartySettings;
-  host: { id: string; name: string; avatarUrl: string | null; online: boolean };
+  host: { id: string; name: string; avatarFrame?: string | null; avatarUrl: string | null; online: boolean };
   members: PartyMember[];
   /** Open tabs (a person may have several). */
   streams: number;
@@ -203,9 +204,9 @@ export interface PartyListing {
   /** Where playback is now, seconds. */
   position: number;
   visibility: PartyVisibility;
-  host: { id: string; name: string; avatarUrl: string | null };
+  host: { id: string; name: string; avatarFrame?: string | null; avatarUrl: string | null };
   members: number;
-  faces: Array<{ id: string; name: string; avatarUrl: string | null }>;
+  faces: Array<{ id: string; name: string; avatarFrame?: string | null; avatarUrl: string | null }>;
   full: boolean;
   /** Someone the viewer is friends with is in the room (or hosts it). */
   friends: boolean;

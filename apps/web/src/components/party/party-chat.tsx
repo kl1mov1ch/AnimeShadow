@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import { PARTY_EMOJI, PARTY_MAX, PARTY_STICKERS, type PartyChatMessage, type PartyMember, type PartySettings, stickerStill, stickerUrl } from "@animeshadow/shared";
 import { SignalBars } from "./host-panel";
 import { Loader2Icon, CrownIcon, ImageIcon, LockIcon, MessageSquareIcon, SendIcon, SmileIcon, StickerIcon, WifiIcon } from "lucide-react";
@@ -109,9 +110,11 @@ export function PartyChat({
         <div className="flex flex-wrap gap-1.5">
           {members.map((m) => (
             <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] py-0.5 pl-0.5 pr-2 text-[11px]">
-              <span className="relative grid size-5 place-items-center overflow-hidden rounded-full bg-muted text-[9px] font-semibold">
-                {m.avatarUrl ? <img src={imageSrc(m.avatarUrl)} alt="" className="size-full object-cover" /> : m.name.charAt(0)}
-              </span>
+              <CompactAvatarFrame frame={m.avatarFrame}>
+                <span className="relative grid size-5 place-items-center overflow-hidden rounded-full bg-muted text-[9px] font-semibold">
+                  {m.avatarUrl ? <img src={imageSrc(m.avatarUrl)} alt="" className="size-full object-cover" /> : m.name.charAt(0)}
+                </span>
+              </CompactAvatarFrame>
               <span className="max-w-24 truncate">{m.name}</span>
               {m.host && <CrownIcon className="size-3 fill-amber-400 text-amber-400" />}
               {m.loading ? (
@@ -282,9 +285,11 @@ const ChatLog = memo(function ChatLog({ chat, myId }: { chat: PartyChatMessage[]
         const first = !prev || prev.author?.id !== m.author.id || m.at - prev.at > 120_000;
         return (
           <div key={m.id} className={cn("flex items-end gap-2", mine && "flex-row-reverse", first && "mt-2")}>
-            <span className={cn("grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-[11px] font-semibold", !first && "invisible")}>
-              {m.author.avatarUrl ? <img src={imageSrc(m.author.avatarUrl)} alt="" className="size-full object-cover" /> : m.author.name.charAt(0)}
-            </span>
+            <CompactAvatarFrame frame={m.author.avatarFrame} hidden={!first}>
+              <span className={cn("grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-[11px] font-semibold", !first && "invisible")}>
+                {m.author.avatarUrl ? <img src={imageSrc(m.author.avatarUrl)} alt="" className="size-full object-cover" /> : m.author.name.charAt(0)}
+              </span>
+            </CompactAvatarFrame>
             <div className={cn("flex min-w-0 max-w-[80%] flex-col", mine ? "items-end" : "items-start")}>
               {first && !mine && (
                 <span className="mb-0.5 flex items-center gap-1 px-1 text-[11px] font-semibold text-muted-foreground">

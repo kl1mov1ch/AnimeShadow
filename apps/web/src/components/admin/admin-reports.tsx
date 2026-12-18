@@ -104,7 +104,7 @@ function ReportCard({ group, onUser }: { group: AdminReportGroup; onUser: (id: s
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
         <div className="relative -mt-10 flex flex-wrap items-end gap-3 px-4 pb-3">
-          <UserAvatar name={target.displayName} url={target.avatarUrl} className="size-16 ring-2 ring-background" />
+          <UserAvatar name={target.displayName} frame={target.avatarFrame} url={target.avatarUrl} className="size-16 ring-2 ring-background" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="truncate text-base font-semibold">{target.displayName}</span>
@@ -160,7 +160,7 @@ function ReportCard({ group, onUser }: { group: AdminReportGroup; onUser: (id: s
           <ul className="flex flex-col divide-y divide-border/50">
             {group.reports.map((r) => (
               <li key={r.id} className="flex items-start gap-2.5 py-2">
-                <UserAvatar name={r.reporter.displayName} url={r.reporter.avatarUrl} className="size-7" />
+                <UserAvatar name={r.reporter.displayName} frame={r.reporter.avatarFrame} url={r.reporter.avatarUrl} className="size-7" />
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-medium">{t(`admin.reports.reasons.${r.reason}` as "admin.reports.reasons.spam")}</span>

@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { FollowKind, FriendEvent, PublicProfile, UserCard } from "@animeshadow/shared";
 import {
   ActivityIcon,
@@ -222,7 +223,7 @@ export function SocialLine({
             {it.kind === "friends" && data.friendFaces.length > 0 && (
               <span className="hidden -space-x-2 sm:flex">
                 {data.friendFaces.slice(0, 3).map((f) => (
-                  <Face key={f.id} user={f} size={22} />
+                  <CompactAvatarFrame key={f.id} frame={f.avatarFrame}><Face user={f} size={22} /></CompactAvatarFrame>
                 ))}
               </span>
             )}
@@ -249,7 +250,7 @@ export function PersonCard({ person, index = 0, mark }: { person: UserCard; inde
   const top = (
     <>
       <span className="relative">
-        {FEATURES.avatarFrames && person.avatarFrame ? (
+        {FEATURES.avatarFrames ? (
           <FramedFace user={person} size={52} />
         ) : (
           <Face user={person} size={68} className={cn("ring-2", rel ? rel.ring : "ring-[var(--accent-line-soft)]")} />
@@ -418,7 +419,7 @@ export function WallPanel({ profile, own }: { profile: PublicProfile; own: boole
     <Panel title="Стена" icon={MessageSquareTextIcon} action={total > 0 ? <span className="text-xs tabular-nums text-muted-foreground">{total}</span> : undefined}>
       {status === "authenticated" ? (
         <div className="mb-5 flex gap-3">
-          {user && <Face user={{ displayName: user.displayName, avatarUrl: user.avatarUrl, onlineStatus: "ONLINE" }} size={38} className="mt-0.5" />}
+          {user && <CompactAvatarFrame frame={user.avatarFrame}><Face user={{ displayName: user.displayName, avatarUrl: user.avatarUrl, onlineStatus: "ONLINE" }} size={38} className="mt-0.5" /></CompactAvatarFrame>}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <textarea
               id="wall-input"
@@ -569,10 +570,10 @@ export function FriendsActivity({ userId }: { userId: string }) {
               <li key={`${e.user.id}-${e.kind}-${e.at}-${i}`} className="flex items-center gap-3 animate-in fade-in-0" style={{ animationDelay: `${Math.min(i, 12) * 30}ms`, animationFillMode: "backwards" }}>
                 {href ? (
                   <Link to={href} className="shrink-0">
-                    <Face user={e.user} size={40} />
+                    <FramedFace user={e.user} size={32} />
                   </Link>
                 ) : (
-                  <Face user={e.user} size={40} />
+                  <FramedFace user={e.user} size={32} />
                 )}
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="truncate">

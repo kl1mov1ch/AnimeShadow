@@ -1,3 +1,4 @@
+import { compactFrame, compactFrameSelect } from "./compact-frame.js";
 import { randomInt } from "node:crypto";
 import type { PrismaClient } from "@animeshadow/db";
 import {
@@ -54,7 +55,7 @@ export async function referralState(prisma: PrismaClient, userId: string): Promi
     prisma.user.findMany({
       where: { referredById: userId },
       orderBy: { createdAt: "desc" },
-      select: { id: true, displayName: true, username: true, avatarUrl: true, createdAt: true },
+      select: { id: true, displayName: true, username: true, ...compactFrameSelect, avatarUrl: true, createdAt: true },
     }),
     prisma.referralReward.findMany({ where: { userId }, select: { rewardId: true } }),
   ]);
@@ -72,6 +73,7 @@ export async function referralState(prisma: PrismaClient, userId: string): Promi
       id: f.id,
       displayName: f.displayName,
       username: f.username,
+      avatarFrame: compactFrame(f),
       avatarUrl: f.avatarUrl,
       joinedAt: f.createdAt.toISOString(),
       hours: Math.round((s / 3600) * 10) / 10,
@@ -150,6 +152,7 @@ export interface ReferralLeader {
   id: string;
   displayName: string;
   username: string | null;
+  avatarFrame: string;
   avatarUrl: string | null;
   friends: number;
 }
@@ -173,13 +176,13 @@ export async function referralLeaders(
   const top = ranked.slice(0, limit);
   const people = await prisma.user.findMany({
     where: { id: { in: top.map((t) => t.id) }, isBanned: false },
-    select: { id: true, displayName: true, username: true, avatarUrl: true },
+    select: { id: true, displayName: true, username: true, ...compactFrameSelect, avatarUrl: true },
   });
   const byId = new Map(people.map((p) => [p.id, p]));
   const items = top
     .map((t) => {
       const p = byId.get(t.id);
-      return p ? { ...p, friends: t.friends } : null;
+      return p ? { id: p.id, displayName: p.displayName, username: p.username, avatarUrl: p.avatarUrl, avatarFrame: compactFrame(p), friends: t.friends } : null;
     })
     .filter((x): x is ReferralLeader => x != null);
   const mine = viewerId ? ranked.findIndex((r) => r.id === viewerId) : -1;

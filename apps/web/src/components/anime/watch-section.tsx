@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { AnimeDetail, WatchResponse, WatchSource } from "@animeshadow/shared";
 import type { StudioId } from "@animeshadow/shared";
 import { PartySetupDialog } from "@/components/party/party-setup-dialog";
@@ -2217,9 +2218,11 @@ export function CustomHlsPlayer({
           )}
           {popped && momentsOn && !controlsVisible && !activeSegment && !menuOpen && !nextPromptActive && (
             <div className="absolute bottom-16 left-3 z-20 flex max-w-[min(20rem,calc(100%-1.5rem))] animate-in items-start gap-2 rounded-2xl border border-white/10 bg-black/70 p-2.5 pr-8 text-white shadow-xl backdrop-blur-md fade-in-0 slide-in-from-left-4 @lg/player:bottom-20">
-              <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/30 text-[11px] font-bold">
-                {popped.avatarUrl ? <img src={imageSrc(popped.avatarUrl)} alt="" className="size-full object-cover" /> : popped.author.charAt(0)}
-              </span>
+              <CompactAvatarFrame frame={popped.avatarFrame} anonymous={popped.avatarFrame === null}>
+                <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/30 text-[11px] font-bold">
+                  {popped.avatarUrl ? <img src={imageSrc(popped.avatarUrl)} alt="" className="size-full object-cover" /> : popped.author.charAt(0)}
+                </span>
+              </CompactAvatarFrame>
               <span className="min-w-0">
                 <span className="block text-[11px] font-semibold text-white/70">{popped.author}</span>
                 <span className="line-clamp-3 text-xs leading-snug">{popped.body}</span>

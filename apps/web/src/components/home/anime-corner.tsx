@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckIcon,
@@ -602,7 +603,7 @@ interface Board {
     userId: string;
     displayName: string;
     username: string | null;
-    avatarUrl: string | null;
+    avatarFrame?: string | null | undefined; avatarUrl: string | null;
   }>;
   me: { best: number; current: number; played: number; rank: number | null } | null;
 }
@@ -666,14 +667,16 @@ export function Leaderboard({ mode = "guess", compact = false }: { mode?: "guess
                 >
                   {i < 3 ? <MedalIcon className="size-3.5" /> : row.rank}
                 </span>
-                <Avatar className="size-7">
-                  {row.avatarUrl && (
-                    <AvatarImage src={imageSrc(row.avatarUrl)} alt="" />
-                  )}
-                  <AvatarFallback className="text-[10px] font-semibold">
-                    {row.displayName.slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+                <CompactAvatarFrame frame={row.avatarFrame}>
+                  <Avatar className="size-7">
+                    {row.avatarUrl && (
+                      <AvatarImage src={imageSrc(row.avatarUrl)} alt="" />
+                    )}
+                    <AvatarFallback className="text-[10px] font-semibold">
+                      {row.displayName.slice(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </CompactAvatarFrame>
                 <span className="min-w-0 flex-1 truncate text-xs font-medium">
                   {row.displayName}
                 </span>

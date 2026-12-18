@@ -84,7 +84,7 @@ function PeopleDirectory() {
     setPreview({
       id: person.id,
       username: person.username,
-      preview: { displayName: person.displayName, avatarUrl: person.avatarUrl },
+      preview: { avatarFrame: person.avatarFrame, displayName: person.displayName, avatarUrl: person.avatarUrl },
     });
   const turnPage = (next: number) => {
     const updated = new URLSearchParams(params);

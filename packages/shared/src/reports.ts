@@ -55,6 +55,7 @@ export interface AdminReportPerson {
   id: string;
   displayName: string;
   username: string | null;
+  avatarFrame?: string | null;
   avatarUrl: string | null;
 }
 

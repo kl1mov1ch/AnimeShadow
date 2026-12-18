@@ -134,6 +134,7 @@ const USER_SUMMARY_SELECT = {
   id: true,
   email: true,
   displayName: true,
+  avatarFrame: true,
   avatarUrl: true,
   role: true,
   isBanned: true,
@@ -154,6 +155,7 @@ function toUserSummary(u: UserSummaryRow, watchSeconds = 0): AdminUserSummary {
     id: u.id,
     email: u.email,
     displayName: u.displayName,
+    avatarFrame: u.avatarFrame ?? "shadow-standard",
     avatarUrl: u.avatarUrl,
     role: u.role === "ADMIN" ? "ADMIN" : "USER",
     isBanned: u.isBanned,
@@ -178,6 +180,7 @@ const CONTENT_ANIME_SELECT = {
 const CONTENT_AUTHOR_SELECT = {
   id: true,
   displayName: true,
+  avatarFrame: true,
   avatarUrl: true,
 } satisfies Prisma.UserSelect;
 
@@ -701,11 +704,12 @@ export class AdminService {
     const rows = await this.prisma.user.findMany({
       orderBy: { createdAt: "desc" },
       take: 6,
-      select: { id: true, displayName: true, avatarUrl: true, telegramId: true, createdAt: true },
+      select: { id: true, displayName: true, avatarFrame: true, avatarUrl: true, telegramId: true, createdAt: true },
     });
     return rows.map((u) => ({
       id: u.id,
       displayName: u.displayName,
+      avatarFrame: u.avatarFrame ?? "shadow-standard",
       avatarUrl: u.avatarUrl,
       hasTelegram: u.telegramId != null,
       createdAt: u.createdAt.toISOString(),
@@ -1002,6 +1006,7 @@ export class AdminService {
       animeImageUrl: c.anime.imageUrl,
       authorId: c.user.id,
       authorName: c.user.displayName,
+      authorAvatarFrame: c.user.avatarFrame,
       authorAvatarUrl: c.user.avatarUrl,
       body: c.body,
       mode: c.mode,
@@ -1052,7 +1057,7 @@ export class AdminService {
     const ids = groups.map((g) => g.targetId);
     if (ids.length === 0) return paginated([], { page: query.page, perPage: query.perPage, total, hasNextPage: false });
 
-    const person = { id: true, displayName: true, username: true, avatarUrl: true } satisfies Prisma.UserSelect;
+    const person = { id: true, displayName: true, username: true, avatarFrame: true, avatarUrl: true } satisfies Prisma.UserSelect;
     const [targets, reports, open, decided] = await Promise.all([
       this.prisma.user.findMany({
         where: { id: { in: ids } },

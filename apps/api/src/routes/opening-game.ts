@@ -1,3 +1,4 @@
+import { compactFrame, compactFrameSelect } from "../lib/compact-frame.js";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import type { ReadableStream } from "node:stream/web";
@@ -207,7 +208,7 @@ export const openingGameRoutes: FastifyPluginAsync = async (app) => {
         select: {
           best: true,
           user: {
-            select: { id: true, displayName: true, username: true, avatarUrl: true },
+            select: { id: true, displayName: true, username: true, ...compactFrameSelect, avatarUrl: true },
           },
         },
       });
@@ -233,6 +234,7 @@ export const openingGameRoutes: FastifyPluginAsync = async (app) => {
             userId: r.user.id,
             displayName: r.user.displayName,
             username: r.user.username,
+            avatarFrame: compactFrame(r.user),
             avatarUrl: r.user.avatarUrl,
           };
         }),

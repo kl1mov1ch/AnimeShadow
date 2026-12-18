@@ -67,6 +67,7 @@ export function ShareProfileButton({
               description={`${info.level} уровень · ${info.tier.name}`}
               image={profile.avatarUrl ? imageSrc(profile.avatarUrl) : undefined}
               imageShape="avatar"
+              avatarFrame={profile.avatarFrame}
               filename={`animeshadow-${profile.username}`}
               shareText={
                 own

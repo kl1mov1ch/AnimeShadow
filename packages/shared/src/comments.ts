@@ -12,6 +12,7 @@ export const commentAuthorSchema = z.object({
   id: z.string().nullable(),
   displayName: z.string(),
   username: z.string().nullable(),
+  avatarFrame: z.string().nullable().optional(),
   avatarUrl: z.string().nullable(),
   rank: z.enum(["NOVICE", "ADVANCED", "EXPERT", "LEGEND"]).nullable(),
   isPro: z.boolean(),
@@ -80,5 +81,6 @@ export interface CommentMark {
   atSeconds: number;
   body: string;
   author: string;
+  avatarFrame?: string | null;
   avatarUrl: string | null;
 }

@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import { Link } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { imageSrc } from "@/lib/format";
@@ -8,7 +9,7 @@ export interface PlayerRow {
   userId: string;
   displayName: string;
   username: string | null;
-  avatarUrl: string | null;
+  avatarFrame?: string | null | undefined; avatarUrl: string | null;
   value?: string;
 }
 
@@ -40,13 +41,15 @@ export function PlayerRows({
             >
               {row.rank}
             </span>
-            <Avatar className="size-9">
-              <AvatarImage
-                src={row.avatarUrl ? imageSrc(row.avatarUrl) : undefined}
-                alt=""
-              />
-              <AvatarFallback>{row.displayName.slice(0, 2)}</AvatarFallback>
-            </Avatar>
+            <CompactAvatarFrame frame={row.avatarFrame}>
+              <Avatar className="size-9">
+                <AvatarImage
+                  src={row.avatarUrl ? imageSrc(row.avatarUrl) : undefined}
+                  alt=""
+                />
+                <AvatarFallback>{row.displayName.slice(0, 2)}</AvatarFallback>
+              </Avatar>
+            </CompactAvatarFrame>
             <span className="min-w-0 flex-1 truncate text-sm font-medium">
               {row.displayName}
               {row.userId === currentUserId && (

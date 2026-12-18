@@ -409,7 +409,7 @@ export function effectiveAvatarFrame(
   context: CosmeticContext,
 ): AvatarFrame | null {
   const frame = AVATAR_FRAMES.find((entry) => entry.id === selected);
-  if (!frame) return null;
+  if (!frame || frame.id === "none") return "shadow-standard";
   const current = SHADOW_AVATAR_FRAMES.some((entry) => entry.id === frame.id);
   if (("pro" in frame && frame.pro && !context.pro) ||
       (current && !cosmeticUnlocked(AVATAR_FRAMES, frame.id, context))) {

@@ -37,7 +37,7 @@ export function CosmeticsPicker({ profile }: { profile: MyProfile }) {
   const has = profileCosmeticContext(profile, level);
   const initial = (profile.displayName || "?").charAt(0).toUpperCase();
 
-  const frames = [...(AVATAR_FRAMES as readonly Cosmetic[])].sort(
+  const frames = [...(AVATAR_FRAMES as readonly Cosmetic[])].filter((frame) => frame.id !== "none").sort(
     (a, b) =>
       Number(cosmeticUnlocked([b], b.id, has)) -
       Number(cosmeticUnlocked([a], a.id, has)),

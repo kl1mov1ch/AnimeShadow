@@ -55,6 +55,7 @@ export const referralFriendSchema = z.object({
   id: z.string(),
   displayName: z.string(),
   username: z.string().nullable(),
+  avatarFrame: z.string().nullable().optional(),
   avatarUrl: z.string().nullable(),
   joinedAt: z.string(),
   hours: z.number(),

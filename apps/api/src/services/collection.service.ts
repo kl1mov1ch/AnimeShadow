@@ -1,3 +1,4 @@
+import { compactFrame } from "../lib/compact-frame.js";
 import {
   ANIME_WITH_GENRES_INCLUDE,
   type Prisma,
@@ -42,6 +43,7 @@ const AUTHOR_SELECT = {
   id: true,
   displayName: true,
   username: true,
+  avatarFrame: true,
   avatarUrl: true,
   proSince: true,
   trialUntil: true,
@@ -499,6 +501,7 @@ export class CollectionService {
       id: u.id,
       displayName: u.displayName,
       username: u.username,
+      avatarFrame: compactFrame(u),
       avatarUrl: u.avatarUrl,
       isPro: this.proForAll || proActive(u),
     };

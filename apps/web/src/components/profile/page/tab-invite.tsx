@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { ReferralRewardState, ReferralState } from "@animeshadow/shared";
 import { CheckIcon, ClockIcon, CopyIcon, CrownIcon, GiftIcon, HeartIcon, HourglassIcon, LockIcon, MedalIcon, PenLineIcon, SendIcon, Share2Icon, SparklesIcon, TrophyIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -371,9 +372,11 @@ function Friends({ state }: { state: ReferralState }) {
             const toCount = Math.max(0, Math.ceil(60 - p.hours * 60));
             const body = (
               <>
-                <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold">
-                  {p.avatarUrl ? <img src={imageSrc(p.avatarUrl)} alt="" loading="lazy" className="size-full object-cover" /> : p.displayName.charAt(0)}
-                </span>
+                <CompactAvatarFrame frame={p.avatarFrame}>
+                  <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold">
+                    {p.avatarUrl ? <img src={imageSrc(p.avatarUrl)} alt="" loading="lazy" className="size-full object-cover" /> : p.displayName.charAt(0)}
+                  </span>
+                </CompactAvatarFrame>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-semibold">{p.displayName}</span>
                   <span className="truncate text-xs text-muted-foreground">
@@ -412,7 +415,7 @@ function Leaders() {
     queryKey: ["referrals", "leaders"],
     queryFn: ({ signal }) =>
       apiRequest<{
-        items: Array<{ id: string; displayName: string; username: string | null; avatarUrl: string | null; friends: number }>;
+        items: Array<{ id: string; displayName: string; username: string | null; avatarFrame?: string | null | undefined; avatarUrl: string | null; friends: number }>;
         me: { rank: number | null; friends: number };
       }>("/referrals/leaders", { signal }),
     staleTime: 60_000,
@@ -434,9 +437,11 @@ function Leaders() {
           {data.items.map((p, i) => (
             <li key={p.id} className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 odd:bg-background/30">
               <span className={cn("w-5 text-center text-sm font-bold tabular-nums", medal[i] ?? "text-muted-foreground")}>{i + 1}</span>
-              <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
-                {p.avatarUrl ? <img src={imageSrc(p.avatarUrl)} alt="" loading="lazy" className="size-full object-cover" /> : p.displayName.charAt(0)}
-              </span>
+              <CompactAvatarFrame frame={p.avatarFrame}>
+                <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
+                  {p.avatarUrl ? <img src={imageSrc(p.avatarUrl)} alt="" loading="lazy" className="size-full object-cover" /> : p.displayName.charAt(0)}
+                </span>
+              </CompactAvatarFrame>
               <button
                 type="button"
                 onClick={() => setPerson({ id: p.id, username: p.username })}

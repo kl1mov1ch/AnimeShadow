@@ -241,7 +241,7 @@ function UserRow({
       <TableCell className="py-3 pl-4">
         <div className="flex min-w-0 items-center gap-3 md:min-w-[15rem]">
           <span className="relative shrink-0">
-            <UserAvatar name={row.displayName} url={row.avatarUrl} className={cn(row.isBanned && "opacity-50 grayscale")} />
+            <UserAvatar name={row.displayName} frame={row.avatarFrame} url={row.avatarUrl} className={cn(row.isBanned && "opacity-50 grayscale")} />
             {online && (
               <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-card" />
             )}

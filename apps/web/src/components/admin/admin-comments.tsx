@@ -145,7 +145,7 @@ export function AdminComments() {
                   <TableRow key={row.id} className={cn(row.deleted && "opacity-60")}>
                     <TableCell className="py-3 pl-4 align-top md:align-middle">
                       <div className="flex min-w-0 items-center gap-2.5 md:min-w-[10rem]">
-                        <UserAvatar name={row.authorName} url={row.authorAvatarUrl} className="size-8" />
+                        <UserAvatar name={row.authorName} frame={row.authorAvatarFrame} url={row.authorAvatarUrl} className="size-8" />
                         <div className="min-w-0">
                           <div className="truncate text-sm font-medium">{row.authorName}</div>
                           {row.mode !== "PUBLIC" && (

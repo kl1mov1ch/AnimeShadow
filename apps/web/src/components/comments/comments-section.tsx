@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { Comment, CommentMode, CommentQuery } from "@animeshadow/shared";
 import {
   ClockIcon,
@@ -398,7 +399,7 @@ function CommentItem({
       ? {
           id: comment.author.id,
           username: comment.author.username,
-          preview: { displayName: comment.author.displayName, avatarUrl: comment.author.avatarUrl },
+          preview: { avatarFrame: comment.author.avatarFrame, displayName: comment.author.displayName, avatarUrl: comment.author.avatarUrl },
         }
       : null;
   const edit = useEditComment(animeId);
@@ -448,14 +449,16 @@ function CommentItem({
           aria-label={t("comments.viewProfile")}
           className="shrink-0 self-start rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Avatar className={cn("ring-2 ring-border/60 transition-all duration-200 hover:ring-primary/40", small ? "size-6" : "size-8 sm:size-9")}>
-            {comment.author.avatarUrl && (
-              <AvatarImage src={imageSrc(comment.author.avatarUrl)} alt="" />
-            )}
-            <AvatarFallback className="text-xs">
-              {comment.author.displayName.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <CompactAvatarFrame frame={comment.author.avatarFrame}>
+            <Avatar className={cn("ring-2 ring-border/60 transition-all duration-200 hover:ring-primary/40", small ? "size-6" : "size-8 sm:size-9")}>
+              {comment.author.avatarUrl && (
+                <AvatarImage src={imageSrc(comment.author.avatarUrl)} alt="" />
+              )}
+              <AvatarFallback className="text-xs">
+                {comment.author.displayName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          </CompactAvatarFrame>
         </button>
       ) : (
         <Avatar className={cn("shrink-0 self-start", small ? "size-6" : "size-8 sm:size-9")}>
@@ -743,10 +746,12 @@ function ReplyFaces({ replies }: { replies: Comment[] }) {
   return (
     <span className="flex -space-x-1.5">
       {faces.map((r) => (
-        <Avatar key={r.id} className="size-5 ring-2 ring-background">
-          {r.author.avatarUrl && <AvatarImage src={imageSrc(r.author.avatarUrl)} alt="" />}
-          <AvatarFallback className="text-[9px]">{r.author.displayName.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <CompactAvatarFrame frame={r.author.avatarFrame} key={r.id} anonymous={r.author.kind !== "user"}>
+          <Avatar className="size-5 ring-2 ring-background">
+            {r.author.avatarUrl && <AvatarImage src={imageSrc(r.author.avatarUrl)} alt="" />}
+            <AvatarFallback className="text-[9px]">{r.author.displayName.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+        </CompactAvatarFrame>
       ))}
     </span>
   );

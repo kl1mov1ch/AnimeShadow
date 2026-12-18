@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { PaginationMeta } from "@animeshadow/shared";
 import {
   ChevronLeftIcon,
@@ -189,21 +190,25 @@ export function BarRow({
 }
 
 export function UserAvatar({
+  frame,
   name,
   url,
   className,
 }: {
   name: string;
+  frame?: string | null | undefined;
   url: string | null;
   className?: string;
 }) {
   return (
-    <Avatar className={cn("size-9 ring-1 ring-border/60", className)}>
-      {url && <AvatarImage src={imageSrc(url)} alt="" />}
-      <AvatarFallback className="text-xs font-semibold">
-        {name.slice(0, 2).toUpperCase()}
-      </AvatarFallback>
-    </Avatar>
+    <CompactAvatarFrame frame={frame}>
+      <Avatar className={cn("size-9 ring-1 ring-border/60", className)}>
+        {url && <AvatarImage src={imageSrc(url)} alt="" />}
+        <AvatarFallback className="text-xs font-semibold">
+          {name.slice(0, 2).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+    </CompactAvatarFrame>
   );
 }
 

@@ -1,3 +1,4 @@
+import { compactFrame, compactFrameSelect } from "../lib/compact-frame.js";
 import { randomBytes } from "node:crypto";
 import { appendFile, mkdir, readdir, readFile, unlink } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
@@ -32,6 +33,7 @@ import { PARTY_ANIME_SELECT, partyAnime } from "./party-artwork.js";
 export interface Person {
   id: string;
   name: string;
+  avatarFrame?: string | null;
   avatarUrl: string | null;
   pro: boolean;
 }
@@ -630,9 +632,9 @@ export class PartyService {
         playing: p.playing,
         position: p.playing ? p.position + (now - p.updatedAt) / 1000 : p.position,
         visibility: v,
-        host: { id: room.hostId, name: host?.name ?? "—", avatarUrl: host?.avatarUrl ?? null },
+        host: { id: room.hostId, name: host?.name ?? "—", avatarFrame: host?.avatarFrame ?? "shadow-standard", avatarUrl: host?.avatarUrl ?? null },
         members: online.length,
-        faces: online.slice(0, 5).map((m) => ({ id: m.id, name: m.name, avatarUrl: m.avatarUrl })),
+        faces: online.slice(0, 5).map((m) => ({ id: m.id, name: m.name, avatarFrame: m.avatarFrame ?? "shadow-standard", avatarUrl: m.avatarUrl })),
         full: online.length >= (room.capacity ?? PARTY_MAX),
         friends: hostFriend || friendInside,
         mine,
@@ -704,7 +706,7 @@ export class PartyService {
           playing: p.playing,
           position: p.playing ? p.position + (now - p.updatedAt) / 1000 : p.position,
           settings: room.settings,
-          host: { id: room.hostId, name: host?.name ?? "—", avatarUrl: host?.avatarUrl ?? null, online: members.some((m) => m.id === room.hostId) },
+          host: { id: room.hostId, name: host?.name ?? "—", avatarFrame: host?.avatarFrame ?? "shadow-standard", avatarUrl: host?.avatarUrl ?? null, online: members.some((m) => m.id === room.hostId) },
           members,
           streams: room.streams.size,
           createdAt: room.createdAt,
@@ -881,10 +883,10 @@ export class PartyService {
   private async person(userId: string): Promise<Person> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, displayName: true, avatarUrl: true, proSince: true, proUntil: true, trialUntil: true },
+      select: { id: true, displayName: true, ...compactFrameSelect, avatarUrl: true },
     });
     if (!u) throw new NotFoundError("Пользователь не найден.");
-    return { id: u.id, name: u.displayName, avatarUrl: u.avatarUrl, pro: proActive(u) };
+    return { id: u.id, name: u.displayName, avatarFrame: compactFrame(u), avatarUrl: u.avatarUrl, pro: proActive(u) };
   }
 
   private online(room: Room): PartyMember[] {

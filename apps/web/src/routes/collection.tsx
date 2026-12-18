@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { AnimeSummary, CollectionBlock, CollectionComment, CollectionDetail } from "@animeshadow/shared";
 import {
   BookmarkIcon,
@@ -123,13 +124,15 @@ function Article({ collection: c }: { collection: CollectionDetail }) {
             to={authorHref ?? "#"}
             className={cn("flex items-center gap-2 font-semibold", authorHref && "hover:text-primary")}
           >
-            <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-primary/15 text-xs font-bold text-primary">
-              {c.author.avatarUrl ? (
-                <img src={imageSrc(c.author.avatarUrl)} alt="" className="size-full object-cover" />
-              ) : (
-                c.author.displayName.charAt(0).toUpperCase()
-              )}
-            </span>
+            <CompactAvatarFrame frame={c.author.avatarFrame}>
+              <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-primary/15 text-xs font-bold text-primary">
+                {c.author.avatarUrl ? (
+                  <img src={imageSrc(c.author.avatarUrl)} alt="" className="size-full object-cover" />
+                ) : (
+                  c.author.displayName.charAt(0).toUpperCase()
+                )}
+              </span>
+            </CompactAvatarFrame>
             {c.author.displayName}
             {c.author.isPro && <ProMark />}
           </Link>
@@ -890,19 +893,21 @@ function CommentBody({
 
   return (
     <article id={`c-${c.id}`} className="flex gap-2.5">
-      <span
-        className={cn(
-          "grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 font-bold text-primary",
-          reply ? "size-7 text-[10px]" : "size-9 text-xs",
-          c.byCollectionAuthor && "ring-2 ring-primary",
-        )}
-      >
-        {c.author.avatarUrl ? (
-          <img src={imageSrc(c.author.avatarUrl)} alt="" className="size-full object-cover" />
-        ) : (
-          c.author.displayName.charAt(0).toUpperCase()
-        )}
-      </span>
+      <CompactAvatarFrame frame={c.author.avatarFrame}>
+        <span
+          className={cn(
+            "grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 font-bold text-primary",
+            reply ? "size-7 text-[10px]" : "size-9 text-xs",
+            c.byCollectionAuthor && "ring-2 ring-primary",
+          )}
+        >
+          {c.author.avatarUrl ? (
+            <img src={imageSrc(c.author.avatarUrl)} alt="" className="size-full object-cover" />
+          ) : (
+            c.author.displayName.charAt(0).toUpperCase()
+          )}
+        </span>
+      </CompactAvatarFrame>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
           {href ? (

@@ -612,7 +612,7 @@ export class AdminAnalyticsService {
       userIds.length
         ? this.prisma.user.findMany({
             where: { id: { in: userIds } },
-            select: { id: true, displayName: true, username: true, avatarUrl: true },
+            select: { id: true, displayName: true, username: true, avatarFrame: true, avatarUrl: true },
           })
         : [],
       visitorIds.length ? this.prisma.visitorFirstSeen.findMany({ where: { visitorId: { in: visitorIds } } }) : [],

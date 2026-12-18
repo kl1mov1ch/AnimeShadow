@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import { PARTY_MAX, type PartyListing, type PartyVisibility } from "@animeshadow/shared";
 import { useQuery } from "@tanstack/react-query";
 import { CrownIcon, PauseIcon, PlayIcon, PlusIcon, SearchIcon, UsersIcon } from "lucide-react";
@@ -231,9 +232,11 @@ function RoomCard({ room, drift }: { room: PartyListing; drift: number }) {
             Серия {room.episode} · {clock(room.position + drift)}
           </p>
           <p className="flex items-center gap-1.5 text-xs">
-            <span className="grid size-5 place-items-center overflow-hidden rounded-full bg-muted text-[9px] font-semibold">
-              {room.host.avatarUrl ? <img src={imageSrc(room.host.avatarUrl)} alt="" className="size-full object-cover" /> : room.host.name.charAt(0)}
-            </span>
+            <CompactAvatarFrame frame={room.host.avatarFrame}>
+              <span className="grid size-5 place-items-center overflow-hidden rounded-full bg-muted text-[9px] font-semibold">
+                {room.host.avatarUrl ? <img src={imageSrc(room.host.avatarUrl)} alt="" className="size-full object-cover" /> : room.host.name.charAt(0)}
+              </span>
+            </CompactAvatarFrame>
             <span className="truncate">{room.host.name}</span>
             <CrownIcon className="size-3 shrink-0 fill-amber-400 text-amber-400" />
           </p>
@@ -250,9 +253,11 @@ function RoomCard({ room, drift }: { room: PartyListing; drift: number }) {
       <div className="mt-auto flex items-center gap-2 border-t border-[var(--accent-line-soft)] p-3">
         <span className="flex -space-x-2">
           {room.faces.map((f) => (
-            <span key={f.id} title={f.name} className="grid size-7 place-items-center overflow-hidden rounded-full bg-muted text-[10px] font-semibold ring-2 ring-card">
-              {f.avatarUrl ? <img src={imageSrc(f.avatarUrl)} alt="" className="size-full object-cover" /> : f.name.charAt(0)}
-            </span>
+            <CompactAvatarFrame frame={f.avatarFrame} key={f.id}>
+              <span title={f.name} className="grid size-7 place-items-center overflow-hidden rounded-full bg-muted text-[10px] font-semibold ring-2 ring-card">
+                {f.avatarUrl ? <img src={imageSrc(f.avatarUrl)} alt="" className="size-full object-cover" /> : f.name.charAt(0)}
+              </span>
+            </CompactAvatarFrame>
           ))}
         </span>
         <span className="text-xs tabular-nums text-muted-foreground">

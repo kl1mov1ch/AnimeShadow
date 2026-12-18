@@ -1,3 +1,4 @@
+import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import { CheckIcon, CopyIcon, DownloadIcon, Loader2Icon, Share2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ export interface QrShareCardProps {
   description: string;
   /** A poster or an avatar, already through imageSrc(). */
   image: string | undefined;
+  avatarFrame?: string | null | undefined;
   imageShape?: "poster" | "avatar";
   /** The saved picture's name, without the extension. */
   filename: string;
@@ -57,6 +59,7 @@ export function QrShareCard({
   title,
   description,
   image: poster,
+  avatarFrame,
   imageShape = "poster",
   filename,
   shareText,
@@ -184,6 +187,7 @@ export function QrShareCard({
       <div className="flex flex-col items-center gap-4 px-5 pb-5 pt-6">
         <div className="flex w-full items-center gap-3">
           {poster && (
+            <CompactAvatarFrame frame={avatarFrame} anonymous={imageShape !== "avatar"}>
             <img
               src={poster}
               alt=""
@@ -192,6 +196,7 @@ export function QrShareCard({
                 imageShape === "avatar" ? "size-14 rounded-full" : "h-[4.25rem] w-12 rounded-lg",
               )}
             />
+            </CompactAvatarFrame>
           )}
           <div className="min-w-0">
             <DialogTitle className="line-clamp-2 font-display text-lg leading-tight">{title}</DialogTitle>
