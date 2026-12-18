@@ -56,6 +56,7 @@ function SheetContent({
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        onInteractOutside={showCloseButton ? (event) => event.preventDefault() : undefined}
         data-slot="sheet-content"
         data-side={side}
         className={cn(
@@ -76,7 +77,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close ref={fitModal} data-slot="sheet-close" className="absolute top-1 right-1 grid size-10 place-items-center rounded-lg opacity-70 ring-offset-background transition-opacity hover:bg-secondary hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden">
             <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Закрыть</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

@@ -65,6 +65,8 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-default-close={showCloseButton}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
         className={cn(
           // Rounded and shadowed to match the cards it opens over, and it
           // rises slightly as it appears rather than only scaling — every
@@ -89,10 +91,10 @@ function DialogContent({
             // A real hit target rather than a bare glyph: a rounded button
             // that fills in on hover, which also gives it a sane tap size
             // on a phone.
-            className="absolute top-3.5 right-3.5 z-10 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus:ring-2 focus:ring-ring focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="absolute top-3.5 right-3.5 z-40 grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus:ring-2 focus:ring-ring focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Закрыть</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

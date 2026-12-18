@@ -1,6 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { PushOffer } from "@/components/push-offer";
 import { CookieConsent } from "@/components/cookie-consent";
+import { PullRefresh } from "./pull-refresh";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
@@ -78,6 +79,7 @@ function SiteContent() {
       {!studioPage && <PushOffer />}
       <CookieConsent />
       <NavProgress />
+      <PullRefresh />
       <ReferralWatcher />
       {/* Every plain `title` hint on the site, drawn as the site's tooltip. */}
       <GlobalTitleTooltips />

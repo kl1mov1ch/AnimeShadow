@@ -431,7 +431,7 @@ function ProfileBasics({ profile }: { profile: MyProfile }) {
 function LevelPreview({ profile }: { profile: MyProfile }) {
   const level = useMemo(() => levelOf(profile), [profile]);
   return (
-    <Group title="Уровень" hint="Каждая минута просмотра приносит 10 XP. Новая рамка открывается каждые 300 уровней.">
+    <Group title="Уровень" hint="Каждая минута просмотра приносит 10 XP. Новый эффект открывается каждые 300 уровней.">
       <div className="flex flex-col gap-3 rounded-2xl border border-[var(--accent-line-soft)] bg-[var(--accent-surface)] p-3">
         <div className="flex flex-wrap items-center gap-2">
           <LevelLabel level={level.level} selected={profile.levelEffect} animated />

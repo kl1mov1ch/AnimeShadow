@@ -133,17 +133,7 @@ export function DailyChallenge() {
             <p className="text-sm text-muted-foreground">
               Результат в рейтинге дня. Новый вызов появится в полночь по Москве.
             </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setResult(null);
-                setPicked(null);
-                void game.refetch();
-                void board.refetch();
-              }}
-            >
-              Обновить результаты
-            </Button>
+
           </div>
         ) : question ? (
           <>

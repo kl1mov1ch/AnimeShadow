@@ -36,12 +36,14 @@
       html, body { margin: 0; background: #0a0b10; }
       .boot { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 45%, rgba(255, 77, 109, 0.14), transparent 70%), #0a0b10; }
       .boot-mark { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
-      .boot-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.07); border-top-color: #ff4d6d; border-right-color: #e879f9; animation: boot-spin 0.9s linear infinite; }
-      .boot-glyph { font: 700 38px/1 system-ui, "Segoe UI", sans-serif; color: #ff4d6d; animation: boot-pulse 1.6s ease-in-out infinite; text-shadow: 0 0 18px rgba(255, 77, 109, 0.6); }
+      .boot-ring { position:absolute; inset:0; border-radius:50%; border:1px solid #ff4d6d44; box-shadow:0 0 46px #ee36602b,inset 0 0 24px #ff4d6d24; }
+      .boot-ring::before,.boot-ring::after { content:""; position:absolute; top:50%; left:50%; width:4px; height:4px; border-radius:50%; box-shadow:0 -41px #fff,36px 22px #ff4d6d,-32px 28px #ff95cc,54px -21px #ff687d,-60px -16px #b58aff; animation:boot-orbit 3s ease-in-out infinite; }
+      .boot-ring::after { animation-delay:-1.5s; }
+      .boot-glyph { font:900 52px/1.1 system-ui,sans-serif; color:transparent; background:linear-gradient(to top,#ff375d 20%,#ffa8bf 49%,#ffffff24 50%); background-size:100% 210%; background-position:0 100%; background-clip:text; -webkit-background-clip:text; animation:boot-fill 1.65s ease-in-out both; }
       .boot-name { position: absolute; top: calc(50% + 62px); left: 0; right: 0; text-align: center; font: 600 13px/1 system-ui, "Segoe UI", sans-serif; letter-spacing: 0.24em; color: rgba(255, 255, 255, 0.55); text-transform: uppercase; }
-      @keyframes boot-spin { to { transform: rotate(360deg); } }
-      @keyframes boot-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.88); opacity: 0.7; } }
-      @media (prefers-reduced-motion: reduce) { .boot-ring, .boot-glyph { animation: none; } }
+      @keyframes boot-fill { from { background-position:0 0; } }
+      @keyframes boot-orbit { from { opacity:0; transform:rotate(0) scale(.8); } 40% { opacity:1; } to { opacity:0; transform:rotate(160deg) scale(1.7); } }
+      @media (prefers-reduced-motion: reduce) { .boot-ring::before,.boot-ring::after,.boot-glyph { animation:none; } }
     </style>
   </head>
   <body>

@@ -2102,3 +2102,24 @@ body:has([role="dialog"][data-state="open"]) main * {
 [data-theme="light"] .scenery-content-shade { background: linear-gradient(90deg, transparent, #f5f0f5ee 40%, #f5f0f5ee 65%, transparent); }
 @media (max-width: 767px) { .scenery-moon { width: 114px; top: 84px; right: -8px; } }
 @media (prefers-reduced-motion: reduce) { .site-scenery * { animation: none !important; } .scenery-showers { display: none; } }
+
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: contain; }
+}
+@media (min-width: 768px) {
+  :where([data-slot="dialog-content"][data-default-close="true"]:not(.profile-settings-window)) {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-links > * { animation: drawer-arrive .25s ease-out backwards; }
+  .drawer-links > :nth-child(n+3) { animation-delay: 45ms; }
+  .drawer-links > :nth-child(n+6) { animation-delay: 85ms; }
+  .hnav-item svg, .drawer-links svg { transition: transform .24s ease, color .24s; }
+  .hnav-item:is(:hover,:focus-visible) svg, .drawer-links a:is(:hover,:focus-visible) svg {
+    transform: translateY(-2px) rotate(-7deg); color: var(--primary);
+  }
+  @keyframes drawer-arrive { from { opacity: 0; transform: translateX(12px); } }
+}

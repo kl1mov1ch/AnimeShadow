@@ -114,29 +114,9 @@ function WatchLeaderboard() {
             </TabsList>
           </Tabs>
           <div className="hall-refresh-label" aria-live="polite">
-            {board.isError && data ? (
-              <button
-                onClick={() => void board.refetch()}
-                type="button"
-                className="flex items-center gap-1.5 text-primary"
-              >
-                <RefreshCwIcon className="size-3" />
-                Повторить обновление
-              </button>
-            ) : (
-              <>
-                {board.isFetching ? (
-                  <RefreshCwIcon aria-hidden className="size-3 animate-spin" />
-                ) : (
-                  <span className="hall-live-dot" />
-                )}
-                <button type="button" className="inline-flex min-h-9 items-center gap-2 hover:text-primary" disabled={board.isFetching} onClick={() => void board.refetch()}>
-                  {board.isFetching ? "Обновляем рейтинг" : data?.calculatedAt
-                    ? "Обновлено в " + new Date(data.calculatedAt).toLocaleTimeString("ru-RU") : "Обновить рейтинг"}
-                  {!board.isFetching && <RefreshCwIcon className="size-3.5" />}
-                </button>
-              </>
-            )}
+            {board.isFetching ? <RefreshCwIcon aria-hidden className="size-3 animate-spin" /> : <span className="hall-live-dot" />}
+            {board.isFetching ? "Обновляем рейтинг" : data?.calculatedAt
+              ? "Обновлено в " + new Date(data.calculatedAt).toLocaleTimeString("ru-RU") : "Рейтинг"}
           </div>
         </div>
 

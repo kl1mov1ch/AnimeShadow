@@ -1,9 +1,8 @@
 import type { DubStudio } from "@animeshadow/shared";
-import { ArrowRightIcon, MicVocalIcon, SearchIcon } from "lucide-react";
+import { MicVocalIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { DubLogo } from "@/components/anime/dub-logo";
-import { HonkonGlyph } from "@/components/brand/honkon-glyph";
 import { PageHero } from "@/components/common/page-hero";
 import { ErrorState } from "@/components/common/states";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,9 +20,7 @@ import { useDocumentHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 /** Hon-Kon has its own page (team, releases, videos); every other studio gets the catalogue page. */
-const isHonKon = (studio: DubStudio) => /^hon[\s-]*kon/i.test(studio.name);
-export const studioHref = (studio: DubStudio) =>
-  isHonKon(studio) ? "/studio/hon-kon" : `/studios/${studio.slug}`;
+export const studioHref = (studio: DubStudio) => `/studios/${studio.slug}`;
 
 const plural = (n: number) => {
   const tail = n % 100;
@@ -59,7 +56,6 @@ export function Component() {
           : b.count - a.count || a.name.localeCompare(b.name, "ru"),
       );
   }, [data, query, sort]);
-  const honkon = data?.find(isHonKon);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -99,34 +95,6 @@ export function Component() {
           </SelectContent>
         </Select>
       </div>
-
-      {!query && (
-        <Link
-          to="/studio/hon-kon"
-          className="group relative isolate flex items-center gap-4 overflow-hidden rounded-3xl border border-[#ff6f61]/40 bg-[#ff6f61]/[0.07] p-4 transition-colors hover:border-[#ff6f61]/70 sm:p-5"
-        >
-          <span
-            aria-hidden
-            className="absolute -right-10 -top-16 -z-10 size-56 rounded-full bg-[#ff6f61]/20 blur-3xl transition-transform duration-500 group-hover:scale-110"
-          />
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#ff6f61] text-white shadow-lg shadow-[#ff6f61]/30">
-            <HonkonGlyph className="size-8" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#ff6f61]">
-              Студия-партнёр
-            </span>
-            <span className="block font-display text-xl leading-tight">
-              Hon-Kon Studio
-            </span>
-            <span className="block truncate text-xs text-muted-foreground sm:text-sm">
-              Команда, релизы и видео студии
-              {honkon ? ` · ${honkon.count} ${plural(honkon.count)}` : ""}
-            </span>
-          </span>
-          <ArrowRightIcon className="size-5 shrink-0 text-[#ff6f61] transition-transform group-hover:translate-x-1" />
-        </Link>
-      )}
 
       {isError ? (
         <ErrorState onRetry={() => void refetch()} />

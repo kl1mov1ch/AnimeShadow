@@ -296,7 +296,15 @@ export function ShadowAvatarFrame({
 
 function FrameMotif({ motion }: { motion: string }) {
   let shape: ReactNode;
-  if (motion === "witch") {
+  if (motion === "snow") {
+    shape = <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M12 1v22M3 6l18 12M3 18L21 6M8 3l4 4 4-4M8 21l4-4 4 4M2 10l5-1-1-5M22 14l-5 1 1 5M6 20l1-5-5-1M18 4l-1 5 5 1" />;
+  } else if (motion === "bolt") {
+    shape = <path d="M13 1h8L14 10h6L5 24l5-11H4Z" />;
+  } else if (motion === "leaf") {
+    shape = <path d="M22 1C19 7 0 3 4 19L17 8 6 21C21 23 23 9 22 1Z" />;
+  } else if (motion === "sun") {
+    shape = <path d="M12 0l2 8 6-4-4 6 8 2-8 2 4 6-6-4-2 8-2-8-6 4 4-6-8-2 8-2-4-6 6 4Z" />;
+  } else if (motion === "witch") {
     shape = (
       <path d="M2 8L8 10L10 6L12 9L14 6L16 10L22 8L19 16L15 14L12 18L9 14L5 16Z" />
     );

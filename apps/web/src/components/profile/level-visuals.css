@@ -13,7 +13,7 @@
   --spark: level-twinkle;
   --pace: 4.8s;
   position: relative; isolation: isolate; display: inline-grid; flex: none; place-items: center;
-  inline-size: 88px; block-size: 42px; vertical-align: middle;
+  inline-size: 88px; block-size: 52px; vertical-align: middle;
   white-space: nowrap; color: white; font: 700 12px/1 var(--font-sans); font-variant-numeric: tabular-nums;
 }
 .level-plaque-art, .level-plaque-art::after {
@@ -21,8 +21,11 @@
   background: url("/celestial/level-effects.png") var(--level-art-x) var(--level-art-y) / 400% 300% no-repeat;
   background-image: image-set(url("/celestial/level-effects.webp") type("image/webp"), url("/celestial/level-effects.png") type("image/png"));
 }
-.level-plaque-text { position: relative; margin-top: 5px; text-shadow: 0 1px 3px #000; }
-.level-plaque-text span { color: #e0dbea; font-weight: 600; font-size: 10px; }
+.level-plaque-text {
+  position: absolute; inset-inline: 0; top: 56%; transform: translateY(-50%);
+  text-align: center; font: 800 14px/1 var(--font-sans); font-variant-numeric: tabular-nums;
+  letter-spacing: .025em; color: #fffaf4; text-shadow: 0 1px 2px #000, 0 0 5px #000;
+}
 .level-plaque[data-effect="fire"] { --energy: #ff9a42; --spark: level-ember; --pace: 3.2s; }
 .level-plaque[data-effect="frost"] { --energy: #a9efff; --spark: level-drop; }
 .level-plaque[data-effect="blood"] { --energy: #ff3753; --spark: level-drop; --pace: 3.9s; }

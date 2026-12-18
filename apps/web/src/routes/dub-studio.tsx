@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, MicVocalIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { DubLogo } from "@/components/anime/dub-logo";
 import { AnimeGrid } from "@/components/anime/anime-grid";
 import { AnimeCardSkeleton } from "@/components/anime/anime-card";
@@ -116,7 +116,7 @@ export function Component() {
       sort !== "popular",
   });
 
-  if (/^hon-?kon/.test(slug)) return <Navigate to="/studio/hon-kon" replace />;
+
   const notFound = (error as { status?: number } | null)?.status === 404;
 
   const filtered = Boolean(q) || status !== "all" || type !== "all";

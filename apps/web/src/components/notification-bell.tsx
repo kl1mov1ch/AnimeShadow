@@ -75,9 +75,33 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   useHeaderOverlay(open);
-  const changeOpen = (value: boolean) => { setOpen(value); onOpenChange?.(value); };
+  const releaseKey = user ? `as:patch:frames-10:${user.id}` : "";
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      try { setFresh(!!releaseKey && !localStorage.getItem(releaseKey)); }
+      catch { setFresh(false); }
+    };
+    sync();
+    window.addEventListener("as:patch-read", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("as:patch-read", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [releaseKey]);
+  const changeOpen = (value: boolean) => {
+    setOpen(value);
+    onOpenChange?.(value);
+    if (value && fresh) {
+      setFresh(false);
+      try { localStorage.setItem(releaseKey, "1"); } catch { /* private browsing */ }
+      window.dispatchEvent(new Event("as:patch-read"));
+    }
+  };
   const remove = useDeleteNotifications();
   const { data: unread = 0 } = useUnreadNotifications();
+  const count = unread + Number(fresh);
   const { data } = useNotifications(open);
   const mark = useMarkNotificationsRead();
   const greeted = useRef(false);
@@ -107,23 +131,23 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={unread > 0 ? `Уведомления: ${unread} новых` : "Уведомления"}
+          aria-label={count > 0 ? `Уведомления: ${count} новых` : "Уведомления"}
           className={cn(
             "relative grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground",
             className,
           )}
         >
           {children ?? <BellIcon className={cn("size-[18px]", unread > 0 && "text-foreground")} />}
-          {unread > 0 && (
+          {count > 0 && (
             <span className="absolute right-0 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
-              {unread > 99 ? "99+" : unread}
+              {count > 99 ? "99+" : count}
             </span>
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" side={side} sideOffset={8} collisionPadding={12} className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(24rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden p-0">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3.5 py-3">
-          <p className="text-sm font-semibold">Новые серии</p>
+          <p className="text-sm font-semibold">Уведомления</p>
           {unread > 0 && (
             <button
               type="button"
@@ -136,10 +160,22 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
           )}
         </div>
         <div className="max-h-[min(26rem,60dvh)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain p-1.5">
+          <details className="mb-2 rounded-xl border border-primary/25 bg-gradient-to-br from-primary/10 to-transparent p-3 text-xs">
+            <summary className="cursor-pointer font-semibold">
+              <img src="/frames/shadow-wish-thumb.webp" alt="" className="mx-1 inline-block size-9" />
+              Обновление · 10 рамок в подарок
+            </summary>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed text-muted-foreground">
+              <li>Выберите рамку в разделе «Оформление» профиля.</li>
+              <li>Выровняли цифры на плашках уровня и обновили вкладки друзей.</li>
+              <li>Касание за пределами окна больше не сбрасывает ввод. Для выхода нажмите крестик.</li>
+              <li>В установленном приложении потяните страницу вниз, чтобы обновить данные.</li>
+            </ul>
+          </details>
           {items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
               <BellIcon className="size-6 text-muted-foreground" />
-              <p className="text-sm font-medium">Пока тихо</p>
+              <p className="text-sm font-medium">Новых серий пока нет</p>
               <p className="text-xs text-muted-foreground">
                 Когда новая серия появится для просмотра на сайте, она появится здесь. Следим за аниме из «Смотрю», «В планах» и «Отложено».
               </p>

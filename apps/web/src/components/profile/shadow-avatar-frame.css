@@ -402,3 +402,65 @@
     display: none;
   }
 }
+
+/* Reflections follow the painted rim. The mask leaves the portrait clear. */
+.shadow-avatar-frame[data-frame="shadow-shinobi"] { --rim-cycle: 4.2s; }
+.shadow-avatar-frame[data-frame="shadow-tide"] { --rim-cycle: 5.2s; --rim-direction: reverse; }
+.shadow-avatar-frame[data-frame="shadow-wish"] { --rim-cycle: 7s; }
+.shadow-avatar-frame[data-frame="shadow-curse"] { --rim-cycle: 3.4s; --rim-direction: reverse; }
+.shadow-avatar-frame[data-frame="shadow-helm"] { --rim-cycle: 6s; }
+@media (prefers-reduced-motion: no-preference) {
+  .shadow-avatar-frame[data-playing="true"]:is(
+    [data-frame="shadow-shinobi"], [data-frame="shadow-tide"], [data-frame="shadow-wish"],
+    [data-frame="shadow-curse"], [data-frame="shadow-helm"]
+  ) .shadow-avatar-frame__mask::after {
+    content: "";
+    position: absolute;
+    inset: -22%;
+    background: conic-gradient(transparent 8%, #fff9 11%, transparent 14%, transparent 55%, var(--frame-accent) 60%, transparent 69%);
+    mix-blend-mode: screen;
+    opacity: .58;
+    animation: shadow-rim var(--rim-cycle) linear infinite var(--rim-direction, normal);
+  }
+  @keyframes shadow-rim { to { transform: rotate(1turn); } }
+}
+
+.shadow-avatar-frame[data-frame="shadow-flare"] { --gift-motion: rim-flame; --frame-tempo: 2.3s; }
+.shadow-avatar-frame[data-frame="shadow-winter"] { --gift-motion: rim-snow; --frame-tempo: 4.2s; }
+.shadow-avatar-frame[data-frame="shadow-dragons"] { --gift-motion: rim-bolt; --frame-tempo: 3.2s; }
+.shadow-avatar-frame[data-frame="shadow-grove"] { --gift-motion: rim-leaf; --frame-tempo: 4s; }
+.shadow-avatar-frame[data-frame="shadow-dawn"] { --gift-motion: rim-sun; --frame-tempo: 3s; }
+.shadow-avatar-frame:is([data-frame="shadow-flare"], [data-frame="shadow-winter"],
+  [data-frame="shadow-dragons"], [data-frame="shadow-grove"], [data-frame="shadow-dawn"])
+  .shadow-avatar-frame__mote {
+  animation-name: var(--gift-motion);
+  width: 6%; height: 6%;
+  color: color-mix(in srgb, var(--frame-accent), white 35%);
+  filter: drop-shadow(0 0 3px var(--frame-accent));
+}
+@keyframes rim-flame {
+  0%, 90%, 100% { opacity: 0; transform: translateY(40%) scale(.3); }
+  30% { opacity: 1; transform: translateY(-30%) scale(.9,1.3); }
+  80% { opacity: 0; transform: translate(35%,-145%) scale(.5); }
+}
+@keyframes rim-snow {
+  0%, 100% { opacity: 0; }
+  0% { transform: translateY(-110%); }
+  45% { opacity: .95; }
+  100% { transform: translate(-25%,95%) rotate(120deg); }
+}
+@keyframes rim-bolt {
+  0%, 30%, 64%, 100% { opacity: 0; transform: scale(.4); }
+  39%, 53% { opacity: 1; transform: scale(1.25) rotate(12deg); }
+  46% { opacity: .45; transform: scale(.92); }
+}
+@keyframes rim-leaf {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(0,-95%) rotate(-50deg); }
+  45% { opacity: .95; transform: translate(-60%,0) rotate(5deg); }
+  100% { transform: translate(15%,115%) rotate(90deg); }
+}
+@keyframes rim-sun {
+  0%, 85%, 100% { opacity: 0; transform: rotate(0) scale(.25); }
+  42% { opacity: 1; transform: rotate(90deg) scale(1.25); }
+}

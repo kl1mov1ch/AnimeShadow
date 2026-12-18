@@ -50,6 +50,41 @@ export interface CosmeticContext {
 /** The public gallery; the remaining frames stay valid for existing selections. */
 export const SHADOW_AVATAR_FRAMES = [
   {
+    id: "shadow-flare",
+    name: "Алый феникс",
+    description: "Огненные крылья и рубиновая подвеска.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-winter",
+    name: "Ледяная луна",
+    description: "Лунный серп и осколки льда.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-dragons",
+    name: "Два дракона",
+    description: "Аметистовая молния и серебряные драконы.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-grove",
+    name: "Зелёная роща",
+    description: "Золотые ветви и изумрудные листья.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-dawn",
+    name: "Рассвет",
+    description: "Солнечный венец с золотыми лучами.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
     id: "shadow-standard",
     name: "AnimeShadow",
     description: "Фирменная рамка AnimeShadow.",
@@ -70,6 +105,41 @@ export const SHADOW_AVATAR_FRAMES = [
     description: "Для тех, кто присоединился к AnimeShadow до 1 марта 2027 года.",
     requirementLabel: "Достижение «Ранний пользователь»",
     requires: "early-adopter",
+  },
+  {
+    id: "shadow-shinobi",
+    name: "Алый синоби",
+    description: "Сюрикены в вихре осенних листьев.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-tide",
+    name: "Клинок прилива",
+    description: "Катана в гребне морской волны.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-wish",
+    name: "Лунное желание",
+    description: "Крылья, сакура и золотой месяц.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-curse",
+    name: "Грозовая печать",
+    description: "Талисманы среди фиолетовых молний.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
+  },
+  {
+    id: "shadow-helm",
+    name: "За горизонтом",
+    description: "Золотой компас и алый парус.",
+    requires: null,
+    requirementLabel: "Подарок всем участникам",
   },
   {
     id: "shadow-one-piece",

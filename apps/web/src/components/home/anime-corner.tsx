@@ -621,7 +621,7 @@ const PLACE_STYLE = [
 export function Leaderboard({ mode = "guess", compact = false }: { mode?: "guess" | "opening"; compact?: boolean }) {
   const t = useT();
   const { status, user } = useAuth();
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["games", "leaderboard", mode, user?.id],
     queryFn: ({ signal }) =>
       apiRequest<Board>(`/games/${mode}/leaderboard`, { signal }),
@@ -641,13 +641,7 @@ export function Leaderboard({ mode = "guess", compact = false }: { mode?: "guess
       </div>
 
       {isError ? (
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="min-h-12 text-sm text-primary"
-        >
-          Обновить рейтинг
-        </button>
+        <p className="text-sm text-muted-foreground">Рейтинг временно недоступен</p>
       ) : isPending ? (
         <div className="flex flex-col gap-1.5">
           {Array.from({ length: 4 }, (_, i) => (

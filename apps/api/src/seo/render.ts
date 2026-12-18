@@ -241,7 +241,7 @@ export class SeoRenderer {
       body: layout(`${crumbs([["Главная", "/"]], "Смотреть вместе")}<h1>Смотреть аниме вместе</h1><p>Комнаты совместного просмотра: одна серия на всех экранах, чат и реакции. Создайте комнату на странице любого аниме и отправьте ссылку друзьям.</p>`),
     };
     const studio = /^\/studios\/([a-z0-9-]{1,60})$/.exec(path);
-    if (studio) return /^hon-?kon/.test(studio[1]!) ? { redirect: "/studio/hon-kon" } : this.studio(studio[1]!, search);
+    if (studio) return this.studio(studio[1]!, search);
     return this.notFound();
   }
 
@@ -855,7 +855,7 @@ export class SeoRenderer {
         <p>Всё аниме по студиям озвучки: выберите, чьими голосами смотреть.</p>
         <ul class="ssr-list">${studios
           .map((studio) => `<li><a href="/studios/${esc(studio.slug)}"><strong>${esc(studio.name)}</strong></a> — ${esc(plural(studio.count, "аниме", "аниме", "аниме"))}</li>`)
-          .join("")}<li><a href="/studio/hon-kon"><strong>Hon-Kon Studio</strong></a> — команда и релизы студии</li></ul>
+          .join("")}</ul>
       `),
     };
   }

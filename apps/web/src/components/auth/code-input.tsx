@@ -30,6 +30,13 @@ export function CodeInput({
   const digits = value.padEnd(LENGTH, " ").split("").slice(0, LENGTH);
 
   const setDigit = (index: number, raw: string) => {
+    const code = raw.replace(/\D/g, "");
+    if (code.length === LENGTH) {
+      onChange(code);
+      refs.current[LENGTH - 1]?.focus();
+      onComplete?.(code);
+      return;
+    }
     const digit = raw.replace(/[^0-9]/g, "").slice(-1);
     const next = value.split("");
     next[index] = digit || "";
@@ -66,7 +73,7 @@ export function CodeInput({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex justify-center gap-2" role="group" aria-label={t("auth.verifyEmail.codeLabel")}>
+      <div className="mx-auto grid w-full max-w-[20rem] grid-cols-6 gap-1.5 sm:gap-2" role="group" aria-label={t("auth.verifyEmail.codeLabel")}>
         {digits.map((digit, index) => (
           <input
             key={index}
@@ -76,7 +83,8 @@ export function CodeInput({
             type="text"
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}
-            maxLength={1}
+            aria-label={`Цифра ${index + 1} из ${LENGTH}`}
+            maxLength={index === 0 ? LENGTH : 1}
             value={digit.trim()}
             disabled={disabled}
             onChange={(e) => setDigit(index, e.target.value)}
@@ -89,7 +97,8 @@ export function CodeInput({
             onBlur={() => setFocused(null)}
             aria-invalid={error ? true : undefined}
             className={cn(
-              "size-11 rounded-lg border bg-background text-center font-display text-lg font-semibold outline-none transition-colors sm:size-12",
+              "aspect-[4/5] max-h-14 w-full min-w-0 rounded-xl border text-center font-display text-xl font-bold tabular-nums outline-none transition-colors",
+              digit.trim() ? "bg-primary/10 text-primary" : "bg-background",
               error
                 ? "border-destructive"
                 : focused === index

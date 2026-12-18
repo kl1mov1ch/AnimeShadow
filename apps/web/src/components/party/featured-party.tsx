@@ -8,7 +8,7 @@ import { apiRequest } from "@/lib/api";
 import { imageSrc } from "@/lib/format";
 
 export function FeaturedParty() {
-  const { data, isPending, isError, refetch, dataUpdatedAt } = useQuery({
+  const { data, isPending, isError, dataUpdatedAt } = useQuery({
     queryKey: ["party-featured"],
     queryFn: ({ signal }) => apiRequest<{ party: PartySnapshot | null; rooms?: PartySnapshot[] }>("/party/featured", { signal }),
     refetchInterval: 15_000, staleTime: 10_000, retry: 1,
@@ -24,7 +24,6 @@ export function FeaturedParty() {
   if (isPending) return <div className="grid gap-3 md:grid-cols-3">{[0, 1, 2].map((key) => <Skeleton key={key} className="h-72 rounded-2xl" />)}</div>;
   if (!rooms.length) return <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-card/40 p-5">
     <RadioIcon className="size-6 shrink-0 text-primary" /><p className="min-w-0 flex-1 text-sm text-muted-foreground">{isError ? "Не удалось загрузить общие залы." : "Подбираем доступные потоки для общих залов."}</p>
-    <button type="button" onClick={() => void refetch()} className="rounded-lg px-3 py-2 text-xs text-primary">Обновить</button>
   </section>;
   return <section aria-label="Общие комнаты" className="flex flex-col gap-3">
     <div><h2 className="font-display text-xl">Общие залы</h2><p className="mt-1 text-xs leading-relaxed text-muted-foreground">PRO предлагает тайтлы и серии, голосовать могут все. Пустые залы ждут на паузе.</p></div>

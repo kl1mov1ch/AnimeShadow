@@ -18,13 +18,13 @@ export function LevelLabel({ level, selected, animated = false }: { level: numbe
   const effect = resolveLevelEffect(level, selected);
   const index = LEVEL_EFFECTS.indexOf(effect);
   return (
-    <span className={cn("level-plaque", animated && "level-plaque-motion")} data-effect={effect} title={effectNames[effect]}>
+    <span className={cn("level-plaque", animated && "level-plaque-motion")} data-effect={effect} role="img" aria-label={`Уровень ${level}`} title={`Уровень ${level} · ${effectNames[effect]}`}>
       <span className="level-plaque-art" aria-hidden style={{
         "--level-art-x": `${(index % 4) * 100 / 3}%`,
         "--level-art-y": `${Math.floor(index / 4) * 50}%`,
       } as CSSProperties} />
       {animated && <span className="level-sparks" aria-hidden><i /><i /><i /></span>}
-      <span className="level-plaque-text">{level} <span>ур.</span></span>
+      <span className="level-plaque-text">{level}</span>
     </span>
   );
 }

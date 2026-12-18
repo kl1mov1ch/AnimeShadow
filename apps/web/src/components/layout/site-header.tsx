@@ -134,6 +134,7 @@ export function SiteHeader() {
 
   const nav: NavItem[] = [
     { to: "/", label: t("nav.discover"), end: true, Icon: HouseIcon },
+    { to: "/studios", label: "Студии озвучки", end: false, Icon: MicVocalIcon },
     { to: "/browse", label: t("nav.browse"), end: false, Icon: LayoutGridIcon },
     {
       to: "/collections",
@@ -270,7 +271,7 @@ export function SiteHeader() {
                 className="mr-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2 text-[12px] font-semibold text-foreground min-[440px]:px-2.5 md:hidden"
               >
                 <LogoGlyph className="size-4 text-primary" />
-                <span className="hidden min-[440px]:inline">Вступить</span>
+                <span className="hidden min-[440px]:inline">10 рамок в подарок</span>
               </Link>
             )}
             <NotificationBell className="md:hidden" />
@@ -299,15 +300,7 @@ export function SiteHeader() {
               </SheetTrigger>
               <MobileMenu
                 active={menuOpen}
-                nav={[
-                  ...nav,
-                  {
-                    to: "/studios",
-                    label: "Студии озвучки",
-                    end: false,
-                    Icon: MicVocalIcon,
-                  },
-                ]}
+                nav={nav}
                 onNavigate={() => setMenuOpen(false)}
                 onParty={() => {
                   setMenuOpen(false);
@@ -501,7 +494,7 @@ function MobileMenu({
               <Button asChild className="flex-1" onClick={onNavigate}>
                 <Link to="/register">
                   <UserPlusIcon />
-                  {t("common.createAccount")}
+                  Забрать 10 рамок
                 </Link>
               </Button>
             </div>
@@ -535,7 +528,7 @@ function MobileMenu({
 
         <Separator />
         {/* Where. */}
-        <nav className="flex flex-col p-1.5">
+        <nav className="drawer-links flex flex-col gap-1 p-1.5">
           {nav.map(({ to, label, end, Icon }) => (
             <NavLink
               key={to}

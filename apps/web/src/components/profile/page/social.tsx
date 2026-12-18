@@ -250,7 +250,7 @@ export function PersonCard({ person, index = 0, mark }: { person: UserCard; inde
     <>
       <span className="relative">
         {FEATURES.avatarFrames && person.avatarFrame ? (
-          <FramedFace user={person} size={68} />
+          <FramedFace user={person} size={52} />
         ) : (
           <Face user={person} size={68} className={cn("ring-2", rel ? rel.ring : "ring-[var(--accent-line-soft)]")} />
         )}
@@ -325,7 +325,7 @@ export function PeopleTab({ profile, own, kind, onKind }: { profile: PublicProfi
               aria-selected={on}
               onClick={() => onKind(k.kind)}
               className={cn(
-                "flex min-w-0 flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-[border-color,background-color,transform] duration-200 sm:flex-row sm:items-center sm:gap-3 sm:p-4",
+                "flex min-w-0 flex-col items-center gap-2 rounded-2xl border px-1 py-3 text-center sm:text-left transition-[border-color,background-color,transform] duration-200 sm:flex-row sm:items-center sm:gap-3 sm:p-4",
                 on ? "border-primary/50 bg-[var(--accent-surface-strong)] shadow-sm" : "border-[var(--accent-line-soft)] bg-background/40 hover:-translate-y-0.5 hover:border-foreground/25",
               )}
             >
@@ -333,9 +333,9 @@ export function PeopleTab({ profile, own, kind, onKind }: { profile: PublicProfi
                 <rel.icon className="size-4 sm:size-5" />
               </span>
               <span className="min-w-0">
-                <span className="flex items-baseline gap-1.5">
+                <span className="flex flex-col items-center gap-1.5 lg:flex-row lg:items-baseline">
                   <span className="font-display text-lg leading-none tabular-nums sm:text-2xl">{k.count ?? "—"}</span>
-                  <span className="truncate text-xs font-semibold sm:text-sm">{rel.label}</span>
+                  <span className="max-w-full truncate text-[11px] font-semibold sm:text-sm">{rel.label}</span>
                 </span>
                 <span className="mt-0.5 hidden truncate text-[11px] text-muted-foreground sm:block">{k.hint}</span>
               </span>

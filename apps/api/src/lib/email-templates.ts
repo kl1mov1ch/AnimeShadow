@@ -80,16 +80,10 @@ function actionButton(url: string, label: string): string {
 }
 
 function codeBlock(code: string): string {
-  const digits = code.split("");
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 20px;">
-    <tr>
-      ${digits
-        .map(
-          (d) => `<td style="width:40px;height:52px;text-align:center;vertical-align:middle;background:${COLORS.primarySoft};border:1px solid ${COLORS.primary}55;border-radius:10px;font-size:26px;font-weight:800;color:${COLORS.primary};font-family:'Consolas','SFMono-Regular',Menlo,monospace;">${d}</td><td style="width:8px;">&nbsp;</td>`,
-        )
-        .join("")}
-    </tr>
-  </table>`;
+  return `<div style="margin:18px auto 22px;padding:14px 0;text-align:center;border-radius:16px;border:1px solid ${COLORS.primary}55;background:${COLORS.primarySoft};">
+    <div style="font-size:11px;letter-spacing:2px;color:${COLORS.muted};">ВАШ КОД</div>
+    <div dir="ltr" style="padding-left:5px;font:bold 28px/1.5 Consolas,monospace;letter-spacing:5px;color:${COLORS.primary};">${escapeHtml(code)}</div>
+  </div>`;
 }
 
 function divider(label: string): string {
