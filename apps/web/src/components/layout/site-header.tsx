@@ -171,7 +171,7 @@ export function SiteHeader() {
           tuckAway && "-translate-y-full shadow-none",
         )}
       >
-        <Festoon season={season} />
+        {!scrolled && <Festoon season={season} />}
         <span
           aria-hidden
           className={cn(

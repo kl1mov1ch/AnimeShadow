@@ -1,0 +1,13 @@
+.wordmark[data-season=winter]{--festive:#9edfff;--ice:#fff}
+.wordmark[data-season=halloween]{--festive:#ffa343;--ice:#ffdfbd}
+.holiday-mark{width:23px;height:23px;position:relative;margin:8px 0 0 2px;color:var(--primary)}
+[data-season=halloween] .holiday-mark{color:var(--festive)}
+.holiday-mark svg+svg{position:absolute;width:37px;max-width:none;top:-14px;left:-6px;transform:rotate(-12deg)}
+.wordmark:not([data-season=default]) .brand-lockup{display:grid;line-height:1.15;gap:3px}
+.wordmark:not([data-season=default]) .wordmark-text{background-image:linear-gradient(180deg,var(--ice) 35%,var(--festive));background-size:100% 100%}
+.brand-lockup small{font:700 clamp(8px,.72vw,10px)/1.1 system-ui;letter-spacing:.11em;text-transform:uppercase;color:var(--festive)}
+.brand-lockup small:before{content:"✦";margin-right:5px;color:#ffe5a6;display:inline-block;animation:mark-star 3s ease-in-out infinite}
+@keyframes mark-star{50%{transform:rotate(90deg) scale(1.35);opacity:.65}}
+@media(max-width:767px){.holiday-mark{width:19px;height:19px}.holiday-mark svg+svg{width:31px;top:-11px}}
+@media(prefers-reduced-motion:reduce){.brand-lockup small:before{animation:none}}
+@media(prefers-color-scheme:light){html:not(.dark) .wordmark:not([data-season=default]){--ice:var(--foreground);--festive:var(--primary)}}

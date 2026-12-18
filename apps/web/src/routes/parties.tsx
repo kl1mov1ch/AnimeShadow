@@ -251,7 +251,7 @@ function RoomCard({ room, drift }: { room: PartyListing; drift: number }) {
         </div>
       </div>
       <div className="mt-auto flex items-center gap-2 border-t border-[var(--accent-line-soft)] p-3">
-        <span className="flex -space-x-2">
+        <span className="flex flex-wrap gap-5 px-2 py-2">
           {room.faces.map((f) => (
             <CompactAvatarFrame frame={f.avatarFrame} key={f.id}>
               <span title={f.name} className="grid size-7 place-items-center overflow-hidden rounded-full bg-muted text-[10px] font-semibold ring-2 ring-card">

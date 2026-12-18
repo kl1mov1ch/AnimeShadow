@@ -221,9 +221,9 @@ export function SocialLine({
               <rel.icon className="size-3 sm:size-3.5" />
             </span>
             {it.kind === "friends" && data.friendFaces.length > 0 && (
-              <span className="hidden -space-x-2 sm:flex">
+              <span className="hidden gap-4 px-1.5 sm:flex">
                 {data.friendFaces.slice(0, 3).map((f) => (
-                  <CompactAvatarFrame key={f.id} frame={f.avatarFrame}><Face user={f} size={22} /></CompactAvatarFrame>
+                  <CompactAvatarFrame key={f.id} frame={f.avatarFrame}><Face user={f} size={20} /></CompactAvatarFrame>
                 ))}
               </span>
             )}

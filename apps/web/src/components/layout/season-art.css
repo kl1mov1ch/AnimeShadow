@@ -1,6 +1,6 @@
 .festoon {
   position:absolute; top:100%; inset-inline:0; display:flex; justify-content:center;
-  height:32px; overflow:hidden; pointer-events:none; user-select:none;
+  height:38px; overflow:hidden; pointer-events:none; user-select:none;
 }
 .festoon svg { flex:none; }
 .festoon-light { filter:drop-shadow(0 0 3px currentColor); animation: festoon-light 3.8s ease-in-out infinite alternate; }
@@ -13,7 +13,7 @@
   position:absolute; top:-16px; border-radius:50%; background:#ecf8ff;
   aspect-ratio:1; box-shadow:0 0 5px #b4e1ff80; animation:season-fall linear infinite;
 }
-.season-scene[data-season=winter] i:nth-child(7n+1) {
+.season-scene[data-season=winter] i:nth-child(11n+1) {
   border-radius:0; clip-path:polygon(45% 0,55% 0,55% 40%,90% 20%,95% 30%,60% 50%,95% 70%,90% 80%,55% 60%,55% 100%,45% 100%,45% 60%,10% 80%,5% 70%,40% 50%,5% 30%,10% 20%,45% 40%);
 }
 .season-scene[data-season=halloween] { background:linear-gradient(110deg,#772c0755,transparent 50%,#66249d4d); }
@@ -24,11 +24,13 @@
 @keyframes season-fall {
   0% { opacity:0; transform:translate(0,0); }
   10%,80% { opacity:.8; }
-  54% { transform:translate(var(--drift),55dvh) rotate(110deg); }
+  24% { transform:translate(calc(var(--drift)*.7),25dvh) rotate(55deg); }
+  49% { transform:translate(calc(var(--drift)*.3),51dvh) rotate(110deg); }
+  74% { transform:translate(calc(var(--drift)*1.15),77dvh) rotate(185deg); }
   100% { opacity:0; transform:translate(0,104dvh) rotate(240deg); }
 }
 @media (max-width:767px) {
-  .festoon svg { width:150px; height:23px; }
+  .festoon svg { width:150px; height:29px; }
   .season-scene i:nth-child(even) { display:none; }
   .snowbanks { bottom:var(--mobile-nav-space,0px); height:35px; }
 }
@@ -38,3 +40,13 @@ body:has(.site-scenery[data-save-data=true]) .festoon-light { animation:none; }
 @media (prefers-reduced-motion:reduce) {
   .festoon-light,.season-scene i { animation:none; }
 }
+
+.festoon .festoon-defs{position:absolute;width:0;height:0}
+.fir-toy{animation:ornament-sway 4.3s ease-in-out infinite alternate}
+@keyframes ornament-sway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.season-scene[data-season=winter] i:nth-child(3n){filter:blur(1px);background:#d5ecff99}
+.season-scene[data-season=winter] i:nth-child(9n){width:8px!important;filter:blur(2.5px);background:#edfaff99}
+.season-scene[data-season=winter] i:nth-child(5n){box-shadow:10vw -12vh 1px #e9faff73,-8vw 9vh 0 #e9faff88}
+[data-site-header].-translate-y-full .festoon{visibility:hidden}
+body:has(.site-scenery:is([data-paused=true],[data-save-data=true])) :is(.fir-toy,.present-art img,.present-art i){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.fir-toy{animation:none}}

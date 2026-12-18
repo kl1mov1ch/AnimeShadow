@@ -344,7 +344,7 @@ function ProfileModalBody({
               </Chip>
               <Chip tone="bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" icon={HandshakeIcon}>
                 {social.friendFaces.length > 0 && (
-                  <span className="flex -space-x-1.5">
+                  <span className="flex gap-3 px-1 py-1">
                     {social.friendFaces.slice(0, 3).map((f) => (
                       <CompactAvatarFrame frame={f.avatarFrame} key={f.id}>
                         <span className="grid size-4 place-items-center overflow-hidden rounded-full bg-muted text-[8px] font-semibold ring-1 ring-card">

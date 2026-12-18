@@ -744,7 +744,7 @@ function CommentItem({
 function ReplyFaces({ replies }: { replies: Comment[] }) {
   const faces = replies.slice(0, 3);
   return (
-    <span className="flex -space-x-1.5">
+    <span className="flex flex-wrap gap-4 px-1.5 py-1.5">
       {faces.map((r) => (
         <CompactAvatarFrame frame={r.author.avatarFrame} key={r.id} anonymous={r.author.kind !== "user"}>
           <Avatar className="size-5 ring-2 ring-background">
