@@ -601,6 +601,7 @@ export const profileBlockSchema = z.enum(PROFILE_BLOCKS);
 export type ProfileBlock = z.infer<typeof profileBlockSchema>;
 
 export const profileLayoutSchema = z.object({
+  decor: z.enum(["none", "ruby", "ice", "moon", "mix"]).optional(),
   order: z.array(profileBlockSchema),
   hidden: z.array(profileBlockSchema),
   /** Take the accent from the avatar instead of a picked colour. */

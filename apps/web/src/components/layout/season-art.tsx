@@ -1,5 +1,6 @@
 import type { SiteSeason } from "@animeshadow/shared";
 import type { CSSProperties } from "react";
+import { Charm } from "./holiday-charms";
 import "./season-art.css";
 
 const flakes = Array.from({ length: 84 }, (_, i) => ({
@@ -70,6 +71,15 @@ export function SeasonScene({ season }: { season: SiteSeason }) {
   return (
     <div className="season-scene" data-season={season} aria-hidden>
       {flakes.slice(0,season === "winter" ? 84 : 38).map((style, index) => <i key={index} style={style} />)}
+      {season === "winter" && [4, 90, 29, 68, 13, 81].map((left, n) => (
+        <Charm key={n} index={n} falling style={{
+          left: left + "%",
+          animationDuration: (24 + (n * 7) % 13) + "s",
+          animationDelay: -(n * 5 + 3) + "s",
+          "--gust": n % 2 ? "-2.4vw" : "2.4vw",
+          "--diameter": (24 + (n * 11) % 17) + "px",
+        } as CSSProperties} />
+      ))}
       {season === "winter" && <svg className="snowbanks" preserveAspectRatio="none" viewBox="0 0 1200 100">
         <defs>
           <linearGradient id="bank-light" x2="0" y2="1">

@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { HoloAchievementBadge } from "@/components/holo-achievement-badge";
+import { DecorPicker } from "./decor-picker";
 import { CosmeticsPicker } from "@/components/profile/cosmetics-picker";
 import { AvatarFrameCollection } from "@/components/profile/avatar-frame-gallery";
 import { AccentSection, PortabilitySection, PrivacySection, SettingsSearchProvider } from "@/components/profile/profile-settings-extras";
@@ -45,7 +46,7 @@ export type StudioTab = "profile" | "look" | "showcase" | "taste" | "privacy" | 
 
 const SECTIONS: Array<{ id: StudioTab; icon: typeof PaletteIcon; title: string; hint: string }> = [
   { id: "profile", icon: UserRoundIcon, title: "Профиль", hint: "Аватар, обложка, ник, описание, статус" },
-  { id: "look", icon: PaletteIcon, title: "Оформление", hint: "Уровень, рамки и приписки" },
+  { id: "look", icon: PaletteIcon, title: "Оформление", hint: "Рамки, декор, уровень и титулы" },
   { id: "showcase", icon: TrophyIcon, title: "Витрина", hint: "Достижения под вашим именем" },
   { id: "taste", icon: HeartIcon, title: "Вкусы", hint: "Любимые жанры для рекомендаций" },
   { id: "privacy", icon: LockIcon, title: "Приватность", hint: "Кто что видит в профиле" },
@@ -197,13 +198,14 @@ export function ProfileStudio({
                 {tab === "look" && (
                   <div className="flex h-full min-h-0 flex-col gap-3">
                     <div className="flex shrink-0 gap-1 rounded-xl bg-muted/50 p-1">
-                      {[["frames", "Рамки"], ["level", "Уровень"], ["titles", "Титулы"], ...(FEATURES.profileCustomization ? [["color", "Цвет"]] : [])].map(([key = 'frames', title]) => (
+                      {[["frames", "Рамки"], ["decor", "Декор"], ["level", "Уровень"], ["titles", "Титулы"], ...(FEATURES.profileCustomization ? [["color", "Цвет"]] : [])].map(([key = 'frames', title]) => (
                         <button key={key} type="button" aria-pressed={look === key} onClick={() => setLook(key)}
                           className="flex-1 rounded-lg py-2 text-xs font-semibold text-muted-foreground aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm">{title}</button>
                       ))}
                     </div>
                     {look === "frames" ? <AvatarFrameCollection profile={profile} own /> : (
                       <div key={look} className="min-h-0 overflow-y-auto">
+                        {look === "decor" && <DecorPicker profile={profile} />}
                         {look === "level" && <LevelPreview profile={profile} />}
                         {look === "titles" && <CosmeticsPicker profile={profile} />}
                         {look === "color" && FEATURES.profileCustomization && <AccentSection profile={profile} />}

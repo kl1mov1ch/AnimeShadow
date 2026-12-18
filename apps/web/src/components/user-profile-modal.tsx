@@ -31,7 +31,8 @@ import { AvatarFrameRing, ProfileTitleBadge } from "@/components/profile/profile
 import { levelOf } from "@/components/profile/profile-level";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
+import { ProfileLights } from "./layout/holiday-charms";
+import { AnimePoster } from "./anime/anime-poster";
 import { UserTitleBadge } from "@/components/user-title-badge";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale, useT } from "@/i18n";
@@ -123,11 +124,12 @@ export function UserProfileModal({
 
   return (
     <Dialog open={target != null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto overflow-x-hidden border-[color-mix(in_srgb,var(--primary)_30%,transparent)] p-0 sm:max-w-[34rem]">
+      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-3xl border-border/70 bg-card p-0 sm:max-w-[40rem] [&_[data-slot=dialog-close]]:rounded-full [&_[data-slot=dialog-close]]:bg-black/65 [&_[data-slot=dialog-close]]:text-white">
         <DialogHeader className="sr-only">
           <DialogTitle>{data?.displayName ?? target?.preview?.displayName ?? t("profile.title")}</DialogTitle>
           <DialogDescription>{t("comments.viewProfile")}</DialogDescription>
         </DialogHeader>
+        <div className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
         {data ? (
           <ProfileModalBody profile={data} social={social.data} onClose={() => onOpenChange(false)} />
         ) : isError ? (
@@ -135,6 +137,7 @@ export function UserProfileModal({
         ) : (
           <ModalLoading preview={target?.preview} />
         )}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -269,29 +272,27 @@ function ProfileModalBody({
   return (
     <div style={style} className="flex min-w-0 flex-col">
       {/* Top: the banner over the aurora, fading into the card. */}
-      <div className="relative h-28 sm:h-32">
+      <div className="relative isolate h-32 overflow-hidden sm:h-44">
         <Aurora accent={profile.accentColor} className="absolute inset-0" />
         {profile.bannerUrl && (
           <img src={imageSrc(profile.bannerUrl)} alt="" decoding="async" className="absolute inset-0 size-full object-cover" />
         )}
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/25 to-transparent" />
-        <Button asChild variant="secondary" size="sm" className="absolute left-4 top-3.5">
-          <Link to={href} onClick={onClose}>Перейти в профиль<ArrowRightIcon data-icon="inline-end" /></Link>
-        </Button>
+        {!closed && <ProfileLights decor={profile.layout.decor} />}
       </div>
 
-      <div className="relative -mt-14 flex min-w-0 flex-col gap-3.5 px-4 pb-5 sm:px-5">
-        <div className="flex items-end gap-3.5">
+      <div className="relative -mt-11 flex min-w-0 flex-col gap-4 px-4 pb-6 sm:-mt-14 sm:gap-5 sm:px-7">
+        <div className="flex items-center gap-3 pt-1 sm:gap-5">
           <div className="relative shrink-0">
             <AvatarFrameRing frame={profile.avatarFrame} weeklyPlace={profile.weeklyWatchAward?.place} monthlyPlace={profile.monthlyWatchAward?.place} fallback={RANK_RING[profile.rank]}>
-              <div className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary/60 via-fuchsia-500/40 to-sky-500/40 font-display text-3xl text-white">
+              <div className="flex size-[72px] items-center justify-center overflow-hidden sm:size-24 rounded-full bg-gradient-to-br from-primary/60 via-fuchsia-500/40 to-sky-500/40 font-display text-3xl text-white">
                 {profile.avatarUrl ? <img src={imageSrc(profile.avatarUrl)} alt="" className="size-full object-cover" /> : initial}
               </div>
             </AvatarFrameRing>
             <span className={cn("absolute right-1 top-1 size-4 rounded-full ring-4 ring-card", online.dot)} title={online.label} />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-1 pb-1">
-            <h2 className="flex min-w-0 items-center gap-1.5 font-display text-2xl leading-tight">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 pt-10 sm:pt-12">
+            <h2 className="flex min-w-0 items-center gap-1.5 font-display text-xl leading-tight sm:text-2xl">
               <span className="min-w-0 truncate">{profile.displayName}</span>
               {profile.isPro && <ProMark />}
             </h2>
@@ -300,6 +301,8 @@ function ProfileModalBody({
               {!profile.hidden.profile && (
                 <LevelLabel level={level.level} selected={profile.levelEffect} />
               )}
+            </p>
+            <p className="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
               <span className={cn("inline-flex items-center gap-1 font-medium", online.text)}>
                 <span className={cn("size-1.5 rounded-full", online.dot)} />
                 {online.label}
@@ -329,7 +332,7 @@ function ProfileModalBody({
         )}
 
         {/* Connections, each in its own colour. */}
-        <div className="flex flex-wrap gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 border-y border-border/60 py-3 text-xs">
           {social?.hidden ? (
             <Chip tone="text-muted-foreground bg-foreground/[0.05]" icon={LockIcon}>
               подписчики скрыты
@@ -368,7 +371,7 @@ function ProfileModalBody({
         </div>
 
         {/* What to do. */}
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 [&>:first-child]:col-span-full sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:[&>:first-child]:col-auto">
           {own ? (
             <span className="inline-flex h-11 items-center justify-center rounded-xl border border-border/60 text-sm text-muted-foreground">Это вы</span>
           ) : authStatus !== "authenticated" ? (
@@ -433,15 +436,15 @@ function ProfileModalBody({
           </div>
         ) : (
           <>
-            {/* Current rank and its emblem. */}
+            <Heading icon={TrophyIcon}>Уровень и статистика</Heading>
             <div
-              className="flex items-center gap-3 rounded-2xl p-3 ring-1"
+              className="flex items-center gap-4 rounded-2xl px-4 py-3 ring-1"
               style={{
                 background: `linear-gradient(110deg, color-mix(in srgb, ${level.tier.colors[0]} 16%, transparent), transparent 75%)`,
                 ["--tw-ring-color" as string]: `color-mix(in srgb, ${level.tier.colors[0]} 30%, transparent)`,
               }}
             >
-              <LevelBadge info={level} size={44} animated={false} selected={profile.levelEffect} />
+              <LevelBadge info={level} size={44} animated selected={profile.levelEffect} />
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline gap-2 font-display text-base leading-tight" style={{ color: level.tier.colors[0] }}>
                   {level.tier.name}
@@ -469,10 +472,8 @@ function ProfileModalBody({
                 <div className="grid grid-cols-5 gap-2">
                   {profile.favorites.map((anime, i) => (
                     <Link key={anime.id} to={animeHref(anime)} onClick={onClose} viewTransition title={displayTitle(anime)} className="group relative">
-                      <span className="block aspect-[2/3] overflow-hidden rounded-xl bg-muted ring-1 ring-[var(--accent-line-soft)] transition-shadow group-hover:ring-2 group-hover:ring-primary">
-                        {anime.imageUrl && (
-                          <img src={imageSrc(anime.imageUrl)} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
-                        )}
+                      <span className="relative block aspect-[2/3] overflow-hidden rounded-xl bg-muted ring-1 ring-[var(--accent-line-soft)] transition-shadow group-hover:ring-2 group-hover:ring-primary">
+                        <AnimePoster anime={{ id: anime.id, imageUrl: anime.imageUrl, imageLargeUrl: null }} title={displayTitle(anime)} className="group-hover:scale-105" />
                       </span>
                       <span className="absolute left-1 top-1 grid size-5 place-items-center rounded-md bg-black/60 text-[11px] font-bold text-white backdrop-blur-sm">{i + 1}</span>
                     </Link>

@@ -50,3 +50,31 @@ body:has(.site-scenery[data-save-data=true]) .festoon-light { animation:none; }
 [data-site-header].-translate-y-full .festoon{visibility:hidden}
 body:has(.site-scenery:is([data-paused=true],[data-save-data=true])) :is(.fir-toy,.present-art img,.present-art i){animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.fir-toy{animation:none}}
+
+.winter-charm {
+  position:absolute;
+  top:-55px;
+  width:var(--diameter);
+  aspect-ratio:1;
+
+  transform-origin:50% 5%;
+  filter:drop-shadow(0 2px 6px #ffb77155);
+  animation:charm-snowfall linear infinite;
+}
+@keyframes charm-snowfall {
+  0% { transform:translate(0,0) rotate(-12deg);opacity:0 }
+  12% { opacity:.76 }
+  23% { transform:translate(var(--gust),25dvh) rotate(15deg) }
+  49% { transform:translate(0,52dvh) rotate(-11deg);opacity:.5 }
+  74% { transform:translate(var(--gust),79dvh) rotate(12deg) }
+  88% { opacity:.82 }
+  100% { transform:translate(0,calc(100dvh + 100px)) rotate(-9deg);opacity:0 }
+}
+@media (max-width:767px) {
+  .winter-charm { width:22px }
+  .winter-charm:nth-of-type(n+4) { display:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  .winter-charm { animation:none;display:none }
+}
+.site-scenery:is([data-save-data=true],[data-economy=true]) .winter-charm:nth-of-type(n+3){display:none}

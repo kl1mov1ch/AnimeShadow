@@ -30,6 +30,7 @@ import { AnimeRail } from "@/components/anime/anime-rail";
 import { CharacterCard } from "@/components/anime/character-card";
 import { CharacterModal } from "@/components/anime/character-modal";
 import { FranchiseRail } from "@/components/anime/franchise-section";
+import { CoverImage } from "@/components/anime/anime-poster";
 import { PosterFallback } from "@/components/anime/poster-fallback";
 import { CommentsSection } from "@/components/comments/comments-section";
 import { InfoSidebar } from "@/components/anime/episodes-panel";
@@ -349,7 +350,7 @@ function AnimeDetailView({ param }: { param: string }) {
               is a column beside it that wraps under on a phone. */}
           <div
             data-anime-poster
-            className="group mx-auto w-[min(60vw,14rem)] overflow-hidden rounded-2xl bg-muted shadow-2xl shadow-black/40 ring-1 ring-border/60 sm:w-full"
+            className="group relative mx-auto aspect-[2/3] w-[min(60vw,14rem)] overflow-hidden rounded-2xl bg-muted shadow-2xl shadow-black/40 ring-1 ring-border/60 sm:w-full"
           >
             <PosterImage
               key={poster}
@@ -740,18 +741,14 @@ function PosterImage({
     );
   }
   return (
-    <img
+    <CoverImage
       key={image}
       src={image}
       alt={title}
       className="aspect-[2/3] size-full object-cover"
       fetchPriority="high"
       onError={() => setFailed((items) => [...items, image])}
-      onLoad={(event) => {
-        const img = event.currentTarget;
-        if (img.naturalWidth >= img.naturalHeight)
-          setFailed((items) => [...items, image]);
-      }}
+
     />
   );
 }

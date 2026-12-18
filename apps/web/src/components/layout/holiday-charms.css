@@ -1,0 +1,17 @@
+.as-charm{display:block;width:36px;aspect-ratio:1;pointer-events:none;position:absolute}
+.as-charm-face{position:absolute;inset:0;transform-origin:50% 3%;background:url("/celestial/winter-charms.webp") no-repeat;background-size:300% 200%}
+.as-seal{position:absolute;left:29%;top:35%;width:42%;aspect-ratio:1;display:grid;place-items:center;color:#fff4b7;border-radius:50%;box-shadow:0 0 0 1px #ffcd68,0 1px 3px #201324;background:linear-gradient(145deg,#923619,#291228 70%)}
+.profile-lights{position:absolute;inset:0 0 auto;height:44px;pointer-events:none;z-index:1}
+.profile-lights>svg{width:100%;height:100%}
+.profile-lights .as-charm{margin-left:-18px;transform-origin:50% 0;animation:profile-swing 5.2s ease-in-out infinite alternate}
+.profile-lights .as-charm-face{top:var(--length);height:100%}
+.profile-lights .as-charm:before{content:"";position:absolute;left:50%;height:var(--length);border-left:1px solid #ffdc99}
+.profile-lamp{position:absolute;width:5px;height:7px;transform:translate(-50%,-20%);border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor,0 0 10px currentColor;animation:profile-glow 2.4s ease-in-out infinite alternate}
+@keyframes profile-glow{from{opacity:.42}to{opacity:1}}
+@keyframes profile-swing{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.profile-lights-mini{height:20px}
+.profile-lights-mini .as-charm{width:24px;margin-left:-12px}
+.profile-lights-mini .profile-lamp{width:3px;height:4px}
+@media(max-width:600px){.profile-lights:not(.profile-lights-mini){height:29px}.profile-lights:not(.profile-lights-mini) .as-charm{width:29px;margin-left:-14.5px}}
+@media(prefers-reduced-motion:reduce){.profile-lights *{animation:none!important}}
+body:has(.site-scenery:is([data-paused=true],[data-save-data=true])) .profile-lights *{animation-play-state:paused}

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { loadCoverIndex } from "../lib/cover-index.js";
 import sharp from "sharp";
 import { watermark } from "../lib/watermark.js";
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
@@ -184,6 +185,16 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
     return entry.count > MISSES_PER_MINUTE;
   };
   await mkdir(CACHE_DIR, { recursive: true }).catch(() => undefined);
+  const refreshCovers = async () => loadCoverIndex(await fastify.prisma.anime.findMany({
+    select: { id: true, imageUrl: true, imageLargeUrl: true },
+  }));
+  let covers = await refreshCovers().catch(() => (_url: URL, _width: number | null) => ({ urls: [] as URL[], localId: undefined }));
+  const refreshTimer = setInterval(() => {
+    void refreshCovers().then(next => { covers = next; }).catch(() => fastify.log.warn("Cover index refresh failed"));
+  }, 15 * 60_000);
+  refreshTimer.unref();
+  fastify.addHook("onClose", async () => clearInterval(refreshTimer));
+  const shikiLane = limiter(3);
   const upstream = limiter(MAX_UPSTREAM);
   // Decorative gifs (nekos.best) are big and their host can be slow: they
   // get a lane of their own, so a stalled gif never holds up a poster.
@@ -250,17 +261,20 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
   };
 
   const fetchOnce = (target: URL, key: string): Promise<Fetched> =>
-    (target.hostname.endsWith("nekos.best") ? gifLane : upstream)(async () => {
+    (target.hostname.endsWith("nekos.best") ? gifLane : target.hostname.includes("shikimori.") ? shikiLane : upstream)(async () => {
       // Screenshots must yield to the next available frame quickly.
       const screenshot = target.pathname.startsWith("/system/screenshots/");
-      const deadline = screenshot ? 3000 : 10_000;
-      for (let attempt = 0; attempt < (screenshot ? 1 : 2); attempt++) {
+      const short = screenshot || target.hostname.includes("shikimori.") || target.pathname.includes("/anime/cover/") || target.pathname.includes("/poster_images/");
+      const deadline = short ? 3500 : 10_000;
+
+      for (let attempt = 0; attempt < (short ? 1 : 2); attempt++) {
         try {
+          const signal = AbortSignal.timeout(deadline);
           let url = target;
           let response = await fetch(url, {
             redirect: "manual",
             headers: { "user-agent": userAgentFor(url.hostname), accept: "image/*" },
-            signal: AbortSignal.timeout(deadline),
+            signal,
           });
           for (let hop = 0; response.status >= 300 && response.status < 400; hop++) {
             const location = response.headers.get("location");
@@ -271,12 +285,16 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
             response = await fetch(url, {
               redirect: "manual",
               headers: { "user-agent": userAgentFor(url.hostname), accept: "image/*" },
-              signal: AbortSignal.timeout(deadline),
+              signal,
             });
           }
           if (response.ok) {
             const buf = await readCapped(response, MAX_BYTES);
-            if (!buf || buf.length === 0) return { ok: false, status: 502 };
+            if (!buf || buf.length === 0 || (short && !/^image\//i.test(response.headers.get("content-type") ?? ""))) return { ok: false, status: 502 };
+            if (short) {
+              const metadata = await sharp(buf, { limitInputPixels: 32_000_000 }).metadata();
+              if (!metadata.width || !metadata.height || metadata.format === "svg") return { ok: false, status: 502 };
+            }
             const file = join(CACHE_DIR, key);
             await writeFile(`${file}.tmp`, buf)
               .then(() => rename(`${file}.tmp`, file))
@@ -284,13 +302,13 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
             return { ok: true, buf };
           }
           if (response.status === 404 || response.status === 410) return { ok: false, status: 404 };
-          if (!screenshot && attempt === 0 && (response.status === 429 || response.status >= 500)) {
+          if (!short && attempt === 0 && (response.status === 429 || response.status >= 500)) {
             await sleep(700);
             continue;
           }
           return { ok: false, status: 502 };
         } catch {
-          if (!screenshot && attempt === 0) {
+          if (!short && attempt === 0) {
             await sleep(400);
             continue;
           }
@@ -346,6 +364,14 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
     clearInterval(dailyCheck);
   });
 
+  fastify.get<{ Params: { file: string } }>("/posters/:file", async (request, reply) => {
+    const { file } = request.params;
+    if (!/^\d{1,9}\.webp$/.test(file)) return reply.code(404).send();
+    const data = await readFile(join(process.cwd(), "data", "posters", file)).catch(() => null);
+    if (!data?.length) return reply.code(404).send();
+    return reply.type("image/webp").header("cache-control", "public, max-age=86400").send(data);
+  });
+
   fastify.get("/img", async (request, reply) => {
     const raw = (request.query as { u?: string }).u;
     if (!raw) {
@@ -366,7 +392,7 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
       return { error: { code: "BAD_REQUEST", message: "Host not allowed" } };
     }
 
-    const key = createHash("sha1").update(target.toString()).digest("hex");
+
     // ?w=480: a smaller copy (WebP), for thumbnails; ?wm=1: the site's mark
     // burned in (see lib/watermark). Each made once and kept on disk beside
     // the original — a 350 KB frame shown at 240 px wide becomes ~20 KB.
@@ -375,6 +401,19 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
     // ?f=jpg: JPEG instead of WebP — for link previews (some apps don't show WebP there).
     const jpg = q.f === "jpg";
     const width = [240, 360, 480, 640, 960, 1280].find((n) => String(n) === q.w) ?? null;
+    const index = covers(target, width);
+    if (index.localId && !wm && !jpg) {
+      const file = await readFile(join(process.cwd(), "data", "posters", index.localId + ".webp")).catch(() => null);
+      if (file?.length) {
+        return reply.header("content-type", "image/webp")
+          .header("cache-control", "public, max-age=86400")
+          .header("access-control-allow-origin", "*").header("x-cache", "LOCAL").send(file);
+      }
+    }
+    const alternatives = index.urls.filter(allowed);
+    const original = target;
+    target = alternatives.shift() ?? original;
+    const key = createHash("sha1").update(target.href).digest("hex");
     const derived = wm || width != null;
     const derivedFile = join(CACHE_DIR, `${key}${width ? `-w${width}` : ""}${wm ? "-wm" : ""}${jpg && width ? "-jpg" : ""}`);
     if (derived) {
@@ -417,6 +456,37 @@ export const imageRoutes: FastifyPluginAsync = async (fastify) => {
 
     const cached = await readFile(join(CACHE_DIR, key)).catch(() => null);
     if (cached && cached.length > 0) return send(cached, true);
+
+    // Group identical downloads across cards, search, watch pages and SEO.
+    // Failed sources cool down independently, so a failed cover does not poison its backup.
+    if (target !== original) {
+      let charged = false;
+      for (const candidate of [target, ...alternatives]) {
+        const hash = createHash("sha1").update(candidate.href).digest("hex");
+        const miss = missing.get(hash);
+        if (miss && Date.now() - miss < 60_000) continue;
+        if (hash !== key) {
+          const alternate = await readFile(join(CACHE_DIR, hash)).catch(() => null);
+          if (alternate?.length) return send(alternate, true);
+        }
+        let job = inflight.get(hash);
+        if (!job) {
+          if (!charged && overMissBudget(request.ip)) {
+            return reply.code(429).header("retry-after", "60").header("cache-control", "no-store").send();
+          }
+          charged = true;
+          job = fetchOnce(candidate, hash).finally(() => inflight.delete(hash));
+          inflight.set(hash, job);
+        }
+        const result = await job;
+        if (result.ok) return send(result.buf, false);
+        if (missing.size > 5000) missing.clear();
+        missing.set(hash, Date.now());
+      }
+      const stale = await readFile(join(CACHE_DIR, createHash("sha1").update(original.href).digest("hex"))).catch(() => null);
+      if (stale?.length) return send(stale, true);
+      return reply.code(502).header("cache-control", "no-store").send();
+    }
 
     const knownMissing = missing.get(key);
     if (knownMissing && Date.now() - knownMissing < MISSING_TTL_MS) {

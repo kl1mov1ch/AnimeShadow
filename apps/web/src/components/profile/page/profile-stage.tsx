@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { shadowFrame } from "@/lib/avatar-frames";
 import { PresenceDot } from "../identity-extras";
 import { AvatarFrameRing, ProfileTitleBadge } from "../profile-cosmetics";
+import { ProfileLights } from "@/components/layout/holiday-charms";
 import { AvatarFrameGallery } from "../avatar-frame-gallery";
 import { levelOf } from "../profile-level";
 import { BannerEditButtons } from "../profile-media-editor";
@@ -131,9 +132,10 @@ export function ProfileStage({
       <div className="viewer-cover relative overflow-hidden">
         <ProfileBanner url={profile.bannerUrl} accent={profile.accentColor} className="absolute inset-0 h-full" />
         <div aria-hidden className="cover-edge-fade absolute inset-0 bg-gradient-to-t from-background via-background/35 to-background/10" />
+        <ProfileLights decor={profile.layout.decor} />
         {!profile.bannerUrl && <LogoWatermark className="-right-10 top-1/2 size-80 -translate-y-1/2 rotate-6 text-foreground/[0.05]" />}
         {own && (
-          <div className="absolute inset-x-0 top-3 mx-auto flex max-w-[1400px] justify-end px-4 sm:top-4 sm:px-6">
+          <div className="absolute inset-x-0 top-3 z-[2] mx-auto flex max-w-[1400px] justify-end px-4 sm:top-4 sm:px-6">
             <BannerEditButtons media={media} />
           </div>
         )}

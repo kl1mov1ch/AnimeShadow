@@ -874,6 +874,7 @@ function normalizeLayout(layout: ProfileLayout): ProfileLayout {
   return {
     order,
     hidden: [...new Set(layout.hidden)].filter((b) => PROFILE_BLOCKS.includes(b)),
+    ...(layout.decor ? { decor: layout.decor } : {}),
     autoAccent: layout.autoAccent ?? false,
     progressStyle: layout.progressStyle ?? "classic",
     progressMetric: layout.progressMetric ?? "rank",

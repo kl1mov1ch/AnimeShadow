@@ -1,3 +1,4 @@
+import { ProfileLights } from "@/components/layout/holiday-charms";
 import type { FeedEvent, PublicProfile } from "@animeshadow/shared";
 import { AnimePoster } from "@/components/anime/anime-poster";
 import { useMoments } from "@/lib/moments";
@@ -56,7 +57,8 @@ export function OverviewTab({
 
   // A visitor sees no empty showcase, so it takes no room either.
   const top = shown("showcase") && (own || profile.favorites.length > 0) ? (
-    <div id="showcase" className="min-w-0 scroll-mt-32">
+    <div id="showcase" className="relative min-w-0 scroll-mt-32">
+      {profile.layout.decor && profile.layout.decor !== "none" && <div className="relative h-12"><ProfileLights decor={profile.layout.decor} compact /></div>}
       <TopFive profile={profile} own={own} />
     </div>
   ) : null;

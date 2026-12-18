@@ -1,5 +1,5 @@
 import type { AnimeSummary } from "@animeshadow/shared";
-import { useState } from "react";
+import { useState, type ImgHTMLAttributes } from "react";
 import { PosterFallback } from "@/components/anime/poster-fallback";
 import { imageSrc } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -33,42 +33,46 @@ export function AnimePoster({
   className?: string;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState<string | null>(null);
+
   const candidates = [anime.imageLargeUrl, anime.imageUrl].filter((url): url is string => !!url);
   const current = candidates.find((url) => !failed.includes(url));
-  const ready = loaded === current;
+
 
   if (!current) {
     return <PosterFallback title={title} seed={anime.id} />;
   }
 
   return (
+    <CoverImage
+      key={current}
+      src={imageSrc(current, small ? 240 : 480)}
+      alt=""
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : "auto"}
+      onError={() => setFailed((urls) => [...urls, current])}
+      className={className}
+    />
+  );
+}
+
+/** Keep landscape artwork intact. The backdrop reuses the already loaded file. */
+export function CoverImage({ className, alt, ...props }: ImgHTMLAttributes<HTMLImageElement>) {
+  const [shape, setShape] = useState<"loading" | "portrait" | "wide">("loading");
+  return (
     <>
-      {!ready && (
-        <span
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-br from-muted via-muted/60 to-muted"
-        />
+      {shape === "loading" && <span aria-hidden className="absolute inset-0 bg-gradient-to-br from-muted via-muted/60 to-muted motion-safe:animate-pulse" />}
+      {shape === "wide" && (
+        <img aria-hidden alt="" src={props.src} className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-lg" />
       )}
-      <picture>
-        {/* Keep the selected URL on img so a picture source cannot override
-            the fallback when the preferred poster fails. */}
-        <img
-          key={current}
-          src={imageSrc(current, small ? 240 : 480)}
-          alt=""
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
-          fetchPriority={priority ? "high" : "auto"}
-          onLoad={() => setLoaded(current)}
-          onError={() => setFailed((urls) => [...urls, current])}
-          className={cn(
-            "size-full object-cover transition-[transform,opacity] duration-500 motion-reduce:transition-none",
-            ready ? "opacity-100" : "opacity-0",
-            className,
-          )}
-        />
-      </picture>
+      <img {...props} alt={alt ?? ""}
+        onLoad={({ currentTarget: img }) => setShape(img.naturalWidth >= img.naturalHeight ? "wide" : "portrait")}
+        className={cn(
+          "relative size-full object-cover transition-[transform,opacity] duration-500 motion-reduce:transition-none",
+          className,
+          shape === "loading" ? "opacity-0" : "opacity-100",
+          shape === "wide" && "object-contain",
+        )} />
     </>
   );
 }
