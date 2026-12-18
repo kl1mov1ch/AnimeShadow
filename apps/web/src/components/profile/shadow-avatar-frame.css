@@ -464,3 +464,30 @@
   0%, 85%, 100% { opacity: 0; transform: rotate(0) scale(.25); }
   42% { opacity: 1; transform: rotate(90deg) scale(1.25); }
 }
+
+.shadow-avatar-frame[data-frame^="winter-"] { --frame-tempo: 4.5s; }
+.winter-flurries { position:absolute; inset:0; pointer-events:none; }
+.winter-flurries i {
+  position:absolute; width:4%; color:#fff; opacity:0;
+  filter:drop-shadow(0 0 3px var(--frame-accent));
+  animation: winter-rim-snow 3.8s linear infinite;
+}
+.winter-flurries svg { display:block; width:100%; }
+.winter-flurries i:nth-child(1) { left:12%; top:34%; width:6%; }
+.winter-flurries i:nth-child(2) { left:26%; top:11%; animation-delay:-2.2s; }
+.winter-flurries i:nth-child(3) { left:80%; top:61%; animation-delay:-1.6s; }
+.winter-flurries i:nth-child(4) { left:83%; top:30%; width:6%; animation-delay:-3s; }
+.winter-flurries i:nth-child(5) { left:65%; top:78%; animation-delay:-.8s; }
+.winter-flurries i:nth-child(6) { left:11%; top:60%; animation-delay:-2.5s; }
+@keyframes winter-rim-snow {
+  0% { opacity:0; transform:translate(30%,-160%) rotate(-50deg); }
+  30%,65% { opacity:.9; }
+  100% { opacity:0; transform:translate(-45%,170%) rotate(80deg); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .shadow-avatar-frame[data-playing="true"][data-frame^="winter-"] .shadow-avatar-frame__mask::after {
+    content:""; position:absolute; inset:-30%;
+    background:conic-gradient(transparent 8%,#fff9 11%,transparent 16%,transparent 62%,var(--frame-accent) 70%,transparent 78%);
+    opacity:.45; mix-blend-mode:screen; animation:shadow-rim 6.8s linear infinite;
+  }
+}

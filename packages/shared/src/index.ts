@@ -46,3 +46,4 @@ export function slugify(input: string): string {
     .slice(0, 80);
   return slug || "anime";
 }
+export * from "./season.js";

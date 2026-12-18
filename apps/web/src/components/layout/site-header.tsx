@@ -39,6 +39,8 @@ import {
 } from "@/components/layout/install-app-button";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { RandomRoll } from "@/components/layout/random-roll";
+import { useSiteSeason } from "@/lib/site-season";
+import { Festoon } from "./season-art";
 import { SearchBox } from "@/components/layout/search-box";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { RewardsWaiting, UserMenu } from "@/components/layout/user-menu";
@@ -127,6 +129,7 @@ export function SiteHeader() {
     setOverlayLocks((count) => count + 1);
     return () => setOverlayLocks((count) => Math.max(0, count - 1));
   }, []);
+  const season = useSiteSeason().data?.season ?? "default";
   const navRef = useRef<HTMLElement | null>(null);
   const scrolled = useScrolled();
   const { down, nearTop } = useScrollDirection(96, menuOpen || overlayLocks > 0);
@@ -168,6 +171,7 @@ export function SiteHeader() {
           tuckAway && "-translate-y-full shadow-none",
         )}
       >
+        <Festoon season={season} />
         <span
           aria-hidden
           className={cn(
@@ -271,7 +275,7 @@ export function SiteHeader() {
                 className="mr-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2 text-[12px] font-semibold text-foreground min-[440px]:px-2.5 md:hidden"
               >
                 <LogoGlyph className="size-4 text-primary" />
-                <span className="hidden min-[440px]:inline">10 рамок в подарок</span>
+                <span className="hidden min-[440px]:inline">20 рамок в подарок</span>
               </Link>
             )}
             <NotificationBell className="md:hidden" />
@@ -494,7 +498,7 @@ function MobileMenu({
               <Button asChild className="flex-1" onClick={onNavigate}>
                 <Link to="/register">
                   <UserPlusIcon />
-                  Забрать 10 рамок
+                  Забрать 20 рамок
                 </Link>
               </Button>
             </div>

@@ -2,6 +2,7 @@ import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ADMIN_MAIL_RETENTION_DAYS, type AdminMailEvent, type AdminToday } from "@animeshadow/shared";
 import { RefreshCwIcon } from "lucide-react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { AdminSeason } from "@/components/admin/admin-season";
 import { AdminComments } from "@/components/admin/admin-comments";
 import { AdminPartiesTab } from "@/components/admin/admin-parties";
 import { AdminPro } from "@/components/admin/admin-pro";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { watchTimeLabel } from "@/lib/watch-leaderboard";
 
 const tabs = [
-  ["overview", "Сегодня"], ["mail", "Письма"], ["users", "Пользователи"],
+  ["overview", "Сегодня"], ["season", "Оформление"], ["mail", "Письма"], ["users", "Пользователи"],
   ["pro", "Премиум"], ["comments", "Комментарии"], ["reports", "Жалобы"], ["parties", "Комнаты"],
 ] as const;
 
@@ -64,6 +65,7 @@ function AdminPanel() {
       </nav>
       <div className="min-w-0" key={tab}>
         {tab === "overview" && <Today />}
+        {tab === "season" && <AdminSeason />}
         {tab === "mail" && <Mail />}
         {tab === "users" && <AdminUsers />}
         {tab === "pro" && <AdminPro />}

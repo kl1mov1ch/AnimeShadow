@@ -17,6 +17,7 @@ import { httpRequestDuration, httpRequestsTotal } from "./lib/metrics.js";
 import authPlugin from "./plugins/auth.js";
 import prismaPlugin from "./plugins/prisma.js";
 import servicesPlugin from "./plugins/services.js";
+import { createSeasonRoutes } from "./routes/site-season.js";
 import { adminRoutes } from "./routes/admin.js";
 import { analyticsRoutes } from "./routes/analytics.js";
 import { animeRoutes } from "./routes/anime.js";
@@ -231,6 +232,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await api.register(collectionRoutes);
       await api.register(analyticsRoutes);
       await api.register(adminRoutes);
+      await api.register(createSeasonRoutes());
       await api.register(seoRoutes);
       await api.register(tvRoutes);
       await api.register(heroRoutes);

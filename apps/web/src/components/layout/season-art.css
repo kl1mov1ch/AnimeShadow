@@ -1,0 +1,40 @@
+.festoon {
+  position:absolute; top:100%; inset-inline:0; display:flex; justify-content:center;
+  height:32px; overflow:hidden; pointer-events:none; user-select:none;
+}
+.festoon svg { flex:none; }
+.festoon-light { filter:drop-shadow(0 0 3px currentColor); animation: festoon-light 3.8s ease-in-out infinite alternate; }
+@keyframes festoon-light { from { opacity:.48; } to { opacity:1; } }
+.season-scene {
+  position:absolute; inset:0; overflow:hidden; pointer-events:none;
+  background:linear-gradient(110deg,#13396242,transparent 35%,transparent 72%,#142c524a);
+}
+.season-scene i {
+  position:absolute; top:-16px; border-radius:50%; background:#ecf8ff;
+  aspect-ratio:1; box-shadow:0 0 5px #b4e1ff80; animation:season-fall linear infinite;
+}
+.season-scene[data-season=winter] i:nth-child(7n+1) {
+  border-radius:0; clip-path:polygon(45% 0,55% 0,55% 40%,90% 20%,95% 30%,60% 50%,95% 70%,90% 80%,55% 60%,55% 100%,45% 100%,45% 60%,10% 80%,5% 70%,40% 50%,5% 30%,10% 20%,45% 40%);
+}
+.season-scene[data-season=halloween] { background:linear-gradient(110deg,#772c0755,transparent 50%,#66249d4d); }
+.season-scene[data-season=halloween] i { background:#ff8a36; box-shadow:0 0 7px #ff692e; animation-direction:reverse; }
+.site-scenery:has([data-season=halloween]) .scenery-moon { filter:hue-rotate(41deg) saturate(1.4); }
+.site-scenery:has([data-season=winter]) .scenery-moon { filter:hue-rotate(238deg) saturate(.7); }
+.snowbanks { position:absolute; bottom:0; width:100%; height:clamp(50px,7vw,100px); opacity:.82; }
+@keyframes season-fall {
+  0% { opacity:0; transform:translate(0,0); }
+  10%,80% { opacity:.8; }
+  54% { transform:translate(var(--drift),55dvh) rotate(110deg); }
+  100% { opacity:0; transform:translate(0,104dvh) rotate(240deg); }
+}
+@media (max-width:767px) {
+  .festoon svg { width:150px; height:23px; }
+  .season-scene i:nth-child(even) { display:none; }
+  .snowbanks { bottom:var(--mobile-nav-space,0px); height:35px; }
+}
+body:has(.site-scenery[data-paused=true]) [data-site-header] .festoon-light { animation-play-state:paused; }
+body:has(.site-scenery[data-save-data=true]) .festoon-light { animation:none; }
+.site-scenery[data-economy=true] .season-scene i:nth-child(3n) { display:none; }
+@media (prefers-reduced-motion:reduce) {
+  .festoon-light,.season-scene i { animation:none; }
+}

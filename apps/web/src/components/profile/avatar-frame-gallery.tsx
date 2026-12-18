@@ -49,6 +49,7 @@ import "./avatar-frame-gallery.css";
 type GalleryProps = { profile: PublicProfile; own?: boolean; className?: string };
 const FRAME_COLLECTIONS = [
   { id: "all", name: "Все" },
+  { id: "winter", name: "Новый год" },
   { id: "anime", name: "Аниме" },
   { id: "brand", name: "AnimeShadow" },
   { id: "halloween", name: "Хэллоуин" },

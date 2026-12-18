@@ -1,3 +1,5 @@
+import { useSiteSeason } from "@/lib/site-season";
+import { SeasonScene } from "./season-art";
 import { type CSSProperties, useEffect, useRef } from "react";
 
 // Four star profiles and five trails, appearing in sequence.
@@ -11,6 +13,7 @@ const METEORS = Array.from({ length: 20 }, (_, i) => ({
 } as CSSProperties));
 
 export default function SiteBackground() {
+  const season = useSiteSeason().data?.season ?? "default";
   const scene = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scene.current;
@@ -54,10 +57,11 @@ export default function SiteBackground() {
         <source srcSet="/celestial/dragon-moon.webp" type="image/webp" />
         <img src="/celestial/dragon-moon.png" alt="" decoding="async" />
       </picture>
-      <div className="scenery-showers">
+      {season === "default" && <div className="scenery-showers">
         {METEORS.map((style, i) => <i key={i} style={style} />)}
-      </div>
+      </div>}
       <div className="scenery-content-shade" />
+      <SeasonScene season={season} />
     </div>
   );
 }
