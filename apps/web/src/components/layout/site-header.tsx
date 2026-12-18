@@ -180,7 +180,7 @@ export function SiteHeader() {
           )}
         />
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4 lg:gap-5">
-          <Wordmark textClassName="max-md:text-[0.79rem]" />
+          <Wordmark mascot textClassName="max-md:text-[0.79rem]" />
 
           {/* The sections, as icons: the one you're in shows its name, the
             others open theirs under the pointer — the bar stays short and
@@ -237,7 +237,7 @@ export function SiteHeader() {
           {/* Search sits against the icons on the right: as wide as the room
             between them and the sections allows (fewer sections — wider and
             further right; more — narrower), and it grows while in use. */}
-          <div className="header-search ml-auto hidden min-w-[11rem] flex-1 basis-0 md:block md:max-w-[26rem] xl:max-w-[30rem] focus-within:md:max-w-[34rem]">
+          <div className="header-search ml-auto hidden min-w-[7rem] xl:min-w-[11rem] flex-1 basis-0 md:block md:max-w-[26rem] xl:max-w-[30rem] focus-within:md:max-w-[34rem]">
             <SearchBox />
           </div>
 
@@ -272,10 +272,10 @@ export function SiteHeader() {
                 to="/register"
                 aria-label="Зарегистрироваться"
                 title="Зарегистрироваться"
-                className="mr-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2 text-[12px] font-semibold text-foreground min-[440px]:px-2.5 md:hidden"
+                className="mr-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2 text-[12px] font-semibold text-foreground min-[480px]:px-2.5 md:hidden"
               >
                 <LogoGlyph className="size-4 text-primary" />
-                <span className="hidden min-[440px]:inline">20 рамок в подарок</span>
+                <span className="hidden min-[480px]:inline">20 рамок в подарок</span>
               </Link>
             )}
             <NotificationBell className="md:hidden" />

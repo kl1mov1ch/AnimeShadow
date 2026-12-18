@@ -2,6 +2,7 @@ import { useSiteSeason } from "@/lib/site-season";
 import "./season-logo.css";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { Samurai } from "./samurai";
 import { LogoGlyph } from "./logo-glyph";
 import { SlicedGlyph } from "./sliced-glyph";
 
@@ -17,9 +18,11 @@ import { SlicedGlyph } from "./sliced-glyph";
 export function Wordmark({
   size = "md",
   effect = "shine",
+  mascot = false,
   className,
   textClassName,
 }: {
+  mascot?: boolean;
   size?: "md" | "lg";
   effect?: "shine" | "slice";
   className?: string;
@@ -64,6 +67,7 @@ export function Wordmark({
       <span aria-hidden className="brand-lockup"><span className={cn("wordmark-text", textClassName)}>
         AnimeShadow
       </span>{season !== "default" && <small>{subtitle}</small>}</span>
+      {mascot && <span className="header-companion"><Samurai branded /></span>}
     </Link>
   );
 }

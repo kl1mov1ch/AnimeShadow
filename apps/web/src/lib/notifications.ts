@@ -22,6 +22,7 @@ export function useUnreadNotifications() {
 }
 
 export interface SiteUpdate {
+  theme?: "winter";
   id: string;
   date: string;
   title: string;

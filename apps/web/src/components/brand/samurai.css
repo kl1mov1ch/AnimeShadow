@@ -1,0 +1,36 @@
+.as-samurai {
+  display:block;position:relative;width:100%;pointer-events:none;aspect-ratio:1;
+  filter:drop-shadow(0 0 0.1em #d4315c66); transform-origin:50% 100%;
+  animation:samurai-bob 5s ease-in-out infinite;
+}
+.as-samurai>img {display:block;width:100%;height:100%}
+.samurai-eye {
+  position:absolute;top:60.4%;left:21%;width:14.8%;height:15.8%;
+  overflow:hidden;border-radius:50%;background:#fff8ee;border:1px solid #140f18;
+  box-shadow:inset 0 1px 2px #3e285342;
+}
+.samurai-eye:last-child {left:63%}
+.samurai-eye:before {
+  content:"";position:absolute;inset:11%;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,white 0 13%,transparent 15%),radial-gradient(circle at 70% 69%,#ffffffcc 0 6%,transparent 8%),linear-gradient(#05040b 55%,#5f3333);
+  transform:translate(var(--eye-x,0%),var(--eye-y,0%));transition:transform 90ms ease-out;
+}
+.samurai-eye:after {content:"";position:absolute;inset:0;background:#81d6ae;border-bottom:1px solid #261624;animation:samurai-blink 5.7s infinite}
+@keyframes samurai-blink {0%,91%,95%,100%{transform:translateY(-110%)}93%{transform:translateY(0)}}
+@keyframes samurai-bob {0%,100%{transform:rotate(-2deg)}50%{transform:translateY(-4%) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce) {
+  .as-samurai {animation:none}
+  .samurai-eye:after {display:none}
+}
+.samurai-crest {
+  position:absolute;display:grid;place-items:center;top:10.4%;left:41.5%;width:16.5%;aspect-ratio:1;
+  background:linear-gradient(145deg,#bd2146,#520f30);color:#ffe5a0;border:1px solid #ffd988;border-radius:50%;
+}
+.header-companion{width:48px;display:block;align-self:flex-end;margin:6px 0 -2px 3px}
+.header-companion .as-samurai{filter:drop-shadow(0 1px 4px #ff406540)}
+.header-companion .samurai-eye{border-width:.6px}
+.header-companion .samurai-crest{border-width:.5px}
+@media(max-width:1199px){.header-companion{width:40px;margin-left:0}}
+@media(max-width:480px){.header-companion{width:34px}}
+@media(max-width:359px){.header-companion{width:30px}}
+@media(prefers-reduced-motion:reduce){.samurai-eye:before{transition:none}}

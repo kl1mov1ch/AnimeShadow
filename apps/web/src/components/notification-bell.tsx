@@ -1,3 +1,6 @@
+import { Samurai } from "./brand/samurai";
+import { ProfileLights } from "./layout/holiday-charms";
+import { GiftIcon, SnowflakeIcon, SparklesIcon, ImageIcon, PaletteIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { AppNotification } from "@animeshadow/shared";
 import { BellIcon, CheckCheckIcon, PlayIcon, Trash2Icon, XIcon } from "lucide-react";
@@ -178,14 +181,15 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
             {historyError && <p className="p-2 text-xs">Не удалось загрузить обновления. Откройте уведомления позже.</p>}
             {history?.updates.map((entry) => (
               <button key={entry.id} type="button" onClick={() => showUpdate(entry)}
-                className="flex w-full items-center gap-2 rounded-lg p-1.5 text-left hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary">
-                <img src={entry.art} alt="" className="size-11 shrink-0" />
+                className={cn("flex w-full items-center gap-2 rounded-lg p-1.5 text-left hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-primary",entry.theme === "winter" && "mb-1 border border-rose-300/20 bg-gradient-to-r from-rose-500/15 to-indigo-500/10 py-2")}>
+                {entry.theme === "winter" ? <span className="w-14 shrink-0"><Samurai branded /></span> : <img src={entry.art} alt="" className="size-11 shrink-0" />}
                 <span className="min-w-0 text-[13px] font-semibold">
                   <span className="mb-0.5 flex items-center gap-2 text-[11px] font-normal text-muted-foreground">
                     {entry.date.split("-").reverse().join(".")}
                     {entry.id === release && fresh && <span className="font-semibold text-primary">Новое</span>}
                   </span>
                   {entry.title}
+                  {entry.theme === "winter" && <span className="mt-1 block text-xs font-medium text-primary">10 рамок и 4 набора игрушек →</span>}
                 </span>
               </button>
             ))}
@@ -226,7 +230,7 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
       </PopoverContent>
     </Popover>
     <Dialog open={!!detail} onOpenChange={(value) => { if (!value) setDetail(null); }}>
-      {detail && <DialogContent className="gap-0 overflow-y-auto p-0 sm:max-w-[30rem]">
+      {detail?.theme === "winter" ? <WinterLetter entry={detail} close={() => setDetail(null)} /> : detail && <DialogContent className="gap-0 overflow-y-auto p-0 sm:max-w-[30rem]">
         <div className="relative isolate overflow-hidden rounded-t-2xl bg-card px-5 pb-5 pt-6">
           <img src="/celestial/milky-way.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-25" />
           <img src={detail.art} alt="" className="mb-2 size-16" />
@@ -242,5 +246,45 @@ export function NotificationBell({ className, children, side, onOpenChange }: { 
       </DialogContent>}
     </Dialog>
     </>
+  );
+}
+
+const winterIcons = [GiftIcon, SnowflakeIcon, SparklesIcon, ImageIcon];
+function WinterLetter({ entry, close }: { entry: SiteUpdate; close: () => void }) {
+  return (
+    <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-3xl border-rose-300/20 bg-[#10101e] p-0 text-white sm:max-w-[32rem] [&_[data-slot=dialog-close]]:rounded-full [&_[data-slot=dialog-close]]:bg-black/65 [&_[data-slot=dialog-close]]:text-white">
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
+        <div className="relative isolate overflow-hidden bg-gradient-to-t from-[#10101e] via-[#20142c] to-indigo-950">
+          <img alt="" src="/celestial/milky-way.webp" className="absolute inset-0 -z-10 size-full object-cover opacity-45" />
+          <div className="absolute inset-x-0 top-0 right-12"><ProfileLights decor="mix" compact /></div>
+          <div className="flex items-end justify-between gap-1 bg-gradient-to-t from-[#10101e] to-transparent px-4 pt-14 sm:px-6">
+            <div className="min-w-0 pb-3">
+              <DialogDescription className="text-[11px] font-medium text-[#ffc786]">{entry.date.split("-").reverse().join(".")} · Обновление</DialogDescription>
+              <DialogTitle className="mt-1 font-display text-base min-[370px]:text-xl leading-tight tracking-tight sm:text-[27px]">{entry.title}</DialogTitle>
+            </div>
+            <span className="w-[30%] max-w-32 shrink-0"><Samurai branded /></span>
+          </div>
+        </div>
+        <div className="mx-4 flex items-center justify-evenly gap-1 rounded-2xl border border-white/10 bg-gradient-to-br from-rose-500/10 to-indigo-500/15 py-3 sm:mx-6" aria-hidden>
+          {["kitsune","okami","ribbon","moon","chime"].map(name =>
+            <img key={name} alt="" src={`/frames/winter-${name}-thumb.webp`} className="aspect-square w-[17%] max-w-[70px] object-contain" />
+          )}
+        </div>
+        <dl className="space-y-4 p-4 sm:px-6">
+          {entry.changes.map(([label, text], i) => {
+            const Icon = winterIcons[i] ?? SparklesIcon;
+            return <div key={label} className="relative pl-9">
+              <dt className="text-sm font-bold"><Icon className="absolute left-0 top-0 size-6 rounded-lg bg-rose-400/10 p-1 text-[#ff829f]" />{label}</dt>
+              <dd className="mt-1 text-[13px] leading-relaxed text-[#c7c7d9]">{text}</dd>
+            </div>;
+          })}
+        </dl>
+      </div>
+      <div className="shrink-0 border-t border-white/10 px-4 py-3 sm:px-6">
+        <Link to="/profile?studio=look" onClick={close} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#ff5576] px-2 text-center text-sm font-bold text-[#200916] transition-colors hover:bg-[#ff839b]">
+          <PaletteIcon className="size-4 shrink-0" />Перейти в оформление профиля
+        </Link>
+      </div>
+    </DialogContent>
   );
 }
