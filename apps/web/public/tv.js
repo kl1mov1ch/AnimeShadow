@@ -348,6 +348,11 @@
     if (video && (key === 412 || key === 417)) { event.preventDefault(); seek(key === 412 ? -30 : 30); return; }
     if (key === 10009 || key === 27 || key === 461 || key === 8 && active.tagName !== 'INPUT') { event.preventDefault(); if (picker && !picker.hidden) { closePicker(); return; } if (isExpanded()) { fullscreen(); return; } if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (player) location.href = '/tv'; else history.back(); return; }
     if (video && active === video && (key === 13 || key === 37 || key === 39)) { event.preventDefault(); if (key === 13) toggle(); else seek(key === 37 ? -10 : 10); return; }
+    if (key === 13 && active && (active.tagName === 'A' || active.tagName === 'BUTTON') && !active.disabled) {
+      event.preventDefault();
+      if (!event.repeat) active.click();
+      return;
+    }
     if (key < 37 || key > 40) return;
     var scope = picker && !picker.hidden ? picker : isExpanded() ? screen : document;
     var nodes = Array.prototype.slice.call(scope.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,video'));
