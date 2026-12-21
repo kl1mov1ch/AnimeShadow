@@ -1,3 +1,4 @@
+import { KodikControls } from "@/components/anime/kodik-controls";
 import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { AnimeDetail, WatchResponse, WatchSource } from "@animeshadow/shared";
 import type { StudioId } from "@animeshadow/shared";
@@ -3081,6 +3082,7 @@ function Player({
   // used to sit past this line.
   if (!displaySource) return null;
 
+  const kodikAppearance = displaySource.format === "iframe" && !useOwn;
   const searching = winnerId == null && racePool.length > 0;
   const exhausted = winnerId == null && racePool.length === 0;
   // Auto-retry is the offered fix when everything's failed — the raw list is
@@ -3289,6 +3291,7 @@ function Player({
     <div
       ref={containerRef}
       className="watch-panel flex w-full min-w-0 flex-col gap-2.5"
+      data-kodik-player={kodikAppearance || undefined}
     >
       {/* Current pick, one line — the episode control lives right in it
           (only for signed-in viewers: nothing persists otherwise, so a
@@ -3296,7 +3299,10 @@ function Player({
           instead of floating on its own row above the player. One card
           instead of bare text/buttons on the page background, so the whole
           row reads as a single control bar. */}
-      <div className="watch-toolbar flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/60 p-2 text-sm sm:px-3">
+      <div className={cn(
+        "watch-toolbar flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/60 p-2 text-sm sm:px-3",
+        kodikAppearance && "border-primary/25 bg-gradient-to-r from-primary/10 via-card/90 to-card/70",
+      )}>
         {(canUseOwn || canUseProvider) && (
           <PlayerSwitch
             useOwn={useOwn}
@@ -3468,14 +3474,26 @@ function Player({
           drops under the video with a height of its own — stacking it full
           height would push the next section off the screen entirely. */}
       <div className="grid min-w-0 gap-2.5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-stretch">
-      {/* Kodik keeps its own controls inside the picture; the site adds
-          nothing under it. Our own bar exists only in our own player. */}
       <div className="flex min-w-0 flex-col">
+      {kodikAppearance && (
+        <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-xl border border-b-0 border-primary/25 bg-gradient-to-r from-[#291621] via-[#181423] to-[#13111c] px-3 py-2.5 text-white sm:px-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#ff849c]/30 bg-[#ff6380]/15 text-[#ffa7b7]">
+            <LogoGlyph className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-sm font-bold">Kodik на AnimeShadow</p>
+            <p className="truncate text-xs text-[#e1c4d2]">Серия {episode} · {dubName(displaySource.title)}</p>
+          </div>
+          {!authed && <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[#ffe0e8]">Без входа</span>}
+        </header>
+      )}
       <div
         className={cn(
           "player-box relative aspect-video overflow-hidden border bg-black",
           // Edge to edge on a phone: every pixel of width is picture.
           "w-full min-w-0 rounded-xl",
+          kodikAppearance && "rounded-t-none border-primary/25 shadow-[0_12px_42px_-20px_var(--primary)]",
+          kodikAppearance && winnerIsKodik && kodikFrame && "rounded-b-none",
         )}
       >
         {/* Folded away — into a window outside the browser, or a small one
@@ -3512,6 +3530,9 @@ function Player({
           </div>
         )}
       </div>
+      {kodikAppearance && winnerIsKodik && kodikFrame && (
+        <KodikControls key={`${winnerId}:${episode}:${attempt}`} frame={kodikFrame} />
+      )}
       </div>
 
         <div className="relative min-w-0">
