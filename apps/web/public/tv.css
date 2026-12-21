@@ -124,3 +124,16 @@ body.tv-playing { overflow:hidden; }
 @media(prefers-reduced-motion:reduce){ #screen.expanded .tv-controls { transition:none; } }
 
 .tv-offer small { color:#d5c9e2; font-size:15px; }
+
+.timeline #progress[type="range"] {
+  flex:1; min-width:0; min-height:14px; height:14px; margin:0 6px 0 18px; padding:0;
+  -webkit-appearance:none; appearance:none; border:0; border-radius:999px;
+  background:#363647 linear-gradient(#ff7391,#ff7391) no-repeat; background-size:0 100%; cursor:pointer;
+}
+.timeline #progress[type="range"]:disabled { opacity:.5; cursor:default; }
+.timeline #progress[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance:none; appearance:none; width:24px; height:24px; background:#fff;
+  border:3px solid #ff5576; border-radius:50%;
+}
+.timeline #progress[type="range"]::-moz-range-thumb { width:20px; height:20px; background:#fff; border:3px solid #ff5576; border-radius:50%; }
+.timeline #progress[type="range"]:focus { outline-offset:8px; }

@@ -12,6 +12,7 @@
   var screen = document.getElementById('screen'), picker = document.getElementById('picker-dialog');
   var returnFocus = null, segments = [], recovery = 0, pendingResume = null, started = false;
   var controlsTimer = null, nativeScreen = false;
+  var timeline = null, scrubbing = false;
   function accountToken() {
     try {
       var session = JSON.parse(localStorage.getItem('animeshadow.auth.v1') || 'null');
@@ -100,8 +101,15 @@
     if (!part && document.activeElement === skip) document.getElementById('toggle').focus();
     skip.hidden = !part;
     if (part) skip.textContent = part.kind === 'ed' ? 'Пропустить эндинг' : part.kind === 'recap' ? 'Пропустить повтор' : 'Пропустить опенинг';
-    document.getElementById('clock').textContent = clock(video.currentTime) + ' / ' + clock(isFinite(video.duration) ? video.duration : 0);
-    document.getElementById('progress').value = isFinite(video.duration) && video.duration > 0 ? video.currentTime/video.duration*100 : 0;
+    var duration = isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+    timeline.disabled = !duration;
+    timeline.max = duration || 1;
+    if (!scrubbing) timeline.value = duration ? video.currentTime : 0;
+    var time = Number(timeline.value);
+    var timestamp = clock(time) + ' / ' + clock(duration);
+    document.getElementById('clock').textContent = timestamp;
+    timeline.setAttribute('aria-valuetext', timestamp);
+    timeline.style.backgroundSize = (duration ? time / duration * 100 : 0) + '% 100%';
     document.getElementById('toggle').textContent = video.paused ? '▶ Смотреть' : 'Ⅱ Пауза';
   }
   function stop() { requestId++; window.clearTimeout(watchdog); if (engine) { engine.destroy(); engine = null; } video.pause(); video.removeAttribute('src'); video.load(); }
@@ -173,7 +181,13 @@
     xhr.onerror = xhr.ontimeout = function () { loading = false; load.disabled = false; message('Нет ответа сервера. Проверьте соединение и повторите.'); };
     xhr.send();
   }
-  function seek(delta) { if (isFinite(video.duration)) video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta)); }
+  function seekTo(time) {
+    if (!isFinite(time) || !isFinite(video.duration) || video.duration <= 0) return;
+    video.currentTime = Math.max(0, Math.min(video.duration, time));
+    showControls();
+    updateControls();
+  }
+  function seek(delta) { seekTo(video.currentTime + delta); }
   function toggle() { if (!video.currentSrc && !engine) { start(); return; } if (video.paused) play(); else video.pause(); }
   function next() { if (episode.selectedIndex < episode.options.length - 1) { episode.selectedIndex++; start(); } else message('Это последняя доступная серия в этой озвучке.'); }
   function isExpanded() { return screen && screen.classList.contains('expanded'); }
@@ -181,10 +195,15 @@
   function showControls() {
     window.clearTimeout(controlsTimer);
     screen.classList.remove('controls-idle');
-    if (!isExpanded() || video.paused || !picker.hidden) return;
+    if (!isExpanded() || video.paused || !picker.hidden || scrubbing) return;
     controlsTimer = window.setTimeout(function () {
+      if (video.paused || !picker.hidden || scrubbing) return;
       var controls = screen.querySelector('.tv-controls');
-      if (!controls.contains(document.activeElement) && !video.paused && picker.hidden) screen.classList.add('controls-idle');
+      if (controls.contains(document.activeElement)) {
+        video.focus();
+        window.clearTimeout(controlsTimer);
+      }
+      screen.classList.add('controls-idle');
     }, 4200);
   }
   function setFullscreen(expanded) {
@@ -224,11 +243,38 @@
     }
   }
   if (video) {
+    var progress = document.getElementById('progress');
+    timeline = document.createElement('input');
+    timeline.id = 'progress';
+    timeline.type = 'range';
+    timeline.min = '0';
+    timeline.max = '1';
+    timeline.step = 'any';
+    timeline.value = '0';
+    timeline.disabled = true;
+    timeline.setAttribute('aria-label', 'Перемотка серии');
+    progress.parentNode.replaceChild(timeline, progress);
+    timeline.addEventListener('input', function () {
+      scrubbing = true;
+      showControls();
+      updateControls();
+    });
+    timeline.addEventListener('change', function () {
+      scrubbing = false;
+      seekTo(Number(timeline.value));
+    });
+    timeline.addEventListener('blur', function () {
+      if (!scrubbing) return;
+      scrubbing = false;
+      showControls();
+      updateControls();
+    });
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
     video.addEventListener('playing', showControls);
     video.addEventListener('pause', showControls);
     screen.addEventListener('mousemove', showControls);
+    screen.addEventListener('touchstart', showControls);
     screen.addEventListener('focusin', showControls);
     document.getElementById('tv-show-login').onclick = function () {
       var login = document.getElementById('tv-login');
@@ -282,8 +328,18 @@
   // Spatial navigation follows actual positions; it also works on the search form and player controls.
   document.addEventListener('keydown', function (event) {
     var key = event.keyCode, active = document.activeElement;
+    var controlsWereHidden = isExpanded() && screen.classList.contains('controls-idle');
     if (isExpanded()) showControls();
-    if (active && active.tagName === 'INPUT' && key !== 10009 && key !== 27 && key !== 461) return;
+    if (active === timeline && (key === 37 || key === 39)) {
+      event.preventDefault();
+      seek(key === 37 ? -10 : 10);
+      return;
+    }
+    if (active && active !== timeline && active.tagName === 'INPUT' && key !== 10009 && key !== 27 && key !== 461) return;
+    if (controlsWereHidden && active === video && key === 13) {
+      event.preventDefault();
+      return;
+    }
     if (active && active.tagName === 'SELECT') {
       if (key === 38 || key === 40) return;
       if (key === 13) { event.preventDefault(); document.getElementById('start').focus(); return; }
@@ -294,7 +350,7 @@
     if (video && active === video && (key === 13 || key === 37 || key === 39)) { event.preventDefault(); if (key === 13) toggle(); else seek(key === 37 ? -10 : 10); return; }
     if (key < 37 || key > 40) return;
     var scope = picker && !picker.hidden ? picker : isExpanded() ? screen : document;
-    var nodes = Array.prototype.slice.call(scope.querySelectorAll('a[href],button:not([disabled]),input,select,video'));
+    var nodes = Array.prototype.slice.call(scope.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,video'));
     nodes = nodes.filter(function (el) { return el.getBoundingClientRect().width > 0 && (!el.closest || !el.closest('[hidden]')); });
     if (!active || nodes.indexOf(active) < 0) { if (nodes[0]) nodes[0].focus(); event.preventDefault(); return; }
     var from = active.getBoundingClientRect(), x = from.left + from.width / 2, y = from.top + from.height / 2, best = null, score = Infinity;
