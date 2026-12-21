@@ -8,7 +8,22 @@
   var episode = document.getElementById('episode');
   var load = document.getElementById('load');
   var sources = [], engine = null, loading = false, requestId = 0, retry = 0, resume = 0, watchdog = null;
-  function message(text) { if (status) status.textContent = text; }
+  function message(text) { if (status) status.textContent = text; var other = document.getElementById('screen-status'); if (other) other.textContent = text; }
+  var screen = document.getElementById('screen'), picker = document.getElementById('picker-dialog');
+  var returnFocus = null, segments = [], recovery = 0, pendingResume = null, started = false;
+  function request(url, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url); xhr.timeout = 8000;
+    xhr.onload = function () { if (xhr.status === 200) { try { done(JSON.parse(xhr.responseText)); } catch (_) {} } };
+    xhr.send();
+  }
+  request('/api/site-season', function (data) {
+    if (data.season === 'winter' || data.season === 'halloween') {
+      document.body.className += ' season-' + data.season;
+      document.getElementById('season-label').textContent = data.season === 'winter' ? 'С Новым годом!' : 'Halloween';
+    }
+  });
+  function focusElement(el) { if (el) { el.focus(); try { el.scrollIntoView({block:'nearest'}); } catch (_) { el.scrollIntoView(false); } } }
   function selected() { return sources[Number(source.value)] || null; }
   function episodes(item) { return item ? (item.hlsEpisodes || item.mediaEpisodes || {}) : {}; }
   function safeUrl(url) { return typeof url === 'string' && (/^https:\/\//i.test(url) || /^\/api\//.test(url)); }
@@ -19,6 +34,65 @@
     episode.textContent = '';
     keys.forEach(function (key) { option(episode, key, 'Серия ' + key); });
     if (keys.indexOf(previous) >= 0) episode.value = previous;
+    updateChoices();
+  }
+  function updateChoices() {
+    document.getElementById('choose-source').textContent = selected() ? selected().title : 'Выбрать озвучку';
+    document.getElementById('choose-episode').textContent = episode.value ? 'Серия ' + episode.value : 'Выбрать серию';
+  }
+  function closePicker() {
+    picker.hidden = true;
+    if (returnFocus) focusElement(returnFocus);
+  }
+  function openPicker(select, title) {
+    if (!select.options.length) { message('Сначала загрузите озвучки.'); return; }
+    returnFocus = document.activeElement;
+    var list = document.getElementById('picker-items'), first = null;
+    list.textContent = '';
+    document.getElementById('picker-title').textContent = title;
+    Array.prototype.forEach.call(select.options, function (opt) {
+      var button = document.createElement('button');
+      button.type = 'button'; button.textContent = opt.textContent;
+      if (opt.selected) { button.className = 'chosen'; first = button; }
+      button.onclick = function () {
+        var changed = select.value !== opt.value;
+        select.value = opt.value;
+        closePicker();
+        if (changed) {
+          if (select === source) { var oldEpisode = episode.value; populateEpisodes(); pendingResume = oldEpisode === episode.value && isFinite(video.currentTime) && started ? video.currentTime : null; }
+          updateChoices(); start();
+        }
+      };
+      list.appendChild(button);
+    });
+    picker.hidden = false; focusElement(first || list.firstChild);
+  }
+  function loadSegments(token) {
+    segments = [];
+    var item = selected(), meta = item && item.episodeMeta && item.episodeMeta[episode.value];
+    if (meta && meta.opening) segments.push({kind:'op',start:meta.opening.start,stop:meta.opening.stop,length:meta.durationSeconds || 0});
+    request('/api/anime/' + player.getAttribute('data-anime') + '/skip-times?episode=' + encodeURIComponent(episode.value), function (data) {
+      if (token === requestId) segments = segments.concat(data.segments || []);
+    });
+  }
+  function currentSegment() {
+    if (!isFinite(video.duration)) return null;
+    for (var i = 0; i < segments.length; i++) {
+      var part = segments[i];
+      if (part.length && Math.abs(part.length-video.duration)>30) continue;
+      if (video.currentTime >= part.start && video.currentTime < part.stop && part.stop <= video.duration) return part;
+    }
+    return null;
+  }
+  function clock(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t/60) + ':' + ('0'+t%60).slice(-2); }
+  function updateControls() {
+    var part = currentSegment(), skip = document.getElementById('skip');
+    if (!part && document.activeElement === skip) document.getElementById('toggle').focus();
+    skip.hidden = !part;
+    if (part) skip.textContent = part.kind === 'ed' ? 'Пропустить эндинг' : part.kind === 'recap' ? 'Пропустить повтор' : 'Пропустить опенинг';
+    document.getElementById('clock').textContent = clock(video.currentTime) + ' / ' + clock(isFinite(video.duration) ? video.duration : 0);
+    document.getElementById('progress').value = isFinite(video.duration) && video.duration > 0 ? video.currentTime/video.duration*100 : 0;
+    document.getElementById('toggle').textContent = video.paused ? '▶ Смотреть' : 'Ⅱ Пауза';
   }
   function stop() { requestId++; window.clearTimeout(watchdog); if (engine) { engine.destroy(); engine = null; } video.pause(); video.removeAttribute('src'); video.load(); }
   function play() {
@@ -30,25 +104,26 @@
   }
   function attach(url, format, token) {
     if (token !== requestId) return;
-    if (format !== 'hls' || (!window.MediaSource && video.canPlayType('application/vnd.apple.mpegurl'))) { video.src = url; video.load(); play(); return; }
+    if (format !== 'hls' || video.canPlayType('application/vnd.apple.mpegurl')) { video.src = url; video.load(); play(); return; }
     if (!window.Hls || !window.Hls.isSupported()) {
       if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = url; video.load(); play(); }
       else message('Этот браузер не поддерживает данный поток. Попробуйте другую озвучку.');
       return;
     }
-    engine = new window.Hls({ enableWorker: true, maxBufferLength: 20, maxMaxBufferLength: 40, capLevelToPlayerSize: true });
-    engine.on(window.Hls.Events.ERROR, function (_, data) { if (token === requestId && data.fatal) { message('Не удалось открыть поток. Выберите другую озвучку или повторите запуск.'); if (engine) { engine.destroy(); engine = null; } } });
+    engine = new window.Hls({ enableWorker: false, maxBufferLength: 15, maxMaxBufferLength: 30, startLevel: -1, capLevelToPlayerSize: true });
+    engine.on(window.Hls.Events.ERROR, function (_, data) { if (token === requestId && data.fatal) { if (recovery++ < 2) { if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) { engine.startLoad(); return; } if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) { engine.recoverMediaError(); return; } } message('Не удалось открыть поток. Выберите другую озвучку или обычную версию.'); if (engine) { engine.destroy(); engine = null; } } });
     engine.on(window.Hls.Events.MANIFEST_PARSED, function () { if (token === requestId) play(); });
     engine.loadSource(url); engine.attachMedia(video);
   }
   function start() {
     var item = selected(), url = episodes(item)[episode.value];
     if (!safeUrl(url)) { message('Выберите доступную серию и озвучку.'); return; }
-    stop(); var token = requestId;
+    recovery = 0; stop(); var token = requestId; started = true; updateChoices(); loadSegments(token);
     resume = 0; try { resume = Number(localStorage.getItem(storageKey())) || 0; } catch (_) { /* Storage is optional. */ }
+    if (pendingResume !== null) { resume = pendingResume; pendingResume = null; }
     message('Загружаем серию ' + episode.value + '…');
     watchdog = window.setTimeout(function () { if (token === requestId && video.readyState < 3) { stop(); message('Поток не отвечает. Выберите другую озвучку или повторите запуск.'); } }, 30000);
-    if (item.format !== 'hls' || (!window.MediaSource && video.canPlayType('application/vnd.apple.mpegurl')) || window.Hls) { attach(url, item.format, token); return; }
+    if (item.format !== 'hls' || video.canPlayType('application/vnd.apple.mpegurl') || window.Hls) { attach(url, item.format, token); return; }
     message('Подключаем плеер…');
     var script = document.createElement('script'); script.src = '/tv-hls.js';
     script.onload = function () { attach(url, item.format, token); };
@@ -67,8 +142,7 @@
       if (xhr.status === 401 || xhr.status === 403) {
         loading = false; load.disabled = false;
         message('Для плеера AnimeShadow нужен аккаунт. ');
-        var login = document.createElement('a'); login.href = '/login'; login.textContent = 'Войти';
-        if (status) status.appendChild(login); return;
+        document.getElementById('tv-login').hidden = false; return;
       }
       loading = false; load.disabled = false;
       if (xhr.status !== 200) { message('Не удалось загрузить озвучки. Нажмите «Загрузить озвучки» ещё раз.'); return; }
@@ -79,7 +153,7 @@
         sources.forEach(function (item, i) { option(source, String(i), item.title.replace(/\s*[·|—-]?\s*\[?(?:2160|1440|1080|720|480|360)p?\]?\s*/gi, ' ').trim()); });
         if (!sources.length && data.sourcesPending && retry++ < 3) { message('Источники ещё загружаются…'); window.setTimeout(fetchSources, 2500); return; }
         if (!sources.length) { message('Сейчас нет доступного прямого потока. Попробуйте другое аниме или повторите позже.'); return; }
-        populateEpisodes(); document.getElementById('choices').hidden = false; message('Выберите озвучку и серию, затем нажмите «Смотреть».');
+        populateEpisodes(); document.getElementById('choices').hidden = false; document.getElementById('tv-login').hidden = true; message('Выберите озвучку и серию, затем нажмите «Смотреть».');
       } catch (_) { message('Не удалось прочитать ответ сервера. Повторите загрузку.'); }
     };
     xhr.onerror = xhr.ontimeout = function () { loading = false; load.disabled = false; message('Нет ответа сервера. Проверьте соединение и повторите.'); };
@@ -88,8 +162,40 @@
   function seek(delta) { if (isFinite(video.duration)) video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta)); }
   function toggle() { if (!video.currentSrc && !engine) { start(); return; } if (video.paused) play(); else video.pause(); }
   function next() { if (episode.selectedIndex < episode.options.length - 1) { episode.selectedIndex++; start(); } else message('Это последняя доступная серия в этой озвучке.'); }
-  function fullscreen() { var fn = video.requestFullscreen || video.webkitRequestFullscreen; if (fn) { var p = fn.call(video); if (p && p.catch) p.catch(function () { message('Используйте кнопку полного экрана на видео.'); }); } }
+  function fullscreen() {
+    var expanded = screen.className === 'expanded';
+    screen.className = expanded ? '' : 'expanded';
+    document.body.className = document.body.className.replace(/\s*tv-playing/g,'') + (expanded ? '' : ' tv-playing');
+    document.getElementById('fullscreen').textContent = expanded ? 'Полный экран' : 'Выйти из экрана';
+    focusElement(expanded ? document.getElementById('fullscreen') : video);
+  }
   if (video) {
+    document.getElementById('tv-login').onsubmit = function (event) {
+      event.preventDefault();
+      var form = this, button = form.querySelector('button'), xhr = new XMLHttpRequest();
+      button.disabled = true; message('Входим…');
+      xhr.open('POST','/api/auth/login'); xhr.timeout = 15000; xhr.setRequestHeader('Content-Type','application/json');
+      xhr.onload = function () {
+        button.disabled = false;
+        if (xhr.status !== 200) { message('Вход не удался. Проверьте почту и пароль.'); return; }
+        try {
+          var auth = JSON.parse(xhr.responseText); localStorage.setItem('animeshadow.auth.v1', JSON.stringify({v:1,token:auth.token,user:auth.user}));
+          form.reset(); form.hidden = true; fetchSources();
+        } catch (_) { message('Не удалось сохранить вход. Проверьте настройки браузера.'); }
+      };
+      xhr.onerror = xhr.ontimeout = function () { button.disabled = false; message('Не удалось войти. Повторите попытку.'); };
+      xhr.send(JSON.stringify({email:document.getElementById('tv-email').value,password:document.getElementById('tv-password').value}));
+    };
+    document.getElementById('choose-source').onclick = document.getElementById('screen-source').onclick = function () { openPicker(source, 'Выберите озвучку'); };
+    document.getElementById('choose-episode').onclick = document.getElementById('screen-episode').onclick = function () { openPicker(episode, 'Выберите серию'); };
+    document.getElementById('picker-close').onclick = closePicker;
+    document.getElementById('previous').onclick = function () { if (episode.selectedIndex > 0) { episode.selectedIndex--; start(); } };
+    document.getElementById('skip').onclick = function () { var part = currentSegment(); if (part) { video.currentTime = part.stop; updateControls(); } };
+    video.onclick = toggle;
+    video.addEventListener('play', updateControls);
+    video.addEventListener('pause', updateControls);
+    video.addEventListener('timeupdate', updateControls);
+    video.addEventListener('loadedmetadata', updateControls);
     load.addEventListener('click', function () { retry = 0; fetchSources(); });
     source.addEventListener('change', function () { stop(); populateEpisodes(); message('Озвучка выбрана. Нажмите «Смотреть».'); });
     episode.addEventListener('change', function () { stop(); message('Серия выбрана. Нажмите «Смотреть».'); });
@@ -110,18 +216,19 @@
   // Spatial navigation follows actual positions; it also works on the search form and player controls.
   document.addEventListener('keydown', function (event) {
     var key = event.keyCode, active = document.activeElement;
-    if (active && active.tagName === 'INPUT' && key !== 10009 && key !== 27) return;
+    if (active && active.tagName === 'INPUT' && key !== 10009 && key !== 27 && key !== 461) return;
     if (active && active.tagName === 'SELECT') {
       if (key === 38 || key === 40) return;
       if (key === 13) { event.preventDefault(); document.getElementById('start').focus(); return; }
     }
     if (video && (key === 415 || key === 19 || key === 10252 || key === 179)) { event.preventDefault(); if (key === 19) video.pause(); else if (key === 415 && video.currentSrc) play(); else toggle(); return; }
     if (video && (key === 412 || key === 417)) { event.preventDefault(); seek(key === 412 ? -30 : 30); return; }
-    if (key === 10009 || key === 27) { event.preventDefault(); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (player) location.href = '/tv'; else history.back(); return; }
+    if (key === 10009 || key === 27 || key === 461 || key === 8 && active.tagName !== 'INPUT') { event.preventDefault(); if (picker && !picker.hidden) { closePicker(); return; } if (screen && screen.className === 'expanded') { fullscreen(); return; } if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (player) location.href = '/tv'; else history.back(); return; }
     if (video && active === video && (key === 13 || key === 37 || key === 39)) { event.preventDefault(); if (key === 13) toggle(); else seek(key === 37 ? -10 : 10); return; }
     if (key < 37 || key > 40) return;
-    var nodes = Array.prototype.slice.call(document.querySelectorAll('a[href],button:not([disabled]),input,select,video'));
-    nodes = nodes.filter(function (el) { return el.getBoundingClientRect().width > 0 && !el.closest('[hidden]'); });
+    var scope = picker && !picker.hidden ? picker : screen && screen.className === 'expanded' ? screen : document;
+    var nodes = Array.prototype.slice.call(scope.querySelectorAll('a[href],button:not([disabled]),input,select,video'));
+    nodes = nodes.filter(function (el) { return el.getBoundingClientRect().width > 0 && (!el.closest || !el.closest('[hidden]')); });
     if (!active || nodes.indexOf(active) < 0) { if (nodes[0]) nodes[0].focus(); event.preventDefault(); return; }
     var from = active.getBoundingClientRect(), x = from.left + from.width / 2, y = from.top + from.height / 2, best = null, score = Infinity;
     nodes.forEach(function (el) {
@@ -133,6 +240,8 @@
       var value = forward + cross * 3;
       if (value < score) { best = el; score = value; }
     });
-    if (best) { event.preventDefault(); best.focus(); best.scrollIntoView({ block: 'nearest' }); }
+    if (best) { event.preventDefault(); focusElement(best); }
   });
+  if (!player) { var search = document.getElementById('q'); if (search && location.hash === '#q') search.focus(); else { var card = document.querySelector('.card'); if (card) card.focus(); } }
+  try { if (window.tizen && tizen.tvinputdevice) ['MediaPlay','MediaPause','MediaPlayPause','MediaRewind','MediaFastForward'].forEach(function (key) { try { tizen.tvinputdevice.registerKey(key); } catch (_) {} }); } catch (_) {}
 }());

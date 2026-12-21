@@ -15,8 +15,8 @@ test("TV HTML escapes catalogue data and works without module scripts or Tailwin
   const html = tvDocument('<script>"', "<h1>Каталог</h1>");
   assert.ok(html.includes("&lt;script&gt;&quot;"));
   assert.equal(escapeTv("'<&"), "&#39;&lt;&amp;");
-  assert.ok(html.includes('/tv.css?v=1'));
-  assert.ok(html.includes('/tv.js?v=1'));
+  assert.ok(html.includes('/tv.css?v=2'));
+  assert.ok(html.includes('/tv.js?v=2'));
   assert.equal(html.includes('type="module"'), false);
   assert.equal(html.includes("tailwind"), false);
 });
