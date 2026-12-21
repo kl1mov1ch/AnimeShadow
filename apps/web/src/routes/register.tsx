@@ -34,6 +34,12 @@ export function Component() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const returnTo = from?.startsWith("/") && !from.startsWith("//") ? from : "/library";
+  const fromTv = new URLSearchParams(location.search).get("fromTv");
+  const tvReturn = fromTv === "catalog" ? "/tv" : fromTv && /^[1-9]\d{0,14}$/.test(fromTv) ? `/tv/anime/${fromTv}` : null;
+  const finishRegistration = () => {
+    if (tvReturn) window.location.replace(tvReturn);
+    else navigate(returnTo, { replace: true });
+  };
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
   const [password, setPassword] = useState("");
@@ -50,7 +56,7 @@ export function Component() {
       await confirmRegistration(pendingEmail, value, password || undefined);
       forgetReferral();
       toast.success("Аккаунт создан!");
-      navigate(returnTo, { replace: true });
+      finishRegistration();
     } catch (error) {
       setCodeError(error instanceof ApiRequestError ? error.message : t("auth.genericError"));
       setCode("");
@@ -72,7 +78,7 @@ export function Component() {
     try {
       await loginWithTelegram(data);
       toast.success("Добро пожаловать!", { description: "Аккаунт готов — начинай собирать свой список" });
-      navigate(returnTo, { replace: true });
+      finishRegistration();
     } catch (error) {
       const message = error instanceof ApiRequestError ? error.message : t("auth.genericError");
       setErrors({ form: message });
@@ -117,7 +123,7 @@ export function Component() {
         setNeedsEmailCode(false);
         forgetReferral();
         toast.success("Аккаунт создан!");
-        navigate(returnTo, { replace: true });
+        finishRegistration();
         return;
       }
       setPendingEmail(parsed.data.email);

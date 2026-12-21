@@ -8,9 +8,18 @@
   var episode = document.getElementById('episode');
   var load = document.getElementById('load');
   var sources = [], engine = null, loading = false, requestId = 0, retry = 0, resume = 0, watchdog = null;
-  function message(text) { if (status) status.textContent = text; var other = document.getElementById('screen-status'); if (other) other.textContent = text; }
+  function message(text) { if (status) status.textContent = text; var other = document.getElementById('screen-status'); if (other) other.textContent = text; if (isExpanded()) showControls(); }
   var screen = document.getElementById('screen'), picker = document.getElementById('picker-dialog');
   var returnFocus = null, segments = [], recovery = 0, pendingResume = null, started = false;
+  var controlsTimer = null, nativeScreen = false;
+  function accountToken() {
+    try {
+      var session = JSON.parse(localStorage.getItem('animeshadow.auth.v1') || 'null');
+      return session && typeof session.token === 'string' ? session.token : null;
+    } catch (_) { return null; }
+  }
+  var catalogOffer = document.getElementById('tv-catalog-guest');
+  if (catalogOffer && !accountToken()) catalogOffer.hidden = false;
   function request(url, done) {
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url); xhr.timeout = 8000;
@@ -42,6 +51,7 @@
   }
   function closePicker() {
     picker.hidden = true;
+    showControls();
     if (returnFocus) focusElement(returnFocus);
   }
   function openPicker(select, title) {
@@ -118,6 +128,7 @@
   function start() {
     var item = selected(), url = episodes(item)[episode.value];
     if (!safeUrl(url)) { message('Выберите доступную серию и озвучку.'); return; }
+    if (!isExpanded()) setFullscreen(true);
     recovery = 0; stop(); var token = requestId; started = true; updateChoices(); loadSegments(token);
     resume = 0; try { resume = Number(localStorage.getItem(storageKey())) || 0; } catch (_) { /* Storage is optional. */ }
     if (pendingResume !== null) { resume = pendingResume; pendingResume = null; }
@@ -134,18 +145,21 @@
     if (loading) return;
     loading = true; load.disabled = true; message('Ищем доступные озвучки…');
     var xhr = new XMLHttpRequest(); xhr.open('GET', '/api/tv/sources/' + player.getAttribute('data-anime')); xhr.timeout = 35000;
-    try {
-      var session = JSON.parse(localStorage.getItem('animeshadow.auth.v1') || 'null');
-      if (session && session.token) xhr.setRequestHeader('Authorization', 'Bearer ' + session.token);
-    } catch (_) {}
+    var token = accountToken();
+    if (token) xhr.setRequestHeader('Authorization', 'Bearer ' + token);
     xhr.onload = function () {
       if (xhr.status === 401 || xhr.status === 403) {
         loading = false; load.disabled = false;
-        message('Для плеера AnimeShadow нужен аккаунт. ');
-        document.getElementById('tv-login').hidden = false; return;
+        message('Зарегистрируйтесь или войдите, чтобы начать просмотр.');
+        load.hidden = true;
+        document.getElementById('tv-guest').hidden = false;
+        return;
       }
       loading = false; load.disabled = false;
       if (xhr.status !== 200) { message('Не удалось загрузить озвучки. Нажмите «Загрузить озвучки» ещё раз.'); return; }
+      load.hidden = false;
+      document.getElementById('tv-guest').hidden = true;
+      document.getElementById('tv-login').hidden = true;
       try {
         var data = JSON.parse(xhr.responseText);
         sources = (data.sources || []).filter(function (item) { return Object.keys(episodes(item)).length > 0; });
@@ -153,7 +167,7 @@
         sources.forEach(function (item, i) { option(source, String(i), item.title.replace(/\s*[·|—-]?\s*\[?(?:2160|1440|1080|720|480|360)p?\]?\s*/gi, ' ').trim()); });
         if (!sources.length && data.sourcesPending && retry++ < 3) { message('Источники ещё загружаются…'); window.setTimeout(fetchSources, 2500); return; }
         if (!sources.length) { message('Сейчас нет доступного прямого потока. Попробуйте другое аниме или повторите позже.'); return; }
-        populateEpisodes(); document.getElementById('choices').hidden = false; document.getElementById('tv-login').hidden = true; message('Выберите озвучку и серию, затем нажмите «Смотреть».');
+        populateEpisodes(); screen.hidden = false; document.getElementById('choices').hidden = false; document.getElementById('tv-login').hidden = true; message('Выберите озвучку и серию, затем нажмите «Смотреть».');
       } catch (_) { message('Не удалось прочитать ответ сервера. Повторите загрузку.'); }
     };
     xhr.onerror = xhr.ontimeout = function () { loading = false; load.disabled = false; message('Нет ответа сервера. Проверьте соединение и повторите.'); };
@@ -162,14 +176,66 @@
   function seek(delta) { if (isFinite(video.duration)) video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta)); }
   function toggle() { if (!video.currentSrc && !engine) { start(); return; } if (video.paused) play(); else video.pause(); }
   function next() { if (episode.selectedIndex < episode.options.length - 1) { episode.selectedIndex++; start(); } else message('Это последняя доступная серия в этой озвучке.'); }
-  function fullscreen() {
-    var expanded = screen.className === 'expanded';
-    screen.className = expanded ? '' : 'expanded';
-    document.body.className = document.body.className.replace(/\s*tv-playing/g,'') + (expanded ? '' : ' tv-playing');
-    document.getElementById('fullscreen').textContent = expanded ? 'Полный экран' : 'Выйти из экрана';
-    focusElement(expanded ? document.getElementById('fullscreen') : video);
+  function isExpanded() { return screen && screen.classList.contains('expanded'); }
+  function fullscreenElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function showControls() {
+    window.clearTimeout(controlsTimer);
+    screen.classList.remove('controls-idle');
+    if (!isExpanded() || video.paused || !picker.hidden) return;
+    controlsTimer = window.setTimeout(function () {
+      var controls = screen.querySelector('.tv-controls');
+      if (!controls.contains(document.activeElement) && !video.paused && picker.hidden) screen.classList.add('controls-idle');
+    }, 4200);
+  }
+  function setFullscreen(expanded) {
+    if (expanded) {
+      screen.classList.add('expanded');
+      document.body.classList.add('tv-playing');
+      document.getElementById('fullscreen').textContent = 'Свернуть видео';
+      video.focus();
+      // Keep the viewport player available if the TV rejects the native request.
+      var enter = screen.requestFullscreen || screen.webkitRequestFullscreen;
+      try {
+        var result = enter && enter.call(screen);
+        if (result && result.catch) result.catch(function () {});
+      } catch (_) {}
+    } else {
+      screen.classList.remove('expanded');
+      document.body.classList.remove('tv-playing');
+      document.getElementById('fullscreen').textContent = 'Полный экран';
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fullscreenElement() === screen && exit) {
+        try {
+          var promise = exit.call(document);
+          if (promise && promise.catch) promise.catch(function () {});
+        } catch (_) {}
+      }
+      focusElement(document.getElementById('fullscreen'));
+    }
+    showControls();
+  }
+  function fullscreen() { setFullscreen(!isExpanded()); }
+  function onFullscreenChange() {
+    if (fullscreenElement() === screen) nativeScreen = true;
+    else if (nativeScreen) {
+      nativeScreen = false;
+      if (!picker.hidden) closePicker();
+      if (isExpanded()) setFullscreen(false);
+    }
   }
   if (video) {
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    video.addEventListener('playing', showControls);
+    video.addEventListener('pause', showControls);
+    screen.addEventListener('mousemove', showControls);
+    screen.addEventListener('focusin', showControls);
+    document.getElementById('tv-show-login').onclick = function () {
+      var login = document.getElementById('tv-login');
+      login.hidden = !login.hidden;
+      this.setAttribute('aria-expanded', String(!login.hidden));
+      if (!login.hidden) focusElement(document.getElementById('tv-email'));
+    };
     document.getElementById('tv-login').onsubmit = function (event) {
       event.preventDefault();
       var form = this, button = form.querySelector('button'), xhr = new XMLHttpRequest();
@@ -216,6 +282,7 @@
   // Spatial navigation follows actual positions; it also works on the search form and player controls.
   document.addEventListener('keydown', function (event) {
     var key = event.keyCode, active = document.activeElement;
+    if (isExpanded()) showControls();
     if (active && active.tagName === 'INPUT' && key !== 10009 && key !== 27 && key !== 461) return;
     if (active && active.tagName === 'SELECT') {
       if (key === 38 || key === 40) return;
@@ -223,10 +290,10 @@
     }
     if (video && (key === 415 || key === 19 || key === 10252 || key === 179)) { event.preventDefault(); if (key === 19) video.pause(); else if (key === 415 && video.currentSrc) play(); else toggle(); return; }
     if (video && (key === 412 || key === 417)) { event.preventDefault(); seek(key === 412 ? -30 : 30); return; }
-    if (key === 10009 || key === 27 || key === 461 || key === 8 && active.tagName !== 'INPUT') { event.preventDefault(); if (picker && !picker.hidden) { closePicker(); return; } if (screen && screen.className === 'expanded') { fullscreen(); return; } if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (player) location.href = '/tv'; else history.back(); return; }
+    if (key === 10009 || key === 27 || key === 461 || key === 8 && active.tagName !== 'INPUT') { event.preventDefault(); if (picker && !picker.hidden) { closePicker(); return; } if (isExpanded()) { fullscreen(); return; } if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else if (player) location.href = '/tv'; else history.back(); return; }
     if (video && active === video && (key === 13 || key === 37 || key === 39)) { event.preventDefault(); if (key === 13) toggle(); else seek(key === 37 ? -10 : 10); return; }
     if (key < 37 || key > 40) return;
-    var scope = picker && !picker.hidden ? picker : screen && screen.className === 'expanded' ? screen : document;
+    var scope = picker && !picker.hidden ? picker : isExpanded() ? screen : document;
     var nodes = Array.prototype.slice.call(scope.querySelectorAll('a[href],button:not([disabled]),input,select,video'));
     nodes = nodes.filter(function (el) { return el.getBoundingClientRect().width > 0 && (!el.closest || !el.closest('[hidden]')); });
     if (!active || nodes.indexOf(active) < 0) { if (nodes[0]) nodes[0].focus(); event.preventDefault(); return; }

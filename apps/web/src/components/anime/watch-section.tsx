@@ -3310,6 +3310,14 @@ function Player({
             Открыть Kodik
           </Button>
         )}
+        {winnerIsKodik && kodikFrame?.requestFullscreen && (
+          <Button size="sm" variant="outline" onClick={() => {
+            void kodikFrame.requestFullscreen().catch(() => undefined);
+          }}>
+            <Maximize2Icon className="size-4" />
+            На весь экран
+          </Button>
+        )}
         {/* What is on screen, by number and — where anyone has published
             one — by name. */}
         <span className="order-last flex w-full min-w-0 items-start gap-2 border-t border-border/50 pt-2 text-xs sm:order-none sm:w-auto sm:flex-1 sm:border-0 sm:pt-0">

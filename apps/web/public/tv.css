@@ -100,3 +100,27 @@ body.tv-playing { overflow:hidden; }
 #screen-status { margin:0 0 8px; font-size:17px; color:#e4b7c8; }
 .screen-regular { margin:4px 8px 4px 0; font-size:19px; }
 #screen:not(.expanded) #screen-status { display:none; }
+
+.tv-header-mascot { width:52px; height:52px; object-fit:contain; vertical-align:middle; margin-left:12px; }
+.tv-hero { position:relative; isolation:isolate; overflow:hidden; background-position:center 42%; }
+.tv-hero:before { content:''; position:absolute; z-index:-1; top:0; right:0; bottom:0; left:0; background:linear-gradient(90deg,rgba(15,13,28,.98),rgba(15,13,28,.47) 75%); }
+.tv-hero:after { content:''; position:absolute; right:6%; bottom:-23%; width:240px; height:240px; background:url('/celestial/dragon-moon.webp') center/contain no-repeat; opacity:.72; z-index:-1; pointer-events:none; }
+.season-winter .tv-hero:after { content:''; }
+.season-winter .tv-hero { box-shadow:inset 0 0 30px rgba(114,193,240,.12); }
+.season-winter .tv-garland { height:20px; bottom:-12px; box-shadow:0 -1px 0 rgba(200,218,250,.22); }
+.tv-offer { display:flex; flex-wrap:wrap; align-items:center; gap:18px; margin:24px 0; padding:24px; border:1px solid #b15473; border-radius:20px; background:linear-gradient(105deg,#391c32,#1c1b34 72%); }
+.tv-offer img { width:104px; height:104px; object-fit:contain; }
+.tv-offer div { flex:1 1 270px; }
+.tv-offer h2 { margin:0; color:#fff; font-size:29px; }
+.tv-offer p { margin:6px 0 0; color:#f0d7e3; font-size:19px; }
+.tv-offer .primary { margin:0; color:#240914; background:#ff8ca5; font-weight:bold; text-align:center; }
+.season-winter .tv-offer { border-color:#84bfd9; background:linear-gradient(110deg,#352044,#182941 76%); }
+#screen.expanded video { position:absolute; top:0; left:0; width:100%; height:100%; min-height:0; }
+#screen.expanded .tv-controls { position:absolute; bottom:0; left:0; right:0; background:linear-gradient(0deg,#0a0913,rgba(12,10,19,.78)); padding:20px 4%; transition:opacity .2s ease; }
+#screen.expanded.controls-idle .tv-controls { opacity:0; pointer-events:none; }
+#screen.expanded video:focus { outline:none; }
+#screen.expanded:focus-within .tv-controls button:focus { outline-color:#ffd2df; }
+@media(max-width:650px){ .tv-hero:after { opacity:.24;right:-20%; } .tv-offer { padding:16px; gap:12px; } .tv-offer img { width:64px; height:64px; } .tv-offer .primary { flex:1; } .tv-offer h2 { font-size:23px; } .tv-offer p { font-size:16px; } #screen.expanded .tv-controls { padding:12px; } }
+@media(prefers-reduced-motion:reduce){ #screen.expanded .tv-controls { transition:none; } }
+
+.tv-offer small { color:#d5c9e2; font-size:15px; }
