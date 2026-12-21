@@ -149,14 +149,15 @@ export function WatchSection({
   // Prepare our video on entry; sound and playback require one user action.
   const [activated, setActivated] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [preferOwn, setPreferOwn] = useState(true);
+  const [preferOwn, setPreferOwn] = useState<boolean | null>(null);
+  const mobilePlayer = useMobilePlayer();
   const [switchStart, setSwitchStart] = useState<{ episode: number; seconds: number } | null>(null);
   // Same route, different title: the component is reused, so the choice to
   // load a player on one page must not carry over to the next.
   useEffect(() => {
     setActivated(false);
     setSwitchStart(null);
-    setPreferOwn(true);
+    setPreferOwn(null);
   }, [anime.id]);
   const releaseDate = anime.airedFrom ? new Date(anime.airedFrom) : null;
   const notYetOut =
@@ -263,7 +264,14 @@ export function WatchSection({
   // it doesn't carry would quietly play its first episode instead.
   const ownHasEpisode = ownSources.some((s) => hasEpisode(s, episode));
   const canUseProvider = providerSources.some((s) => hasEpisode(s, episode));
-  const useOwn = canUseOwn && ownHasEpisode && ((snapshot ? pinned?.own : preferOwn) || !canUseProvider);
+  const prefersOwn = preferOwn ?? (snapshot && activated ? pinned?.own : mobilePlayer);
+  const useOwn = canUseOwn && ownHasEpisode && (Boolean(prefersOwn) || !canUseProvider);
+  const switchEngine = (next: boolean) => {
+    const clock = readPlayerClock(anime.id);
+    setSwitchStart(clock?.episode === episode ? { episode, seconds: clock.time } : { episode, seconds: 0 });
+    setPinned(null);
+    setPreferOwn(next);
+  };
 
   // A direct stream can be reachable from our server and not from the
   // viewer — AniLibria's CDN is blocked or throttled in some countries, and
@@ -276,10 +284,10 @@ export function WatchSection({
     ? { ...rawData, sources: sourcesForEpisode(useOwn ? ownSources : providerSources, episode) }
     : rawData;
   useEffect(() => {
-    if (!snapshot && rawData?.available && data?.sources.length) {
+    if ((!snapshot || pinned?.own !== useOwn) && rawData?.available && data?.sources.length) {
       setPinned({ animeId: anime.id, episode, member: authStatus === "authenticated", data: rawData, own: useOwn });
     }
-  }, [anime.id, episode, rawData, snapshot, data?.sources.length, useOwn, authStatus]);
+  }, [anime.id, episode, rawData, snapshot, data?.sources.length, useOwn, authStatus, pinned?.own]);
   usePreconnect(data?.sources);
 
   if (notYetOut && releaseDate) {
@@ -318,12 +326,8 @@ export function WatchSection({
         useOwn={useOwn}
         canUseOwn={canUseOwn && ownHasEpisode}
         canUseProvider={canUseProvider}
-        onUseOwnChange={(next) => {
-          const clock = readPlayerClock(anime.id);
-          setSwitchStart(clock?.episode === episode ? { episode, seconds: clock.time } : { episode, seconds: 0 });
-          setPinned(null);
-          setPreferOwn(next);
-        }}
+        onUseOwnChange={switchEngine}
+        onAllFailed={useOwn && canUseProvider ? () => switchEngine(false) : undefined}
       />
     );
   }
@@ -3041,11 +3045,11 @@ function Player({
       setRacePool([extra.id]);
       return;
     }
-    if (reportedFailureRef.current) return;
+    if (reportedFailureRef.current || !onAllFailed) return;
     reportedFailureRef.current = true;
-    onAllFailed?.();
+    onAllFailed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winnerId, racePool.length, data.sources, triedIds]);
+  }, [winnerId, racePool.length, data.sources, triedIds, onAllFailed]);
 
   // The list offers every episode any dub has, so the one just chosen may
   // not be in the dub on screen. Rather than let that dub's page play
@@ -3301,6 +3305,11 @@ function Player({
             onChange={onUseOwnChange}
           />
         )}
+        {useOwn && canUseProvider && (
+          <Button size="sm" variant="outline" onClick={() => onUseOwnChange(false)}>
+            Открыть Kodik
+          </Button>
+        )}
         {/* What is on screen, by number and — where anyone has published
             one — by name. */}
         <span className="order-last flex w-full min-w-0 items-start gap-2 border-t border-border/50 pt-2 text-xs sm:order-none sm:w-auto sm:flex-1 sm:border-0 sm:pt-0">
@@ -3438,6 +3447,11 @@ function Player({
             <RefreshCwIcon />
             {t("watch.retry")}
           </Button>
+          {!useOwn && canUseOwn && (
+            <Button size="sm" variant="outline" onClick={() => onUseOwnChange(true)}>
+              Открыть свой плеер
+            </Button>
+          )}
         </div>
       )}
 
