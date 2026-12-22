@@ -53,6 +53,15 @@ async function hlsDuration(url: string, signal: AbortSignal, master = true): Pro
   return playlistDuration(text);
 }
 
+export async function filmMarks(animeId: number, episode: number, signal: AbortSignal) {
+  try {
+    const data = await apiRequest<{segments?: SkipSegmentRaw[]}>(`/anime/${animeId}/skip-times`, {
+      signal, query: { episode },
+    });
+    return data.segments ?? [];
+  } catch { return []; }
+}
+
 export async function filmMedia(animeId: number, source: WatchSource, episode: number, url: string, signal: AbortSignal): Promise<FilmMedia> {
   const meta = source.episodeMeta?.[episode];
   const abort = new AbortController();
@@ -60,9 +69,7 @@ export async function filmMedia(animeId: number, source: WatchSource, episode: n
   const timeout = setTimeout(cancel, 16000);
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    const marks = apiRequest<{segments?: SkipSegmentRaw[]}>(`/anime/${animeId}/skip-times`, {
-      signal: abort.signal, query: { episode },
-    }).then(data => data.segments ?? []).catch(() => []);
+    const marks = filmMarks(animeId, episode, abort.signal);
     const duration = meta?.durationSeconds || await (source.format === "mp4"
       ? videoDuration(url, abort.signal) : hlsDuration(url, abort.signal));
     if (!Number.isFinite(duration) || duration <= 0) throw new Error("Нет точной длительности");

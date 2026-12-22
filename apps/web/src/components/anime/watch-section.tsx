@@ -1,5 +1,5 @@
 import { FilmBar, FilmSession, type FilmControl } from "@/components/player/film-session";
-import { filmTime, readFilm, type FilmSave } from "@/lib/film-timeline";
+import { filmTime, type FilmSave } from "@/lib/film-timeline";
 import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { AnimeDetail, WatchResponse, WatchSource } from "@animeshadow/shared";
 import type { StudioId } from "@animeshadow/shared";
@@ -296,12 +296,18 @@ export function WatchSection({
   usePreconnect(data?.sources);
 
   const filmKey = "as:film:v1:" + progressUser?.id + ":" + anime.id;
-  if (film?.key === filmKey && filmPro && ownSources.length) {
-    return <FilmSession key={filmKey} storageKey={filmKey} initial={film.initial}
+  const [filmPlaying, setFilmPlaying] = useState(false);
+  const movie = film?.key === filmKey && filmPro && ownSources.length > 0 ? (
+    <FilmSession key={filmKey} storageKey={filmKey} initial={film.initial}
       animeId={anime.id} title={title} sources={ownSources} limit={total}
       Player={CustomHlsPlayer} skin={readSkin()} urlFor={sourceUrlFor}
-      close={() => { setFilm(null); setActivated(false); }} />;
-  }
+      onStart={() => setFilmPlaying(true)}
+      close={() => {
+        setFilm(null);
+        if (filmPlaying) setActivated(false);
+        setFilmPlaying(false);
+      }} />
+  ) : null;
 
   if (notYetOut && releaseDate) {
     return <Countdown target={releaseDate} />;
@@ -314,13 +320,15 @@ export function WatchSection({
 
   if (data?.available && data.sources.length > 0) {
     return (
-      <Player
+      <>
+      {movie}
+      {!(movie && filmPlaying) && <Player
         openFilm={source => {
+          setFilmPlaying(false);
           let last = episode;
           while (last < Math.min(total, episode + 5) && hasEpisode(source, last + 1)) last++;
           setFilm({ key: filmKey, initial: { first: episode, last, episode, source: source.id, op: true, ed: true, seconds: 0, finished: false } });
         }}
-        filmKey={filmKey}
         studio={studio}
         trackProgress={trackProgress}
         autoStart={activated}
@@ -347,7 +355,8 @@ export function WatchSection({
         canUseProvider={canUseProvider}
         onUseOwnChange={switchEngine}
         onAllFailed={useOwn && canUseProvider ? () => switchEngine(false) : undefined}
-      />
+      />}
+      </>
     );
   }
 
@@ -969,6 +978,7 @@ export function CustomHlsPlayer({
   segments = [],
   autoSkip = { op: false, ed: false },
   film = null,
+  filmMode = false,
   onNearEnd,
   marks = [],
   onUserAction,
@@ -1020,6 +1030,7 @@ export function CustomHlsPlayer({
   /** The viewer's "skip the opening / ending" switches. */
   autoSkip?: { op: boolean; ed: boolean };
   film?: FilmControl | null;
+  filmMode?: boolean;
   /**
    * Near the end with the rest of the episode already loaded (or under 45 s
    * left): the next episode can start loading without taking the line from
@@ -1122,7 +1133,7 @@ export function CustomHlsPlayer({
   // decoded playback opens the phone's controls, and a new episode starts clean.
   const [startedSource, setStartedSource] = useState<string | null>(null);
   const playbackStarted = startedSource === src;
-  const mobileBeforeStart = mobilePlayer && !playbackStarted && !film;
+  const mobileBeforeStart = mobilePlayer && !playbackStarted && !filmMode;
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState<Array<[number, number]>>([]);
@@ -1407,7 +1418,7 @@ export function CustomHlsPlayer({
   const bufferingRef = useRef(false);
   const [preview, setPreview] = useState<FramePreview | null>(null);
   useEffect(() => {
-    if (!isWinner || filmRef.current) return;
+    if (!isWinner || filmMode) return;
     // The preview never takes the line from the episode: it waits while the
     // main picture is short of data.
     // On a slow line the preview uses only frames already played — it never fetches.
@@ -1422,7 +1433,7 @@ export function CustomHlsPlayer({
       next.destroy();
       setPreview(null);
     };
-  }, [previewSrc, isWinner, format]);
+  }, [previewSrc, isWinner, format, filmMode]);
   const previewRef = useRef(preview);
   previewRef.current = preview;
 
@@ -2224,7 +2235,7 @@ export function CustomHlsPlayer({
             </div>
           )}
 
-          <div
+          {!filmMode && <div
             className={cn(
               "player-net-stats pointer-events-none absolute right-2 top-2 z-20 transition-[opacity,transform] duration-300 @md/player:right-3 @md/player:top-3",
               showNet ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0",
@@ -2243,7 +2254,7 @@ export function CustomHlsPlayer({
               onClose={() => toggleNet(true)}
               className={cn(showNet && "pointer-events-auto")}
             />
-          </div>
+          </div>}
           {volumeOsd != null && (
             <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-2xl bg-black/70 px-4 py-2.5 text-white backdrop-blur">
               {volumeOsd === 0 ? <VolumeXIcon className="size-5" /> : <Volume2Icon className="size-5" />}
@@ -2297,7 +2308,7 @@ export function CustomHlsPlayer({
               Включить звук
             </button>
           )}
-          {status.kind === "failed" ? (
+          {status.kind === "failed" && !filmMode ? (
             <div className="absolute inset-0 z-30 grid place-items-center bg-black/75 p-4 text-center">
               <div className="flex max-w-xs flex-col items-center gap-2.5">
                 <span className="grid size-12 place-items-center rounded-full bg-rose-500/20 text-rose-300">
@@ -2317,7 +2328,7 @@ export function CustomHlsPlayer({
                 </button>
               </div>
             </div>
-          ) : loadingOverlay ? (
+          ) : loadingOverlay && !filmMode ? (
             <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
               {/* A phone gets the spinner and one line; the joke is for a big screen. */}
               <div className="flex max-w-[70%] flex-col items-center gap-1.5 rounded-2xl bg-black/55 px-3 py-2 backdrop-blur-sm @md/player:max-w-xs @md/player:gap-2 @md/player:px-4 @md/player:py-3">
@@ -2329,6 +2340,10 @@ export function CustomHlsPlayer({
                     : loadingLine}
                 </span>
               </div>
+            </div>
+          ) : filmMode && loadingOverlay ? (
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+              <Loader2Icon aria-label="Загрузка" className="size-7 animate-spin text-white"/>
             </div>
           ) : null}
 
@@ -2521,7 +2536,7 @@ export function CustomHlsPlayer({
                     </span>
                   </button>
                 )}
-                <button
+                {!filmMode && <button
                   type="button"
                   onClick={() => toggleNet(!netHidden)}
                   aria-pressed={!netHidden}
@@ -2530,7 +2545,7 @@ export function CustomHlsPlayer({
                   className={cn(CONTROL_BUTTON, tone.button, "hidden @lg/player:flex", !netHidden && "text-emerald-300")}
                 >
                   <SignalIcon className="size-4" />
-                </button>
+                </button>}
                 <button
                   type="button"
                   onClick={() => openMenu("main")}
@@ -2618,7 +2633,7 @@ function orientation():
 }
 
 function Player({
-  openFilm, filmKey,
+  openFilm,
   studio,
   trackProgress = true,
   autoStart,
@@ -2642,7 +2657,6 @@ function Player({
   startAt = null,
 }: {
   openFilm: (source: WatchSource) => void;
-  filmKey: string;
   studio?: StudioId | undefined;
   trackProgress?: boolean;
   autoStart: boolean;
@@ -2715,7 +2729,6 @@ function Player({
   const member = useAuth().status === "authenticated";
   const { prefs, toggle: togglePref } = usePlayerPrefs(member);
   const autoNext = prefs.autoNext;
-  const [savedFilm] = useState(() => readFilm(filmKey));
   const [failedDub, setFailedDub] = useState<WatchSource | null>(null);
 
   const winner = data.sources.find((s) => s.id === winnerId) ?? null;
@@ -3365,14 +3378,6 @@ function Player({
             onChange={onUseOwnChange}
           />
         )}
-        {useOwn && member && (
-          <Button variant="outline" className="min-h-11 border-amber-300/25 bg-amber-400/10 text-amber-200"
-            disabled={pro === null}
-            onClick={() => pro ? openFilm(displaySource) : navigate("/support")}>
-            <PlayIcon className="size-3.5"/> Как фильм · PRO
-            {pro && savedFilm && <span className="tabular-nums">{savedFilm.first}–{savedFilm.last}</span>}
-          </Button>
-        )}
         <div className="flex min-w-0 basis-full items-center gap-2 px-1 sm:flex-1 sm:basis-72">
           <span className="shrink-0 rounded-lg bg-primary/15 px-2.5 py-1.5 text-xs font-bold tabular-nums text-primary">Серия {episode}</span>
           <div className="min-w-0 flex-1">
@@ -3381,7 +3386,15 @@ function Player({
               {searching ? <><Loader2Icon className="mr-1 inline size-3 animate-spin" />Загрузка…</> : dubName(displaySource.title)}
             </p>
           </div>
-            {winnerIsKodik && kodikFrame?.requestFullscreen && (
+          {useOwn && member && (
+            <Button variant="ghost" className="ml-auto h-10 shrink-0 gap-1.5 rounded-xl bg-white/5 px-2.5 text-xs text-white/90 hover:bg-primary/15 hover:text-primary sm:px-4"
+              disabled={pro === null}
+              onClick={() => pro ? openFilm(displaySource) : navigate("/support")}>
+              <PlayIcon className="size-3.5 text-primary"/> Как фильм
+              {!pro && <span className="text-[10px] text-primary">PRO</span>}
+            </Button>
+          )}
+          {winnerIsKodik && kodikFrame?.requestFullscreen && (
               <Button size="sm" aria-label="На весь экран" className="size-11 shrink-0 rounded-full sm:w-auto sm:px-4" variant="outline" onClick={() => {
             void kodikFrame.requestFullscreen().catch(() => undefined);
           }}>
