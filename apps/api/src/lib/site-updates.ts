@@ -1,5 +1,18 @@
 // Newest first. Keep published ids stable so corrections do not reset read state.
-export const siteUpdates = [
+const siteUpdates = [
+  {
+    id: "film-mode-2026-12",
+    date: "2026-12-22",
+    publishedAt: "2026-12-22T12:07:00Z",
+    title: "Смотри серии подряд в режиме «Как фильм»",
+    art: "/celestial/pro-gift.webp",
+    changes: [
+      ["Как начать", "Открой сериал, выбери плеер AnimeShadow и нажми «Как фильм». Режим доступен с PRO."],
+      ["Собери свой сеанс", "Выбери озвучку и отметь первую и последнюю серии в сетке. Можно ввести номера вручную, например с 1 по 6. Нажми «Смотреть», и серии пойдут подряд в одном плеере."],
+      ["Что пропустить", "Опенинги и эндинги отключаются отдельно. Пропуск работает там, где известны точные границы. Сцены после титров останутся."],
+      ["Продолжай с того же места", "Диапазон и позиция сохраняются в этом браузере. В следующий раз открой «Как фильм» и нажми «Продолжить»."],
+    ],
+  },
   {
     id: "winter-2026-samurai",
     theme: "winter",
@@ -37,3 +50,10 @@ export const siteUpdates = [
     ],
   },
 ];
+
+export function activeSiteUpdates(now = Date.now()) {
+  return siteUpdates.filter((entry) => {
+    const published = Date.parse(entry.publishedAt ?? entry.date);
+    return published <= now && now < published + 15 * 86_400_000;
+  });
+}
