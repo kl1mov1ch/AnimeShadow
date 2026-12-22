@@ -111,7 +111,7 @@ export function EpisodeDownload({
             type="button"
             aria-label="Скачать серию"
             disabled={busy || (status === "authenticated" && promo.isPending)}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary/25 bg-primary/[0.06] px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/60 hover:bg-primary/15 disabled:opacity-60"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary/25 bg-primary/[0.06] px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/60 hover:bg-primary/15 disabled:opacity-60"
             onClick={(event) => {
               if (pro) {
                 event.preventDefault();
@@ -124,9 +124,9 @@ export function EpisodeDownload({
             ) : (
               <DownloadIcon className="size-3.5" />
             )}
-            <span>{busy ? "Готовим серию…" : "Скачать серию"}</span>
+            <span className="hidden min-[440px]:inline">{busy ? "Готовим серию…" : "Скачать серию"}</span>
             {!pro && (
-              <span className="rounded bg-primary/15 px-1 py-0.5 text-[9px] leading-none text-primary">
+              <span className="hidden rounded min-[440px]:inline bg-primary/15 px-1 py-0.5 text-[9px] leading-none text-primary">
                 PRO
               </span>
             )}
@@ -201,14 +201,6 @@ export function EpisodeDownload({
             ? `Подготовлено ${Math.ceil(preparedBytes / 1024 / 1024)} МБ`
             : "Проверяем источник…"}
         </span>
-      )}
-      {guest && (
-        <Link
-          to="/register"
-          className="text-[9px] leading-tight text-primary/85 hover:text-primary"
-        >
-          {PROMO.trialDays} дней PRO в подарок
-        </Link>
       )}
     </span>
   );

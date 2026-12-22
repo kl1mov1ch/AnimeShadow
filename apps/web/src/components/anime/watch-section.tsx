@@ -3349,16 +3349,7 @@ function Player({
       className="watch-panel flex w-full min-w-0 flex-col gap-2.5"
       data-kodik-player={kodikAppearance || undefined}
     >
-      {/* Current pick, one line — the episode control lives right in it
-          (only for signed-in viewers: nothing persists otherwise, so a
-          control that quietly does nothing would just be confusing)
-          instead of floating on its own row above the player. One card
-          instead of bare text/buttons on the page background, so the whole
-          row reads as a single control bar. */}
-      <div className={cn(
-        "watch-toolbar flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/60 p-2 text-sm sm:px-3",
-        kodikAppearance && "border-primary/25 bg-gradient-to-r from-primary/10 via-card/90 to-card/70",
-      )}>
+      <div className="watch-toolbar flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-white/10 bg-[#10101beb] p-2 text-sm sm:px-3">
         {(canUseOwn || canUseProvider) && (
           <PlayerSwitch
             guest={!authed}
@@ -3369,9 +3360,9 @@ function Player({
           />
         )}
         {useOwn && pro && (availableRun > 1 || marathon) && (
-          <label className="flex min-h-10 max-w-full flex-wrap items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 text-xs font-semibold text-amber-200">
-            <PlayIcon className="size-3.5" /> Как фильм · PRO
-            <select aria-label="Сколько серий смотреть подряд" className="max-w-full rounded-lg bg-card px-2 py-2 text-foreground"
+          <label className="flex min-h-12 w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/25 bg-amber-400/10 px-2 min-[360px]:gap-2 min-[360px]:px-3 sm:w-auto text-xs font-semibold text-amber-200">
+            <PlayIcon className="hidden size-3.5 min-[360px]:block" /> Как фильм · PRO
+            <select aria-label="Сколько серий смотреть подряд" className="ml-auto min-h-11 w-[7.25rem] min-w-0 rounded-lg bg-card px-1 py-2 text-foreground min-[360px]:w-auto min-[360px]:px-2"
               value={marathon ? "active" : "off"}
               onChange={(event) => {
                 const count = Number(event.target.value);
@@ -3387,138 +3378,23 @@ function Player({
             </select>
           </label>
         )}
-        {winnerIsKodik && kodikFrame?.requestFullscreen && (
-          <Button size="sm" variant="outline" onClick={() => {
+        <div className="flex min-w-0 basis-full items-center gap-2 px-1 sm:flex-1 sm:basis-72">
+          <span className="shrink-0 rounded-lg bg-primary/15 px-2.5 py-1.5 text-xs font-bold tabular-nums text-primary">Серия {episode}</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold" title={catalog.info.get(episode)?.title ?? title}>{catalog.info.get(episode)?.title || title}</p>
+            <p className="truncate text-xs text-muted-foreground" role="status">
+              {searching ? <><Loader2Icon className="mr-1 inline size-3 animate-spin" />Загрузка…</> : dubName(displaySource.title)}
+            </p>
+          </div>
+            {winnerIsKodik && kodikFrame?.requestFullscreen && (
+              <Button size="sm" aria-label="На весь экран" className="size-11 shrink-0 rounded-full sm:w-auto sm:px-4" variant="outline" onClick={() => {
             void kodikFrame.requestFullscreen().catch(() => undefined);
           }}>
             <Maximize2Icon className="size-4" />
-            На весь экран
+            <span className="hidden sm:inline">На весь экран</span>
           </Button>
         )}
-        {/* What is on screen, by number and — where anyone has published
-            one — by name. */}
-        <span className="order-last flex w-full min-w-0 items-start gap-2 border-t border-border/50 pt-2 text-xs sm:order-none sm:w-auto sm:flex-1 sm:border-0 sm:pt-0">
-          <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 font-display tabular-nums text-primary">
-            {episode}
-          </span>
-          <span className="min-w-0 flex-1 break-words font-medium leading-relaxed [overflow-wrap:anywhere]">
-            {catalog.info.get(episode)?.title ?? t("detail.episodeNumber", { n: episode })}
-          </span>
-          <EpisodeDownload animeId={animeId} sourceId={displaySource.id} episode={episode} quality={downloadQuality} available={winnerId != null && ["hls", "mp4"].includes(displaySource.format)} />
-        </span>
-        {searching && (
-          <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
-            <Loader2Icon className="size-3 animate-spin" />
-            {t("watch.findingSource")}
-          </span>
-        )}
-        {/* Not colored up front — a quiet, inviting chip rather than a
-            statement of fact, so it reads as "click me if this is stuck"
-            rather than an error the viewer has no use for. When the stuck
-            hint actually has something to say, the icon picks up a gentle
-            pulse — the one moment it's fair to draw the eye — and its own
-            popover opens right here instead of a screen-center dialog. */}
-        <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-          {/* Watching together: a room on this episode, then a link for friends. */}
-          {winnerId != null && (
-            <button
-              type="button"
-              onClick={() => {
-                if (!authed) {
-                  navigate("/login", { state: { from: window.location.pathname } });
-                  return;
-                }
-                setPartySetup(true);
-              }}
-              title="Смотреть вместе с друзьями — до 10 человек, с чатом"
-              className="inline-flex size-8 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-line-soft)] text-xs font-semibold text-foreground/85 transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-60 sm:w-auto sm:px-3"
-            >
-              <UsersIcon className="size-3.5" />
-              <span className="hidden sm:inline">Вместе</span>
-            </button>
-          )}
-          {partySetup && <PartySetupDialog
-            open onClose={() => setPartySetup(false)} animeId={animeId} episode={episode} title={title}
-            studio={studio ?? (new URLSearchParams(window.location.search).get("studio") === "hon-kon" ? "hon-kon" : undefined)}
-          />}
-          {/* The picture's look — for any player, Kodik's included (the filter sits on its frame). */}
-          {winnerId != null && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Картинка: яркость, контраст, цвет"
-                  title="Картинка"
-                  className={cn(
-                    "grid size-8 place-items-center rounded-full border border-[var(--accent-line-soft)] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
-                    pro && pictureFilter(picture) && "border-primary/40 text-primary",
-                  )}
-                >
-                  <PaletteIcon className="size-4" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                collisionPadding={12}
-                className="w-[min(18.5rem,calc(100vw-1.5rem))] rounded-2xl border-white/10 bg-neutral-950/95 p-2.5 text-white shadow-2xl backdrop-blur-md"
-              >
-                <p className="flex items-center gap-1.5 px-1 pb-2.5 text-sm font-semibold">
-                  <PaletteIcon className="size-4 text-primary" />
-                  Картинка
-                </p>
-                <PicturePanel picture={picture} />
-              </PopoverContent>
-            </Popover>
-          )}
-          {winnerId != null && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={pinMoment}
-                  disabled={addMoment.isPending}
-                  aria-label="Любимый момент"
-                  className="moment-btn relative inline-flex h-8 items-center gap-1.5 overflow-hidden rounded-full bg-primary px-2 text-xs font-bold sm:px-3.5 text-white shadow-lg shadow-primary/30 transition-transform hover:-translate-y-px active:scale-95 disabled:opacity-60"
-                >
-                  {authed ? <BookmarkPlusIcon className="moment-btn-icon size-4" /> : <LockIcon className="size-3.5" />}
-                  <span className="hidden sm:inline">Любимый момент</span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="w-64 border border-[var(--accent-line-soft)] bg-popover p-3 text-popover-foreground shadow-xl">
-                {/* How it works, played out: the playhead runs, stops on a scene, the mark pops. */}
-                <div className="mh-demo relative mb-2.5 h-16 overflow-hidden rounded-lg bg-gradient-to-br from-sky-900/60 via-fuchsia-900/40 to-black">
-                  <span className="mh-scene absolute inset-0" />
-                  <span className="absolute inset-x-2 bottom-2 h-1 rounded-full bg-white/20">
-                    <span className="mh-fill block h-full rounded-full bg-primary" />
-                  </span>
-                  <span className="mh-pin absolute bottom-3 grid size-6 place-items-center rounded-full bg-primary text-white shadow-lg">
-                    <BookmarkPlusIcon className="size-3.5" />
-                  </span>
-                  <span className="mh-tag absolute right-2 top-2 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-white">3 серия · 12:34</span>
-                </div>
-                <ol className="flex flex-col gap-1 text-[11.5px] leading-snug">
-                  <li><b className="text-primary">1.</b> Дойдите до любимой сцены</li>
-                  <li><b className="text-primary">2.</b> Нажмите «Любимый момент»</li>
-                  <li><b className="text-primary">3.</b> Сцена с серией, таймкодом и озвучкой — в профиле, до пяти штук</li>
-                </ol>
-                {!authed && <p className="mt-2 text-[11px] font-semibold text-primary">Доступно после входа — бесплатно</p>}
-              </TooltipContent>
-            </Tooltip>
-          )}
-          {/* Both of these only mean anything for our own player: a
-              cross-origin embed brings its own everything and never tells us
-              an episode ended. Rather than show dead controls, they appear
-              only when the source in the picture is one we drive. */}
-          {/* Kodik refuses some countries outright and says so inside its
-              own frame, where we can't see it — so the explanation sits
-              here, one hover away, for whoever gets that message. */}
-          {displaySource.format === "iframe" && (
-            <InfoTooltip side="bottom" className="size-4 opacity-70 hover:opacity-100">
-              {t("watch.geoHint")}
-            </InfoTooltip>
-          )}
-        </span>
-
+        </div>
       </div>
 
       {/* Nothing worked automatically — offer the fix as one button, not a
@@ -3547,24 +3423,12 @@ function Player({
           height would push the next section off the screen entirely. */}
       <div className="grid min-w-0 gap-2.5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-stretch">
       <div className="flex min-w-0 flex-col">
-      {kodikAppearance && (
-        <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-xl border border-b-0 border-primary/25 bg-gradient-to-r from-[#291621] via-[#181423] to-[#13111c] px-3 py-2.5 text-white sm:px-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#ff849c]/30 bg-[#ff6380]/15 text-[#ffa7b7]">
-            <LogoGlyph className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold">Kodik на AnimeShadow</p>
-            <p className="truncate text-xs text-[#e1c4d2]">Серия {episode} · {dubName(displaySource.title)}</p>
-          </div>
-          {!authed && <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[#ffe0e8]">Без входа</span>}
-        </header>
-      )}
       <div
         className={cn(
           "player-box relative aspect-video overflow-hidden border bg-black",
           // Edge to edge on a phone: every pixel of width is picture.
           "w-full min-w-0 rounded-xl",
-          kodikAppearance && "rounded-t-none border-primary/25 shadow-[0_12px_42px_-20px_var(--primary)]",
+          kodikAppearance && "border-primary/25 shadow-[0_12px_42px_-20px_var(--primary)]",
           kodikAppearance && winnerIsKodik && kodikFrame && "rounded-b-none",
         )}
       >
@@ -3605,6 +3469,109 @@ function Player({
       {kodikAppearance && winnerIsKodik && kodikFrame && (
         <KodikControls key={`${winnerId}:${episode}:${attempt}`} frame={kodikFrame} />
       )}
+      <div className={cn("mt-2 min-w-0 flex-wrap items-center justify-between gap-1 rounded-xl border border-white/10 bg-card/85 p-1.5 sm:px-3", winnerId == null ? "hidden" : "flex")}>
+        <EpisodeDownload animeId={animeId} sourceId={displaySource.id} episode={episode} quality={downloadQuality} available={winnerId != null && ["hls", "mp4"].includes(displaySource.format)} />
+        <span className="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
+          {/* Watching together: a room on this episode, then a link for friends. */}
+          {winnerId != null && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!authed) {
+                  navigate("/login", { state: { from: window.location.pathname } });
+                  return;
+                }
+                setPartySetup(true);
+              }}
+              title="Смотреть вместе с друзьями — до 10 человек, с чатом"
+              className="inline-flex size-11 items-center justify-center gap-1.5 rounded-full border border-[var(--accent-line-soft)] text-xs font-semibold text-foreground/85 transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-60 sm:w-auto sm:px-3"
+            >
+              <UsersIcon className="size-3.5" />
+              <span className="hidden sm:inline">Вместе</span>
+            </button>
+          )}
+          {partySetup && <PartySetupDialog
+            open onClose={() => setPartySetup(false)} animeId={animeId} episode={episode} title={title}
+            studio={studio ?? (new URLSearchParams(window.location.search).get("studio") === "hon-kon" ? "hon-kon" : undefined)}
+          />}
+          {/* The picture's look — for any player, Kodik's included (the filter sits on its frame). */}
+          {winnerId != null && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Картинка: яркость, контраст, цвет"
+                  title="Картинка"
+                  className={cn(
+                    "grid size-11 place-items-center rounded-full border border-[var(--accent-line-soft)] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
+                    pro && pictureFilter(picture) && "border-primary/40 text-primary",
+                  )}
+                >
+                  <PaletteIcon className="size-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                collisionPadding={12}
+                className="w-[min(18.5rem,calc(100vw-1.5rem))] rounded-2xl border-white/10 bg-neutral-950/95 p-2.5 text-white shadow-2xl backdrop-blur-md"
+              >
+                <p className="flex items-center gap-1.5 px-1 pb-2.5 text-sm font-semibold">
+                  <PaletteIcon className="size-4 text-primary" />
+                  Картинка
+                </p>
+                <PicturePanel picture={picture} />
+              </PopoverContent>
+            </Popover>
+          )}
+          {winnerId != null && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={pinMoment}
+                  disabled={addMoment.isPending}
+                  aria-label="Любимый момент"
+                  className="moment-btn relative inline-flex h-11 min-w-11 justify-center items-center gap-1.5 overflow-hidden rounded-full bg-primary px-2 text-xs font-bold sm:px-3.5 text-white shadow-lg shadow-primary/30 transition-transform hover:-translate-y-px active:scale-95 disabled:opacity-60"
+                >
+                  {authed ? <BookmarkPlusIcon className="moment-btn-icon size-4" /> : <LockIcon className="size-3.5" />}
+                  <span className="hidden sm:inline">Любимый момент</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="w-64 border border-[var(--accent-line-soft)] bg-popover p-3 text-popover-foreground shadow-xl">
+                {/* How it works, played out: the playhead runs, stops on a scene, the mark pops. */}
+                <div className="mh-demo relative mb-2.5 h-16 overflow-hidden rounded-lg bg-gradient-to-br from-sky-900/60 via-fuchsia-900/40 to-black">
+                  <span className="mh-scene absolute inset-0" />
+                  <span className="absolute inset-x-2 bottom-2 h-1 rounded-full bg-white/20">
+                    <span className="mh-fill block h-full rounded-full bg-primary" />
+                  </span>
+                  <span className="mh-pin absolute bottom-3 grid size-6 place-items-center rounded-full bg-primary text-white shadow-lg">
+                    <BookmarkPlusIcon className="size-3.5" />
+                  </span>
+                  <span className="mh-tag absolute right-2 top-2 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-white">3 серия · 12:34</span>
+                </div>
+                <ol className="flex flex-col gap-1 text-[11.5px] leading-snug">
+                  <li><b className="text-primary">1.</b> Дойдите до любимой сцены</li>
+                  <li><b className="text-primary">2.</b> Нажмите «Любимый момент»</li>
+                  <li><b className="text-primary">3.</b> Сцена с серией, таймкодом и озвучкой — в профиле, до пяти штук</li>
+                </ol>
+                {!authed && <p className="mt-2 text-[11px] font-semibold text-primary">Доступно после входа — бесплатно</p>}
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {/* Both of these only mean anything for our own player: a
+              cross-origin embed brings its own everything and never tells us
+              an episode ended. Rather than show dead controls, they appear
+              only when the source in the picture is one we drive. */}
+          {/* Kodik refuses some countries outright and says so inside its
+              own frame, where we can't see it — so the explanation sits
+              here, one hover away, for whoever gets that message. */}
+          {displaySource.format === "iframe" && (
+            <InfoTooltip side="bottom" className="size-5 opacity-70 hover:opacity-100">
+              {t("watch.geoHint")}
+            </InfoTooltip>
+          )}
+        </span>
+      </div>
       </div>
 
         <div className="relative min-w-0">
@@ -3837,21 +3804,21 @@ function PlayerSwitch({ useOwn, canUseOwn, canUseProvider, onChange, guest }: {
   useOwn: boolean; canUseOwn: boolean; canUseProvider: boolean; guest: boolean; onChange: (own: boolean) => void;
 }) {
   const navigate = useNavigate();
-  const tab = "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold transition-colors disabled:opacity-50 sm:px-4";
+  const tab = "flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-xs font-bold transition-colors disabled:opacity-50 sm:gap-2 sm:px-4";
   return (
-    <div role="group" aria-label="Выбрать плеер" className="flex w-full min-w-0 gap-1 rounded-2xl bg-black/25 p-1 sm:w-auto">
+    <div role="group" aria-label="Выбрать плеер" className="grid w-full min-w-0 grid-cols-[2fr_3fr] gap-1 rounded-2xl bg-black/35 p-1 sm:w-80 sm:shrink-0">
       <button type="button" className={cn(tab, !useOwn ? "bg-primary text-primary-foreground" : "hover:bg-white/10")}
         disabled={!canUseProvider} aria-pressed={!useOwn} onClick={() => { if (useOwn) onChange(false); }}>
-        Kodik
+        <span className="leading-snug">Kodik<small className="block text-[11px] font-medium opacity-80">С рекламой</small></span>
       </button>
       <button type="button" className={cn(tab, useOwn ? "bg-primary text-primary-foreground" : "hover:bg-white/10")}
-        disabled={!guest && !canUseOwn} aria-pressed={useOwn}
+        aria-label={guest ? "Зарегистрироваться и смотреть без рекламы в AnimeShadow" : "AnimeShadow без рекламы"} disabled={!guest && !canUseOwn} aria-pressed={useOwn}
         onClick={() => {
           if (guest) navigate("/register", { state: { from: location.pathname + location.search + "#watch" } });
           else if (!useOwn) onChange(true);
         }}>
-        <LogoGlyph className="size-5 shrink-0" />
-        <span className="text-left leading-snug">AnimeShadow<small className="block text-[10px] font-medium">{guest ? "Без рекламы · Регистрация" : "Без рекламы"}</small></span>
+        <LogoGlyph className="hidden size-5 shrink-0 min-[360px]:block" />
+        <span className="text-left leading-snug">AnimeShadow<small className="block text-[10px] font-medium">Без рекламы</small></span>
       </button>
     </div>
   );
