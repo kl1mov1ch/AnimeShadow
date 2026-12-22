@@ -1,4 +1,3 @@
-import { KodikControls } from "@/components/anime/kodik-controls";
 import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { AnimeDetail, WatchResponse, WatchSource } from "@animeshadow/shared";
 import type { StudioId } from "@animeshadow/shared";
@@ -3429,7 +3428,6 @@ function Player({
           // Edge to edge on a phone: every pixel of width is picture.
           "w-full min-w-0 rounded-xl",
           kodikAppearance && "border-primary/25 shadow-[0_12px_42px_-20px_var(--primary)]",
-          kodikAppearance && winnerIsKodik && kodikFrame && "rounded-b-none",
         )}
       >
         {/* Folded away — into a window outside the browser, or a small one
@@ -3466,9 +3464,6 @@ function Player({
           </div>
         )}
       </div>
-      {kodikAppearance && winnerIsKodik && kodikFrame && (
-        <KodikControls key={`${winnerId}:${episode}:${attempt}`} frame={kodikFrame} />
-      )}
       <div className={cn("mt-2 min-w-0 flex-wrap items-center justify-between gap-1 rounded-xl border border-white/10 bg-card/85 p-1.5 sm:px-3", winnerId == null ? "hidden" : "flex")}>
         <EpisodeDownload animeId={animeId} sourceId={displaySource.id} episode={episode} quality={downloadQuality} available={winnerId != null && ["hls", "mp4"].includes(displaySource.format)} />
         <span className="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
