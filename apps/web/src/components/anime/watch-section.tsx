@@ -1,3 +1,5 @@
+import { FilmBar, FilmSession, type FilmControl } from "@/components/player/film-session";
+import { filmTime, readFilm, type FilmSave } from "@/lib/film-timeline";
 import { CompactAvatarFrame } from "@/components/profile/compact-avatar-frame";
 import type { AnimeDetail, WatchResponse, WatchSource } from "@animeshadow/shared";
 import type { StudioId } from "@animeshadow/shared";
@@ -146,6 +148,8 @@ export function WatchSection({
   studio,
 }: WatchSectionProps) {
   // Prepare our video on entry; sound and playback require one user action.
+  const [film, setFilm] = useState<{ key: string; initial: FilmSave } | null>(null);
+  const filmPro = useIsPro();
   const [activated, setActivated] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [preferOwn, setPreferOwn] = useState<boolean | null>(null);
@@ -153,6 +157,7 @@ export function WatchSection({
   // Same route, different title: the component is reused, so the choice to
   // load a player on one page must not carry over to the next.
   useEffect(() => {
+    setFilm(null);
     setActivated(false);
     setSwitchStart(null);
     setPreferOwn(null);
@@ -290,6 +295,14 @@ export function WatchSection({
   }, [anime.id, episode, rawData, snapshot, data?.sources.length, useOwn, authStatus, pinned?.own]);
   usePreconnect(data?.sources);
 
+  const filmKey = "as:film:v1:" + progressUser?.id + ":" + anime.id;
+  if (film?.key === filmKey && filmPro && ownSources.length) {
+    return <FilmSession key={filmKey} storageKey={filmKey} initial={film.initial}
+      animeId={anime.id} title={title} sources={ownSources} limit={total}
+      Player={CustomHlsPlayer} skin={readSkin()} urlFor={sourceUrlFor}
+      close={() => { setFilm(null); setActivated(false); }} />;
+  }
+
   if (notYetOut && releaseDate) {
     return <Countdown target={releaseDate} />;
   }
@@ -302,6 +315,12 @@ export function WatchSection({
   if (data?.available && data.sources.length > 0) {
     return (
       <Player
+        openFilm={source => {
+          let last = episode;
+          while (last < Math.min(total, episode + 5) && hasEpisode(source, last + 1)) last++;
+          setFilm({ key: filmKey, initial: { first: episode, last, episode, source: source.id, op: true, ed: true, seconds: 0, finished: false } });
+        }}
+        filmKey={filmKey}
         studio={studio}
         trackProgress={trackProgress}
         autoStart={activated}
@@ -949,7 +968,7 @@ export function CustomHlsPlayer({
   opening = null,
   segments = [],
   autoSkip = { op: false, ed: false },
-  chapters = null,
+  film = null,
   onNearEnd,
   marks = [],
   onUserAction,
@@ -1000,7 +1019,7 @@ export function CustomHlsPlayer({
   segments?: SkipSegmentRaw[];
   /** The viewer's "skip the opening / ending" switches. */
   autoSkip?: { op: boolean; ed: boolean };
-  chapters?: { first: number; last: number; episode: number; select: (number: number) => void } | null;
+  film?: FilmControl | null;
   /**
    * Near the end with the rest of the episode already loaded (or under 45 s
    * left): the next episode can start loading without taking the line from
@@ -1052,8 +1071,8 @@ export function CustomHlsPlayer({
     onFailedRef.current = onFailed;
   }, [onFailed]);
 
-  const [chapterPreview, setChapterPreview] = useState<number | null>(null);
-  const draggingChapter = useRef(false);
+  const filmRef = useRef(film);
+  filmRef.current = film;
   const onEndedRef = useRef(onEnded);
   useEffect(() => {
     onEndedRef.current = onEnded;
@@ -1091,7 +1110,7 @@ export function CustomHlsPlayer({
     resumedSrcRef.current = src;
     const position = resumePosition(at, duration, exactResumeRef.current);
     if (position != null) {
-      if (Math.abs(video.currentTime - position) > 0.5) video.currentTime = position;
+      if (Math.abs(video.currentTime - position) > (filmRef.current ? 0.01 : 0.5)) video.currentTime = position;
     } else if (video.currentTime > 1) {
       video.currentTime = 0;
     }
@@ -1103,7 +1122,7 @@ export function CustomHlsPlayer({
   // decoded playback opens the phone's controls, and a new episode starts clean.
   const [startedSource, setStartedSource] = useState<string | null>(null);
   const playbackStarted = startedSource === src;
-  const mobileBeforeStart = mobilePlayer && !playbackStarted;
+  const mobileBeforeStart = mobilePlayer && !playbackStarted && !film;
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState<Array<[number, number]>>([]);
@@ -1259,7 +1278,7 @@ export function CustomHlsPlayer({
     playedRef.current = false;
 
     const resumeIfWinner = () => {
-      if (isWinnerRef.current && playRequestedRef.current) startPlayback(video);
+      if (isWinnerRef.current && playRequestedRef.current && video.paused) startPlayback(video);
     };
 
     const variants = variantsRef.current;
@@ -1388,7 +1407,7 @@ export function CustomHlsPlayer({
   const bufferingRef = useRef(false);
   const [preview, setPreview] = useState<FramePreview | null>(null);
   useEffect(() => {
-    if (!isWinner) return;
+    if (!isWinner || filmRef.current) return;
     // The preview never takes the line from the episode: it waits while the
     // main picture is short of data.
     // On a slow line the preview uses only frames already played — it never fetches.
@@ -1596,6 +1615,9 @@ export function CustomHlsPlayer({
     const video = videoRef.current;
     if (!video) return;
     if (isWinner && playRequestedRef.current) {
+      if (filmRef.current && video.readyState >= 1 && Math.abs(video.currentTime - resumeRef.current) > 0.01) {
+        video.currentTime = resumeRef.current;
+      }
       startPlayback(video);
     } else {
       video.muted = true;
@@ -1777,6 +1799,13 @@ export function CustomHlsPlayer({
   const skip = (delta: number, show = true) => {
     const video = videoRef.current;
     if (!video) return;
+    const movie = filmRef.current;
+    if (movie) {
+      const chapter = movie.timeline.chapters.find(c => c.episode === movie.episode)!;
+      movie.seek(filmTime(chapter, video.currentTime) + delta);
+      wake();
+      return;
+    }
     video.currentTime = Math.min(
       Math.max(0, video.currentTime + delta),
       video.duration || Number.POSITIVE_INFINITY,
@@ -2095,7 +2124,7 @@ export function CustomHlsPlayer({
         ? `${activeHeight}p`
         : t("watch.ctl.qualityAuto");
   const loadingOverlay = (playing && buffering) || status.kind === "retrying";
-  const barVisible = controlsVisible && !mobileBeforeStart;
+  const barVisible = (controlsVisible || (!!film && !playing)) && !mobileBeforeStart;
   const centerVisible = !menuOpen && !nextPromptActive && (controlsVisible || !playing)
     && (!mobilePlayer || (status.kind !== "failed" && !loadingOverlay && (!playbackStarted || !playing)));
   const centerPlaying = playing && !mobileBeforeStart;
@@ -2413,34 +2442,7 @@ export function CustomHlsPlayer({
                 : "pointer-events-none translate-y-2 opacity-0",
             )}
           >
-            {chapters && (
-              <div className="flex items-center gap-2 text-[11px] text-white" aria-label="Серии фильма">
-                <span className="shrink-0 tabular-nums">{chapters.episode - chapters.first + 1} из {chapters.last - chapters.first + 1}</span>
-                <input type="range" min={chapters.first} max={chapters.last} step={1}
-                  aria-label="Перейти к серии" aria-valuetext={`Серия ${chapterPreview ?? chapters.episode}`}
-                  className="h-5 min-w-0 flex-1 cursor-pointer accent-primary"
-                  value={chapterPreview ?? chapters.episode}
-                  onPointerDown={(event) => {
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    draggingChapter.current = true;
-                  }}
-                  onChange={(event) => {
-                    const number = event.target.valueAsNumber;
-                    if (draggingChapter.current) setChapterPreview(number);
-                    else chapters.select(number);
-                  }}
-                  onPointerUp={(event) => {
-                    draggingChapter.current = false;
-                    setChapterPreview(null);
-                    if (event.currentTarget.valueAsNumber !== chapters.episode) chapters.select(event.currentTarget.valueAsNumber);
-                  }}
-                  onLostPointerCapture={() => {
-                    draggingChapter.current = false;
-                    setChapterPreview(null);
-                  }} />
-                <span className="shrink-0">Серия {chapterPreview ?? chapters.episode}</span>
-              </div>
-            )}
+            {film ? <FilmBar film={film} seconds={currentTime} wake={wake} /> : (
             <SeekBar
               duration={duration}
               current={currentTime}
@@ -2457,7 +2459,7 @@ export function CustomHlsPlayer({
                 if (video) video.currentTime = v;
                 wake();
               }}
-            />
+            />)}
 
             <div className="player-controls-row flex items-center gap-0.5 text-white">
               <button
@@ -2496,10 +2498,10 @@ export function CustomHlsPlayer({
                 labels={{ mute: t("watch.mute"), unmute: t("watch.unmute"), volume: t("watch.ctl.volume") }}
               />
 
-              <span className="player-clock ml-1 shrink-0 whitespace-nowrap font-display text-[11px] tabular-nums text-white/85 @md/player:text-xs">
+              {!film && <span className="player-clock ml-1 shrink-0 whitespace-nowrap font-display text-[11px] tabular-nums text-white/85 @md/player:text-xs">
                 {formatTime(shownTime)}
                 <span className="hidden text-white/45 @sm/player:inline"> / {formatTime(duration)}</span>
-              </span>
+              </span>}
 
               <span className="ml-auto flex shrink-0 items-center gap-0.5">
                 {qualityLabel && (
@@ -2616,6 +2618,7 @@ function orientation():
 }
 
 function Player({
+  openFilm, filmKey,
   studio,
   trackProgress = true,
   autoStart,
@@ -2638,6 +2641,8 @@ function Player({
   onAllFailed,
   startAt = null,
 }: {
+  openFilm: (source: WatchSource) => void;
+  filmKey: string;
   studio?: StudioId | undefined;
   trackProgress?: boolean;
   autoStart: boolean;
@@ -2709,19 +2714,16 @@ function Player({
   // point of a series is that there is another one after this.
   const member = useAuth().status === "authenticated";
   const { prefs, toggle: togglePref } = usePlayerPrefs(member);
-  const [batch, setBatch] = useState<{ first: number; last: number } | null>(null);
-  const marathon = pro && useOwn && batch && episode >= batch.first && episode <= batch.last ? batch : null;
-  const autoNext = !marathon && prefs.autoNext;
-  useEffect(() => {
-    if (!marathon) setBatch(null);
-  }, [marathon]);
+  const autoNext = prefs.autoNext;
+  const [savedFilm] = useState(() => readFilm(filmKey));
+  const [failedDub, setFailedDub] = useState<WatchSource | null>(null);
 
   const winner = data.sources.find((s) => s.id === winnerId) ?? null;
   // Shown in the info row even before a winner exists, so it isn't blank
   // while racing — almost always the eventual winner anyway, since it's
   // ranked first for a reason.
   const displaySource =
-    winner ?? data.sources.find((s) => s.id === racePool[0]) ?? data.sources[0];
+    winner ?? failedDub ?? data.sources.find((s) => s.id === racePool[0]) ?? data.sources[0];
 
   const { status } = useAuth();
   const authed = status === "authenticated";
@@ -2804,24 +2806,13 @@ function Player({
   }, [racePool, winnerId]);
 
   // Only the last episode, or a film, has nowhere to go next.
-  const lastEpisode = marathon?.last ?? episodesTotal ?? 0;
+  const lastEpisode = episodesTotal ?? 0;
   const nextEpisode = episode < lastEpisode ? episode + 1 : null;
-  const availableRun = useMemo(() => {
-    if (!useOwn || !displaySource || !episodesTotal) return 1;
-    let end = episode;
-    while (end < episodesTotal && hasEpisode(displaySource, end + 1)) end++;
-    return end - episode + 1;
-  }, [displaySource, episode, episodesTotal, useOwn]);
   // An iframe never tells us it reached the end, so this only ever fires for
   // our own player. Nothing is silently skipped: the toggle sits right above
   // the picture, and it stops at the last episode.
   const handleEnded = () => {
     if (nextEpisode == null) return;
-    if (marathon) {
-      handoff.current = { episode: nextEpisode, seconds: 0 };
-      onEpisodeChange(nextEpisode);
-      return;
-    }
     setEnded(true);
     if (autoNext) setCountdown((current) => current ?? 5);
   };
@@ -2842,7 +2833,7 @@ function Player({
   // Where the opening and ending are: the provider's own data first, then
   // AniSkip through our API.
   const known = catalog.info.get(episode)?.opening ?? null;
-  const wantTimes = (winnerIsKodik || winnerSource?.format === "hls" || winnerSource?.format === "mp4") && (Boolean(marathon) || prefs.skipOpening || prefs.skipEnding);
+  const wantTimes = (winnerIsKodik || winnerSource?.format === "hls" || winnerSource?.format === "mp4") && (prefs.skipOpening || prefs.skipEnding);
   const { data: skipTimes } = useQuery({
     queryKey: ["skip-times", animeId, episode],
     staleTime: Infinity,
@@ -3086,18 +3077,18 @@ function Player({
   // responds by handing us a different set of sources, which remounts us.
   const reportedFailureRef = useRef(false);
   useEffect(() => {
-    if (winnerId != null || racePool.length > 0) return;
+    if (failedDub || winnerId != null || racePool.length > 0) return;
     // A provider can finish after the initial list has been exhausted.
     const extra = viableSources(data.sources).find((s) => !triedIds.includes(s.id));
     if (extra) {
       setRacePool([extra.id]);
       return;
     }
-    if (marathon || reportedFailureRef.current || !onAllFailed) return;
+    if (reportedFailureRef.current || !onAllFailed) return;
     reportedFailureRef.current = true;
     onAllFailed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winnerId, racePool.length, data.sources, triedIds, onAllFailed, marathon]);
+  }, [winnerId, racePool.length, data.sources, triedIds, onAllFailed, failedDub]);
 
   // The list offers every episode any dub has, so the one just chosen may
   // not be in the dub on screen. Rather than let that dub's page play
@@ -3105,6 +3096,7 @@ function Player({
   // carry it. If none here does, the list dims it and the parent's clamp
   // and side switch are what catch it.
   useEffect(() => {
+    setFailedDub(null);
     setTriedIds([]);
     reportedFailureRef.current = false;
     const current = data.sources.find((s) => s.id === (winnerId ?? racePool[0]));
@@ -3148,6 +3140,7 @@ function Player({
     if (id === winnerId) return;
     racePoolRef.current = [id];
     handoff.current = { episode, seconds: lastTime.current };
+    setFailedDub(null);
     setTriedIds([]);
     reportedFailureRef.current = false;
     setWinnerId(null);
@@ -3201,6 +3194,18 @@ function Player({
     if (winnerId != null && winnerId !== id) return;
     setActuallyPlaying(false);
     const failed = data.sources.find((source) => source.id === id);
+    if (useOwn && failed) {
+      if (lastTime.current > 0) handoff.current = { episode, seconds: lastTime.current };
+      const tried = [...triedIds, id];
+      const mirror = viableSources(data.sources).find(s => !tried.includes(s.id) && s.kind === failed.kind &&
+        dubName(s.title).toLowerCase() === dubName(failed.title).toLowerCase());
+      setTriedIds(tried);
+      setWinnerId(null);
+      racePoolRef.current = mirror ? [mirror.id] : [];
+      setRacePool(racePoolRef.current);
+      if (!mirror) setFailedDub(failed);
+      return;
+    }
     if (lastTime.current > 0) handoff.current = { episode, seconds: lastTime.current };
     setWinnerId(null);
     setTriedIds((tried) => {
@@ -3224,7 +3229,8 @@ function Player({
     setAttempt((value) => value + 1);
     setTriedIds([]);
     setWinnerId(null);
-    setRacePool(initialRacePool(data.sources, favouriteDub));
+    setRacePool(failedDub ? [failedDub.id] : initialRacePool(data.sources, favouriteDub));
+    setFailedDub(null);
   };
 
   const reloadKodik = () => {
@@ -3298,14 +3304,7 @@ function Player({
                 marks={markData?.marks}
                 opening={source.episodeMeta?.[String(episode)]?.opening ?? null}
                 segments={skipTimes?.segments}
-                autoSkip={{ op: Boolean(marathon) || prefs.skipOpening, ed: Boolean(marathon) || prefs.skipEnding }}
-                chapters={marathon ? {
-                  ...marathon, episode,
-                  select: (number) => {
-                    handoff.current = { episode: number, seconds: 0 };
-                    onEpisodeChange(number);
-                  },
-                } : null}
+                autoSkip={{ op: prefs.skipOpening, ed: prefs.skipEnding }}
                 onNearEnd={() => setPreloadFor(episode)}
               />
               {nextUrl && nextUrl !== url && (
@@ -3318,7 +3317,7 @@ function Player({
                   skin={skin}
                   isWinner={false}
                   onReady={() => undefined}
-                  onFailed={() => undefined}
+                  onFailed={() => setPreloadFor(null)}
                 />
               )}
               </Fragment>
@@ -3366,24 +3365,13 @@ function Player({
             onChange={onUseOwnChange}
           />
         )}
-        {useOwn && pro && (availableRun > 1 || marathon) && (
-          <label className="flex min-h-12 w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/25 bg-amber-400/10 px-2 min-[360px]:gap-2 min-[360px]:px-3 sm:w-auto text-xs font-semibold text-amber-200">
-            <PlayIcon className="hidden size-3.5 min-[360px]:block" /> Как фильм · PRO
-            <select aria-label="Сколько серий смотреть подряд" className="ml-auto min-h-11 w-[7.25rem] min-w-0 rounded-lg bg-card px-1 py-2 text-foreground min-[360px]:w-auto min-[360px]:px-2"
-              value={marathon ? "active" : "off"}
-              onChange={(event) => {
-                const count = Number(event.target.value);
-                setCountdown(null);
-                setEnded(false);
-                setBatch(count >= 2 ? { first: episode, last: episode + count - 1 } : null);
-              }}>
-              <option value="off">По одной</option>
-              {marathon && <option value="active" disabled>Серии {marathon.first}–{marathon.last}</option>}
-              {Array.from({ length: Math.max(0, availableRun - 1) }, (_, index) => (
-                <option key={index} value={index + 2}>Серии {episode}–{episode + index + 1}</option>
-              ))}
-            </select>
-          </label>
+        {useOwn && member && (
+          <Button variant="outline" className="min-h-11 border-amber-300/25 bg-amber-400/10 text-amber-200"
+            disabled={pro === null}
+            onClick={() => pro ? openFilm(displaySource) : navigate("/support")}>
+            <PlayIcon className="size-3.5"/> Как фильм · PRO
+            {pro && savedFilm && <span className="tabular-nums">{savedFilm.first}–{savedFilm.last}</span>}
+          </Button>
         )}
         <div className="flex min-w-0 basis-full items-center gap-2 px-1 sm:flex-1 sm:basis-72">
           <span className="shrink-0 rounded-lg bg-primary/15 px-2.5 py-1.5 text-xs font-bold tabular-nums text-primary">Серия {episode}</span>
@@ -3408,10 +3396,9 @@ function Player({
           list of source names the viewer has to interpret themselves. The
           manual list is still there (via "not working" above) for the rare
           case even this doesn't help. */}
-      {marathon && <p className="px-1 text-xs text-muted-foreground">Серии {marathon.first}–{marathon.last} подряд · Пропускаем отмеченные опенинги и эндинги. После серии {marathon.last} просмотр остановится.</p>}
       {exhausted && (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-border/60 bg-card/40 p-4 text-center">
-          <LoadingMessage failed />
+          {failedDub ? <p role="alert">{dubName(failedDub.title)} · серия {episode} недоступна. Повторите или выберите другую озвучку.</p> : <LoadingMessage failed />}
           <Button size="sm" onClick={retryAll}>
             <RefreshCwIcon />
             {t("watch.retry")}

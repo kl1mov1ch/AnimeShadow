@@ -172,6 +172,7 @@ export function attachEngine(
 ): EngineHandle {
   const playbackConfig = hlsConfig({ startPosition });
   let preloadOnly = initialPreloadOnly;
+  let pausedForPreload = false;
   const hls = new HlsClass({ ...playbackConfig, ...(preloadOnly ? { maxBufferLength: 5, maxMaxBufferLength: 5, backBufferLength: 0 } : {}) });
   let networkRetries = 0;
   let mediaRetries = 0;
@@ -180,7 +181,10 @@ export function attachEngine(
   // A paused five-second preload may have stopped the loader. Seeking must
   // wake it at the new position while keeping the same small buffer budget.
   const onSeeking = () => {
-    if (!dead && preloadOnly) hls.startLoad(video.currentTime);
+    if (!dead && preloadOnly && pausedForPreload) {
+      pausedForPreload = false;
+      hls.startLoad(video.currentTime);
+    }
   };
   video.addEventListener("seeking", onSeeking);
 
@@ -215,9 +219,13 @@ export function attachEngine(
   hls.on(HlsClass.Events.FRAG_BUFFERED, () => {
     // HLS downloads whole segments: stop at the first segment boundary
     // covering five seconds instead of downloading a full minute on entry.
-    if (preloadOnly) {
+    if (preloadOnly && !pausedForPreload) {
       for (let i = 0; i < video.buffered.length; i++) {
-        if (video.buffered.start(i) <= video.currentTime + 0.5 && video.buffered.end(i) - video.currentTime >= 5) hls.stopLoad();
+        if (video.buffered.start(i) <= video.currentTime + 0.5 && video.buffered.end(i) - video.currentTime >= 5) {
+          pausedForPreload = true;
+          hls.stopLoad();
+          break;
+        }
       }
     }
     if (networkRetries > 0 || mediaRetries > 0) onStatus({ kind: "ok" });
@@ -270,7 +278,10 @@ export function attachEngine(
       hls.config.maxBufferLength = value ? 5 : playbackConfig.maxBufferLength!;
       hls.config.maxMaxBufferLength = value ? 5 : playbackConfig.maxMaxBufferLength!;
       hls.config.backBufferLength = value ? 0 : playbackConfig.backBufferLength!;
-      if (!value) hls.startLoad(video.currentTime > 0 ? video.currentTime : startPosition);
+      if (!value && pausedForPreload) {
+        pausedForPreload = false;
+        hls.startLoad(video.currentTime > 0 ? video.currentTime : startPosition);
+      }
     },
     destroy: () => {
       dead = true;

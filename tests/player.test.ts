@@ -220,13 +220,13 @@ test("page entry buffers five seconds, stays paused and resumes loading on one p
   assert.equal(engine.starts, 1);
   assert.equal(engine.config.maxBufferLength, 5);
   handle.setPreloadOnly(false);
-  assert.equal(engine.starts, 2);
+  assert.equal(engine.starts, 1);
   assert.ok(engine.config.maxBufferLength! > 5);
   handle.setPreloadOnly(false);
-  assert.equal(engine.starts, 2);
+  assert.equal(engine.starts, 1);
   handle.destroy();
   video.dispatchEvent(new Event("seeking"));
-  assert.equal(engine.starts, 2);
+  assert.equal(engine.starts, 1);
 });
 
 test("a missing master manifest is fetched again, and destroying cancels retries", (t) => {
