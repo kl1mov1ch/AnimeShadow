@@ -16,8 +16,7 @@ import { useEffect, useRef } from "react";
  * `advert_ended`, and `time` (the answer to `get_time`). There is no quality
  * command: quality stays in the player's own menu.
  *
- * Only messages from the one iframe we pass in are believed: the check is on
- * `event.source`, the frame's own window, not on anything the message says.
+ * Match both the iframe window and the origin of its configured HTTPS URL.
  * The listener sits on the window that holds the frame — the page itself,
  * or the picture-in-picture window when the player has been moved there.
  */
@@ -44,7 +43,8 @@ export interface KodikHandlers {
 export function isKodikUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   try {
-    return /(^|\.)(kodik|aniqit)/i.test(new URL(url, "https://x").hostname);
+    const parsed = new URL(url, "https://x");
+    return parsed.protocol === "https:" && /(^|\.)(kodik|aniqit)/i.test(parsed.hostname);
   } catch {
     return false;
   }
@@ -76,7 +76,7 @@ export function useKodikBridge(frame: HTMLIFrameElement | null, handlers: KodikH
     const host = frame.ownerDocument.defaultView;
     if (!host) return;
     const onMessage = (event: MessageEvent) => {
-      if (event.source !== frame.contentWindow) return;
+      if (event.source !== frame.contentWindow || event.origin !== new URL(frame.src).origin) return;
       const data = event.data as { key?: unknown; value?: unknown } | null;
       if (!data || typeof data !== "object" || typeof data.key !== "string") return;
       if (!data.key.startsWith("kodik_player")) return;
@@ -141,7 +141,7 @@ export function useKodikBridge(frame: HTMLIFrameElement | null, handlers: KodikH
   }, [frame]);
 
   const send = (value: Record<string, unknown>) =>
-    frame?.contentWindow?.postMessage({ key: "kodik_player_api", value }, "*");
+    frame?.contentWindow?.postMessage({ key: "kodik_player_api", value }, new URL(frame.src).origin);
   return {
     seek: (seconds) => send({ method: "seek", seconds: Math.max(0, Math.round(seconds)) }),
     play: () => send({ method: "play" }),

@@ -3227,6 +3227,14 @@ function Player({
     setRacePool(initialRacePool(data.sources, favouriteDub));
   };
 
+  const reloadKodik = () => {
+    if (!winnerId) return;
+    handoff.current = { episode, seconds: lastTime.current };
+    setActuallyPlaying(false);
+    setAttempt((value) => value + 1);
+    setWinnerId(null);
+    setRacePool([winnerId]);
+  };
 
 
   const stageContent = (
@@ -3560,6 +3568,12 @@ function Player({
           {/* Kodik refuses some countries outright and says so inside its
               own frame, where we can't see it — so the explanation sits
               here, one hover away, for whoever gets that message. */}
+          {!authed && winnerIsKodik && (
+            <Button size="sm" variant="ghost" className="min-h-11 rounded-full" aria-label="Перезагрузить Kodik" onClick={reloadKodik}>
+              <RefreshCwIcon className="size-4" />
+              <span className="hidden sm:inline">{t("watch.notWorking")}</span>
+            </Button>
+          )}
           {displaySource.format === "iframe" && (
             <InfoTooltip side="bottom" className="size-5 opacity-70 hover:opacity-100">
               {t("watch.geoHint")}
