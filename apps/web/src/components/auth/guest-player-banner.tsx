@@ -52,7 +52,7 @@ export function GuestPlayerBanner() {
         <div className="present-copy">
           <p className="present-kicker"><GiftIcon size={16}/> Подарок за регистрацию</p>
           <h3 className="font-display">{PROMO.trialDays} дней <em>PRO</em> в подарок</h3>
-          <p className="present-note">Смотри без рекламы в плеере AnimeShadow</p>
+          <p className="present-note">Смотри без рекламы. В режиме «Как фильм» выбери несколько серий подряд с пропуском отмеченных заставок.</p>
           {data && data.claimed > 0 && (
             <p className="mt-2 text-xs text-[#e2d4d9]"><strong className="tabular-nums text-white">{data.claimed.toLocaleString("ru-RU")}</strong> {people(data.claimed)} уже {data.claimed % 10 === 1 && data.claimed % 100 !== 11 ? "получил" : "получили"} PRO.</p>
           )}

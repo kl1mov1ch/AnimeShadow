@@ -36,7 +36,7 @@ export function InfoSidebar({
 }) {
   const t = useT();
   const labels = useLabels();
-  const { available } = useEpisodeCatalog(anime.id);
+  const { available } = useEpisodeCatalog(anime.id, undefined, anime.episodes);
 
   const episodes =
     available != null && anime.episodes != null && available < anime.episodes

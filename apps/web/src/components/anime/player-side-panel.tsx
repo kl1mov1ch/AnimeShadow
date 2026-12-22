@@ -416,6 +416,7 @@ const EpisodeRow = memo(function EpisodeRow({
   );
   const artwork =
     still ??
+    info?.backups?.find(url => !failedImages.includes(url)) ??
     (fallbackPoster && !failedImages.includes(fallbackPoster) ? fallbackPoster : null);
   const art = artwork ? imageSrc(artwork, 240) : null;
   const personalState = state;
@@ -476,7 +477,7 @@ const EpisodeRow = memo(function EpisodeRow({
           {art ? (
             <img
               src={art}
-              alt={still ? `Кадр ${n}-й серии` : "Постер аниме"}
+              alt={still ? `Кадр ${n}-й серии` : "Кадр или постер аниме"}
               loading="lazy"
               decoding="async"
               onError={() => artwork && setFailedImages((urls) => [...urls, artwork])}

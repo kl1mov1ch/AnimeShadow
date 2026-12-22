@@ -246,7 +246,7 @@ export class WatchService {
       const embedUrl = safeExternalUrl(source.embedUrl);
       if (!embedUrl) return [];
       return [{ ...source, id: `kodik:${keyOf(source.id).sourceKey}`, embedUrl,
-        iframeEpisodes: source.iframeEpisodes ? Object.fromEntries(Object.entries(source.iframeEpisodes).map(([ep, entry]) => [ep, { url: entry.url, thumbs: [] }])) : undefined }];
+        iframeEpisodes: source.iframeEpisodes ? Object.fromEntries(Object.entries(source.iframeEpisodes).map(([ep, entry]) => [ep, { url: entry.url, thumbs: (entry.thumbs ?? []).slice(0, 2).map(safeExternalUrl).filter((url): url is string => Boolean(url)) }])) : undefined }];
     });
     if ((vost.length || allohaDirect.length) && custom.length === 0) {
       await this.prisma.watchAvailability.updateMany({

@@ -36,7 +36,6 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LogoGlyph } from "@/components/brand/logo-glyph";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
@@ -151,7 +150,6 @@ export function WatchSection({
   const [activated, setActivated] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [preferOwn, setPreferOwn] = useState<boolean | null>(null);
-  const mobilePlayer = useMobilePlayer();
   const [switchStart, setSwitchStart] = useState<{ episode: number; seconds: number } | null>(null);
   // Same route, different title: the component is reused, so the choice to
   // load a player on one page must not carry over to the next.
@@ -246,7 +244,7 @@ export function WatchSection({
 
   // How many episodes actually exist to play — what the sources can serve,
   // not the planned total the catalogue stores for a show still airing.
-  const catalog = useEpisodeCatalog(anime.id, sourceFilter);
+  const catalog = useEpisodeCatalog(anime.id, sourceFilter, anime.episodes, anime.screenshots);
   const total = catalog.available ?? anime.episodes ?? 0;
 
   // An episode past what exists — a stale saved position, a planned-total
@@ -254,23 +252,25 @@ export function WatchSection({
   // player is asked for it, rather than letting the provider's page fall
   // back to some episode of its own choosing and call that "playing".
   useEffect(() => {
-    if (!snapshot && !latest?.sourcesPending && catalog.available != null && episode > catalog.available) {
+    if (anime.episodes && episode > anime.episodes) {
+      onEpisodeChange(anime.episodes);
+    } else if (!snapshot && !latest?.sourcesPending && catalog.available != null && episode > catalog.available) {
       onEpisodeChange(catalog.available);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog.available, episode, snapshot, latest?.sourcesPending]);
+  }, [catalog.available, episode, snapshot, latest?.sourcesPending, anime.episodes]);
 
   // Our player only for episodes our stream actually has. AniLibria can be
   // a few episodes behind Kodik on a show that is airing; asking it for one
   // it doesn't carry would quietly play its first episode instead.
   const ownHasEpisode = ownSources.some((s) => hasEpisode(s, episode));
   const canUseProvider = providerSources.some((s) => hasEpisode(s, episode));
-  const prefersOwn = preferOwn ?? (snapshot && activated ? pinned?.own : mobilePlayer);
+  const prefersOwn = preferOwn ?? (snapshot && activated ? pinned?.own : authStatus === "authenticated");
   const useOwn = canUseOwn && ownHasEpisode && (Boolean(prefersOwn) || !canUseProvider);
   const switchEngine = (next: boolean) => {
     const clock = readPlayerClock(anime.id);
     setSwitchStart(clock?.episode === episode ? { episode, seconds: clock.time } : { episode, seconds: 0 });
-    setPinned(null);
+    setPinned(current => current ? { ...current, own: next } : null);
     setPreferOwn(next);
   };
 
@@ -950,6 +950,7 @@ export function CustomHlsPlayer({
   opening = null,
   segments = [],
   autoSkip = { op: false, ed: false },
+  chapters = null,
   onNearEnd,
   marks = [],
   onUserAction,
@@ -1000,6 +1001,7 @@ export function CustomHlsPlayer({
   segments?: SkipSegmentRaw[];
   /** The viewer's "skip the opening / ending" switches. */
   autoSkip?: { op: boolean; ed: boolean };
+  chapters?: { first: number; last: number; episode: number; select: (number: number) => void } | null;
   /**
    * Near the end with the rest of the episode already loaded (or under 45 s
    * left): the next episode can start loading without taking the line from
@@ -1051,6 +1053,8 @@ export function CustomHlsPlayer({
     onFailedRef.current = onFailed;
   }, [onFailed]);
 
+  const [chapterPreview, setChapterPreview] = useState<number | null>(null);
+  const draggingChapter = useRef(false);
   const onEndedRef = useRef(onEnded);
   useEffect(() => {
     onEndedRef.current = onEnded;
@@ -1201,17 +1205,18 @@ export function CustomHlsPlayer({
   const generation = useRef(0);
   recoverRef.current = () => {
     if (recovering.current) return;
-    if (!isWinnerRef.current || !playRequestedRef.current || stallReloadsRef.current >= 2) {
+    if (!isWinnerRef.current || stallReloadsRef.current >= 2) {
       onFailedRef.current();
       return;
     }
+    if (!playRequestedRef.current && playedRef.current) return;
     recovering.current = true;
     stallReloadsRef.current += 1;
     setStatus({ kind: "retrying", attempt: stallReloadsRef.current });
     if (stallReloadsRef.current === 2 && onRefreshSource) {
       const current = generation.current;
       void onRefreshSource().catch(() => undefined).then(() => {
-        if (generation.current === current && recovering.current && playRequestedRef.current) reloadInPlaceRef.current();
+        if (generation.current === current && recovering.current) reloadInPlaceRef.current();
       });
     } else {
       reloadInPlaceRef.current();
@@ -1574,7 +1579,6 @@ export function CustomHlsPlayer({
       exactResumeRef.current = true;
       resumedSrcRef.current = null;
     }
-    playRequestedRef.current = true;
     setReloadKey((k) => k + 1);
   };
 
@@ -2077,7 +2081,7 @@ export function CustomHlsPlayer({
     }
     else video.currentTime = seg.stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentTime, isWinner, playing, duration, member]);
+  }, [currentTime, isWinner, playing, duration, member, autoSkip.op, autoSkip.ed, segments, opening]);
 
   const shownTime = scrubTime ?? currentTime;
   const canPip =
@@ -2410,6 +2414,34 @@ export function CustomHlsPlayer({
                 : "pointer-events-none translate-y-2 opacity-0",
             )}
           >
+            {chapters && (
+              <div className="flex items-center gap-2 text-[11px] text-white" aria-label="Серии фильма">
+                <span className="shrink-0 tabular-nums">{chapters.episode - chapters.first + 1} из {chapters.last - chapters.first + 1}</span>
+                <input type="range" min={chapters.first} max={chapters.last} step={1}
+                  aria-label="Перейти к серии" aria-valuetext={`Серия ${chapterPreview ?? chapters.episode}`}
+                  className="h-5 min-w-0 flex-1 cursor-pointer accent-primary"
+                  value={chapterPreview ?? chapters.episode}
+                  onPointerDown={(event) => {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    draggingChapter.current = true;
+                  }}
+                  onChange={(event) => {
+                    const number = event.target.valueAsNumber;
+                    if (draggingChapter.current) setChapterPreview(number);
+                    else chapters.select(number);
+                  }}
+                  onPointerUp={(event) => {
+                    draggingChapter.current = false;
+                    setChapterPreview(null);
+                    if (event.currentTarget.valueAsNumber !== chapters.episode) chapters.select(event.currentTarget.valueAsNumber);
+                  }}
+                  onLostPointerCapture={() => {
+                    draggingChapter.current = false;
+                    setChapterPreview(null);
+                  }} />
+                <span className="shrink-0">Серия {chapterPreview ?? chapters.episode}</span>
+              </div>
+            )}
             <SeekBar
               duration={duration}
               current={currentTime}
@@ -2678,7 +2710,12 @@ function Player({
   // point of a series is that there is another one after this.
   const member = useAuth().status === "authenticated";
   const { prefs, toggle: togglePref } = usePlayerPrefs(member);
-  const autoNext = prefs.autoNext;
+  const [batch, setBatch] = useState<{ first: number; last: number } | null>(null);
+  const marathon = pro && useOwn && batch && episode >= batch.first && episode <= batch.last ? batch : null;
+  const autoNext = !marathon && prefs.autoNext;
+  useEffect(() => {
+    if (!marathon) setBatch(null);
+  }, [marathon]);
 
   const winner = data.sources.find((s) => s.id === winnerId) ?? null;
   // Shown in the info row even before a winner exists, so it isn't blank
@@ -2768,13 +2805,24 @@ function Player({
   }, [racePool, winnerId]);
 
   // Only the last episode, or a film, has nowhere to go next.
-  const nextEpisode =
-    episodesTotal != null && episode < episodesTotal ? episode + 1 : null;
+  const lastEpisode = marathon?.last ?? episodesTotal ?? 0;
+  const nextEpisode = episode < lastEpisode ? episode + 1 : null;
+  const availableRun = useMemo(() => {
+    if (!useOwn || !displaySource || !episodesTotal) return 1;
+    let end = episode;
+    while (end < episodesTotal && hasEpisode(displaySource, end + 1)) end++;
+    return end - episode + 1;
+  }, [displaySource, episode, episodesTotal, useOwn]);
   // An iframe never tells us it reached the end, so this only ever fires for
   // our own player. Nothing is silently skipped: the toggle sits right above
   // the picture, and it stops at the last episode.
   const handleEnded = () => {
     if (nextEpisode == null) return;
+    if (marathon) {
+      handoff.current = { episode: nextEpisode, seconds: 0 };
+      onEpisodeChange(nextEpisode);
+      return;
+    }
     setEnded(true);
     if (autoNext) setCountdown((current) => current ?? 5);
   };
@@ -2790,12 +2838,12 @@ function Player({
   useEffect(() => {
     setKodikFrame(winnerIsKodik && winnerId ? frames.current.get(winnerId) ?? null : null);
     // pipWin: the frame is a new element once moved into (or out of) the window.
-  }, [winnerId, winnerIsKodik, pipWin]);
+  }, [winnerId, winnerIsKodik, pipWin, episode, attempt]);
 
   // Where the opening and ending are: the provider's own data first, then
   // AniSkip through our API.
   const known = catalog.info.get(episode)?.opening ?? null;
-  const wantTimes = (winnerIsKodik || winnerSource?.format === "hls" || winnerSource?.format === "mp4") && (prefs.skipOpening || prefs.skipEnding);
+  const wantTimes = (winnerIsKodik || winnerSource?.format === "hls" || winnerSource?.format === "mp4") && (Boolean(marathon) || prefs.skipOpening || prefs.skipEnding);
   const { data: skipTimes } = useQuery({
     queryKey: ["skip-times", animeId, episode],
     staleTime: Infinity,
@@ -3046,11 +3094,11 @@ function Player({
       setRacePool([extra.id]);
       return;
     }
-    if (reportedFailureRef.current || !onAllFailed) return;
+    if (marathon || reportedFailureRef.current || !onAllFailed) return;
     reportedFailureRef.current = true;
     onAllFailed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winnerId, racePool.length, data.sources, triedIds, onAllFailed]);
+  }, [winnerId, racePool.length, data.sources, triedIds, onAllFailed, marathon]);
 
   // The list offers every episode any dub has, so the one just chosen may
   // not be in the dub on screen. Rather than let that dub's page play
@@ -3243,13 +3291,21 @@ function Player({
                 marks={markData?.marks}
                 opening={source.episodeMeta?.[String(episode)]?.opening ?? null}
                 segments={skipTimes?.segments}
-                autoSkip={{ op: prefs.skipOpening, ed: prefs.skipEnding }}
+                autoSkip={{ op: Boolean(marathon) || prefs.skipOpening, ed: Boolean(marathon) || prefs.skipEnding }}
+                chapters={marathon ? {
+                  ...marathon, episode,
+                  select: (number) => {
+                    handoff.current = { episode: number, seconds: 0 };
+                    onEpisodeChange(number);
+                  },
+                } : null}
                 onNearEnd={() => setPreloadFor(episode)}
               />
               {nextUrl && nextUrl !== url && (
                 <CustomHlsPlayer
                   format={source.format}
                   key={nextEpisode}
+                  autoStart={false}
                   src={nextUrl}
                   variants={source.hlsVariants?.[String(nextEpisode)] ?? null}
                   skin={skin}
@@ -3305,16 +3361,31 @@ function Player({
       )}>
         {(canUseOwn || canUseProvider) && (
           <PlayerSwitch
+            guest={!authed}
             useOwn={useOwn}
             canUseOwn={canUseOwn}
             canUseProvider={canUseProvider}
             onChange={onUseOwnChange}
           />
         )}
-        {useOwn && canUseProvider && (
-          <Button size="sm" variant="outline" onClick={() => onUseOwnChange(false)}>
-            Открыть Kodik
-          </Button>
+        {useOwn && pro && (availableRun > 1 || marathon) && (
+          <label className="flex min-h-10 max-w-full flex-wrap items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 text-xs font-semibold text-amber-200">
+            <PlayIcon className="size-3.5" /> Как фильм · PRO
+            <select aria-label="Сколько серий смотреть подряд" className="max-w-full rounded-lg bg-card px-2 py-2 text-foreground"
+              value={marathon ? "active" : "off"}
+              onChange={(event) => {
+                const count = Number(event.target.value);
+                setCountdown(null);
+                setEnded(false);
+                setBatch(count >= 2 ? { first: episode, last: episode + count - 1 } : null);
+              }}>
+              <option value="off">По одной</option>
+              {marathon && <option value="active" disabled>Серии {marathon.first}–{marathon.last}</option>}
+              {Array.from({ length: Math.max(0, availableRun - 1) }, (_, index) => (
+                <option key={index} value={index + 2}>Серии {episode}–{episode + index + 1}</option>
+              ))}
+            </select>
+          </label>
         )}
         {winnerIsKodik && kodikFrame?.requestFullscreen && (
           <Button size="sm" variant="outline" onClick={() => {
@@ -3347,7 +3418,7 @@ function Player({
             hint actually has something to say, the icon picks up a gentle
             pulse — the one moment it's fair to draw the eye — and its own
             popover opens right here instead of a screen-center dialog. */}
-        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+        <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {/* Watching together: a room on this episode, then a link for friends. */}
           {winnerId != null && (
             <button
@@ -3454,6 +3525,7 @@ function Player({
           list of source names the viewer has to interpret themselves. The
           manual list is still there (via "not working" above) for the rare
           case even this doesn't help. */}
+      {marathon && <p className="px-1 text-xs text-muted-foreground">Серии {marathon.first}–{marathon.last} подряд · Пропускаем отмеченные опенинги и эндинги. После серии {marathon.last} просмотр остановится.</p>}
       {exhausted && (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-border/60 bg-card/40 p-4 text-center">
           <LoadingMessage failed />
@@ -3761,25 +3833,27 @@ function readWorkingDub(animeId: number): string | null {
  * player and its own everything. That is a real difference to a viewer
  * choosing between two dubs, and it used to be invisible.
  */
-/** Compact engine picker; unavailable alternatives stay visible and disabled. */
-function PlayerSwitch({ useOwn, canUseOwn, canUseProvider, onChange }: {
-  useOwn: boolean; canUseOwn: boolean; canUseProvider: boolean; onChange: (own: boolean) => void;
+function PlayerSwitch({ useOwn, canUseOwn, canUseProvider, onChange, guest }: {
+  useOwn: boolean; canUseOwn: boolean; canUseProvider: boolean; guest: boolean; onChange: (own: boolean) => void;
 }) {
+  const navigate = useNavigate();
+  const tab = "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold transition-colors disabled:opacity-50 sm:px-4";
   return (
-    <Select value={useOwn ? "own" : "kodik"} onValueChange={(value) => onChange(value === "own")}>
-      <SelectTrigger aria-label="Выбрать плеер" className="h-9 w-30 max-w-full shrink-0 gap-1 bg-primary/5 px-2 text-[11px] sm:w-auto sm:gap-2 sm:text-xs">
-        {useOwn && <LogoGlyph className="size-4 text-primary" />}
-        <SelectValue>{useOwn ? "Свой плеер" : "Kodik Player"}</SelectValue>
-      </SelectTrigger>
-      <SelectContent position="popper" align="start" className="max-w-[calc(100vw-2rem)]">
-        <SelectGroup>
-          <SelectItem value="own" disabled={!canUseOwn} textValue="Свой плеер · AnimeShadow">
-            <span className="flex items-center gap-2"><LogoGlyph className="size-4 text-primary" />Свой плеер · AnimeShadow</span>
-          </SelectItem>
-          <SelectItem value="kodik" disabled={!canUseProvider}>Kodik Player</SelectItem>
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+    <div role="group" aria-label="Выбрать плеер" className="flex w-full min-w-0 gap-1 rounded-2xl bg-black/25 p-1 sm:w-auto">
+      <button type="button" className={cn(tab, !useOwn ? "bg-primary text-primary-foreground" : "hover:bg-white/10")}
+        disabled={!canUseProvider} aria-pressed={!useOwn} onClick={() => { if (useOwn) onChange(false); }}>
+        Kodik
+      </button>
+      <button type="button" className={cn(tab, useOwn ? "bg-primary text-primary-foreground" : "hover:bg-white/10")}
+        disabled={!guest && !canUseOwn} aria-pressed={useOwn}
+        onClick={() => {
+          if (guest) navigate("/register", { state: { from: location.pathname + location.search + "#watch" } });
+          else if (!useOwn) onChange(true);
+        }}>
+        <LogoGlyph className="size-5 shrink-0" />
+        <span className="text-left leading-snug">AnimeShadow<small className="block text-[10px] font-medium">{guest ? "Без рекламы · Регистрация" : "Без рекламы"}</small></span>
+      </button>
+    </div>
   );
 }
 

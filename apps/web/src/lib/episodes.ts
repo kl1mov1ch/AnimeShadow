@@ -48,6 +48,7 @@ function useEpisodeTexts(animeId: number) {
 
 /** Everything any provider told us about one episode, merged. */
 export interface EpisodeInfo {
+  backups?: string[];
   /** A still of this episode — AniLibria's webp first, Kodik's jpeg second. */
   thumb: string | null;
   thumbs?: string[];
@@ -108,6 +109,8 @@ export function episodesOf(source: WatchSource): Set<number> | null {
 export function useEpisodeCatalog(
   animeId: number,
   sourceFilter?: (source: WatchSource) => boolean,
+  seasonSize?: number | null,
+  screenshots?: readonly string[],
 ): EpisodeCatalog {
   const { data } = useWatchSources(animeId);
   const { data: episodeTexts } = useEpisodeTexts(animeId);
@@ -136,10 +139,12 @@ export function useEpisodeCatalog(
       return e;
     };
 
-    for (const source of data?.sources ?? []) {
+    const sources = [...(data?.sources ?? []), ...(data?.fallbackSources ?? [])];
+    for (const source of sources) {
       const own = !sourceFilter || sourceFilter(source) ? episodesOf(source) : null;
       if (own) {
         for (const n of own) {
+          if (seasonSize && n > seasonSize) continue;
           entry(n).dubs += 1;
           available = Math.max(available ?? 0, n);
         }
@@ -192,8 +197,29 @@ export function useEpisodeCatalog(
       ];
     }
 
+    // Prefer a distinct still from this episode. Keep title-wide backups separate.
+    const used = new Set<string>();
+    const pool = new Set(screenshots ?? []);
+    for (const [number, item] of info) {
+      if (seasonSize && number > seasonSize) continue;
+      const candidates = item.thumbs ?? [];
+      const original = candidates.find(url => !used.has(url));
+      item.thumb = original ?? null;
+      if (original) {
+        used.add(original);
+        pool.add(original);
+      }
+    }
+    const backups = [...pool].filter(Boolean);
+    for (let n = 1; n <= (available ?? 0); n++) {
+      const item = entry(n);
+      const start = (n - 1) % Math.max(1, backups.length);
+      const ordered = backups.slice(start, start + 5).concat(backups.slice(0, Math.min(start, 5)));
+      item.backups = [...new Set([...ordered, ...(item.thumb ? [] : item.thumbs ?? [])])];
+      if (!item.thumb) item.thumbs = [];
+    }
     return { available, info };
-  }, [data, texts, locale, sourceFilter]);
+  }, [data, texts, locale, sourceFilter, seasonSize, screenshots]);
 }
 
 /** "24:05" / "1:02:10". */
