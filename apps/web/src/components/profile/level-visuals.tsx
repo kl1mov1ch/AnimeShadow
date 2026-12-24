@@ -6,20 +6,21 @@ import { toast } from "sonner";
 import { useUpdateProfile } from "@/lib/query";
 import { cn } from "@/lib/utils";
 import type { LevelInfo } from "./profile-level";
+import { ArtControls } from "./art-controls";
 import "./level-visuals.css";
 
-// Name, enamel, highlight and the silhouette of a single mirrored wing.
+// Name, reflected light and the vertical center of each painted opening.
 const premium = {
-  inferno: ["Пламя ронина", "#ff542b", "#ffdf85", "M18 34Q0 32 6 13L10 22Q8 10 16 6Q12 17 20 20L17 13Q29 19 18 34Z"],
-  crystal: ["Ледяное копьё", "#36adff", "#d1ffff", "M19 36L2 17L11 21L10 5L19 19L25 12Z"],
-  rift: ["Разлом", "#9761ff", "#edbcff", "M17 37L1 22L10 23L4 5L23 24L15 22Z"],
-  lotus: ["Лотос", "#ff538c", "#ffe4fa", "M20 35Q5 35 1 22L11 25Q3 16 13 7Q22 12 18 25L24 15Q29 29 20 35Z"],
-  eclipse: ["Затмение", "#ffa12d", "#fff1ae", "M26 36A15 15 0 1 1 24 9A14 14 0 0 0 26 36Z"],
-  oni: ["Маска они", "#e01b50", "#ffb18e", "M16 36L4 26L2 4Q8 17 23 19L17 23L6 19L15 28L24 24Z"],
-  tempest: ["Грозовой меч", "#655aff", "#94f6ff", "M17 38L1 21L11 22L3 6L20 16L13 16L27 27L14 25Z"],
-  tides: ["Дыхание волн", "#009da9", "#8affee", "M25 35C0 42 -5 9 14 13Q23 15 15 22Q16 16 11 19Q5 28 25 25L13 30Z"],
-  wings: ["Крылья зари", "#56ce98", "#edffca", "M24 36L10 31L16 30L3 23L14 25L2 14L15 20L6 6L24 19Z"],
-  comet: ["Падающая звезда", "#cc61f8", "#fff2fe", "M13 8L16 19L27 23L16 26L13 38L10 26L0 23L10 19Z"],
+  inferno: ["Пламя ронина", "#ff542b", 64],
+  crystal: ["Ледяное копьё", "#36adff", 59],
+  rift: ["Разлом", "#9761ff", 54],
+  lotus: ["Лотос", "#ff538c", 61],
+  eclipse: ["Затмение", "#ffa12d", 60],
+  oni: ["Маска они", "#e01b50", 52],
+  tempest: ["Грозовой меч", "#655aff", 56],
+  tides: ["Дыхание волн", "#009da9", 55],
+  wings: ["Крылья зари", "#56ce98", 54],
+  comet: ["Падающая звезда", "#cc61f8", 60],
 } as const;
 
 const effectNames: Record<LevelEffect, string> = {
@@ -29,26 +30,19 @@ const effectNames: Record<LevelEffect, string> = {
   moon: "Лунный свет", ocean: "Прилив", phoenix: "Феникс",
 };
 
-export function LevelLabel({ level, selected, animated = false }: { level: number; selected?: LevelEffect | null | undefined; animated?: boolean }) {
+export function LevelLabel({ level, selected, animated = true }: { level: number; selected?: LevelEffect | null | undefined; animated?: boolean }) {
   const effect = resolveLevelEffect(level, selected);
   const art = isProLevelEffect(effect) ? premium[effect] : null;
   const index = isProLevelEffect(effect) ? 0 : LEVEL_EFFECTS.indexOf(effect);
   return (
-    <span className={cn("level-plaque", animated && "level-plaque-motion")} data-effect={effect} role="img" aria-label={`Уровень ${level}`} title={`Уровень ${level} · ${effectNames[effect]}`}>
-      {art ? <svg className="pro-level-art" aria-hidden viewBox="0 0 88 52" style={{ "--ink": art[1], "--flash": art[2] } as CSSProperties}>
-        <path d="M7 29L20 16H68L81 29L68 42H20Z" fill="#100e20" stroke={art[1]} />
-        <path d="M18 21L29 17H59L70 21M20 36L30 40H58L68 36" stroke={art[2]} fill="none" />
-        {[false, true].map(mirror => <g key={String(mirror)} transform={mirror ? "translate(88 0) scale(-.86 1)" : "scale(.86 1)"}>
-          <g className="pro-level-wing">
-            <path d={art[3]} fill={art[1]} stroke={art[2]} strokeWidth=".85" />
-            <path d="M18 33L9 22L19 27L23 23Z" fill={art[2]} />
-          </g>
-          <path d="M17 29L22 24L27 29L22 34Z" fill="#14111f" stroke={art[1]} />
-          <circle cx="22" cy="29" r="1.7" fill={art[2]} />
-        </g>)}
-        <path d="M34 14L44 7L54 14L44 20Z" fill="#171225" stroke={art[1]} />
-        <path d="M36 14L43 11L41 15L48 12L45 17L51 14" stroke={art[2]} strokeWidth="1.25" fill="none" />
-      </svg> : <span className="level-plaque-art" aria-hidden style={{
+    <span className={cn("level-plaque", art && "level-painted", animated && "level-plaque-motion")} data-effect={effect}
+      style={art ? {
+        "--level-paint": `url(/celestial/levels/${effect}.webp)`,
+        "--energy": art[1], "--number-y": art[2] + "%",
+      } as CSSProperties : undefined} role="img" aria-label={`Уровень ${level}`} title={`Уровень ${level} · ${effectNames[effect]}`}>
+      {art ? <span className="painted-level" aria-hidden>
+        <i /><i /><i />
+      </span> : <span className="level-plaque-art" aria-hidden style={{
         "--level-art-x": `${(index % 4) * 100 / 3}%`,
         "--level-art-y": `${Math.floor(index / 4) * 50}%`,
       } as CSSProperties} />}
@@ -106,6 +100,7 @@ export function LevelEffectPicker({ level, selected, pro }: { level: number; sel
     </button>;
   };
   return <div className="space-y-3 text-xs">
+    <ArtControls />
     <div className="level-choices">{option(null)}
       {level >= LEVEL_EFFECT_SELECTION_FROM && eligibleLevelEffects(level).map(id => option(id))}
     </div>

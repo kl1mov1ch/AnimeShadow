@@ -78,7 +78,7 @@ export function AvatarFrameRing({
     return (
       <ShadowAvatarFrame
         frame={frame}
-        animated={cap}
+        animated
         place={
           frame === "shadow-weekly"
             ? weeklyPlace

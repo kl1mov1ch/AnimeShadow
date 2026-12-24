@@ -1,3 +1,4 @@
+import "./art-controls";
 import { FrameRing, hasFrame } from "./frame-fx";
 import type { ReactNode } from "react";
 import { avatarFrameFit, shadowFrame } from "@/lib/avatar-frames";
@@ -22,7 +23,7 @@ export function CompactAvatarFrame({ frame, children, hidden = false, anonymous 
       <img
         src={art.asset.replace(".webp", "-thumb.webp")}
         alt="" aria-hidden draggable={false} loading="lazy"
-        className="pointer-events-none absolute z-[1] max-w-none object-contain"
+        className="frame-mini-motion pointer-events-none absolute z-[1] max-w-none object-contain"
         style={{
           width: `${scale * 100}%`, height: `${scale * 100}%`,
           left: `${50 - (50 + x) * scale}%`, top: `${50 - (50 + y) * scale}%`,

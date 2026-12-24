@@ -1,0 +1,27 @@
+.art-controls { display:flex; flex-wrap:wrap; gap:6px; }
+.art-controls button {
+  display:flex; align-items:center; gap:6px; padding:6px 10px; min-height:34px;
+  border-radius:20px; font-size:12px; font-weight:600; color:var(--muted-foreground);
+  border:1px solid var(--border); background:var(--background);
+}
+.art-controls button::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.art-controls [aria-pressed=true] { color:var(--foreground); border-color:#ff4d7059; }
+.art-controls [aria-pressed=true]::before { background:#ff5275; box-shadow:0 0 7px #ff5275bf; }
+@media (prefers-reduced-motion: reduce) { .art-controls { display:none; } }
+
+/* Only the transparent rim is lit. Keep compact avatars on a single image. */
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-art-dim]) .frame-mini-motion {
+    animation: frame-mini-light 5.6s ease-in-out infinite;
+  }
+  .frame-room__grid button:nth-child(3n) .frame-mini-motion { animation-delay:-2.2s; }
+  .frame-room__grid button:nth-child(3n+1) .frame-mini-motion { animation-delay:-4s; }
+}
+@keyframes frame-mini-light {
+  0%, 62%, 100% { filter:none; }
+  80% { filter:brightness(1.38) saturate(1.2); }
+}
+:root[data-art-still] .shadow-avatar-frame .shadow-avatar-frame__animated {
+  animation-play-state:paused;
+}
+:root[data-art-dim] .shadow-avatar-frame__mask { display:none; }

@@ -34,6 +34,7 @@ import { imageSrc } from "@/lib/format";
 import { useUpdateProfile } from "@/lib/query";
 import { cn } from "@/lib/utils";
 import { ShadowAvatarFrame } from "./shadow-avatar-frame";
+import { ArtControls } from "./art-controls";
 import "./avatar-frame-gallery.css";
 
 type GalleryProps = { profile: PublicProfile; own?: boolean; className?: string };
@@ -146,7 +147,7 @@ export function AvatarFrameCollection({
       style={{ "--tint": selected.accent } as CSSProperties}>
       <div className="frame-room__fit">
         <div className="frame-room__face">
-          <ShadowAvatarFrame frame={selected.id} size={84} animated={motionEnabled && !reducedMotion} place={previewPlace}>
+          <ShadowAvatarFrame frame={selected.id} size={84} animated={("painted" in selected || motionEnabled) && !reducedMotion} place={previewPlace}>
             <ProfileFace profile={profile} size={84} />
           </ShadowAvatarFrame>
         </div>
@@ -162,12 +163,13 @@ export function AvatarFrameCollection({
               {update.isPending ? <Spinner /> : <CheckIcon />}{worn ? "Надета" : "Применить"}
             </Button>}
             {!available && <span className="flex items-center gap-1 text-xs text-muted-foreground"><LockKeyholeIcon size={13} />Закрыта</span>}
-            {!reducedMotion && <button type="button" className="grid size-8 shrink-0 place-items-center rounded-full bg-background/60" aria-label={motionEnabled ? "Остановить анимацию" : "Включить анимацию"} onClick={() => setMotionEnabled(!motionEnabled)}>
+            {!reducedMotion && !("painted" in selected) && <button type="button" className="grid size-8 shrink-0 place-items-center rounded-full bg-background/60" aria-label={motionEnabled ? "Остановить анимацию" : "Включить анимацию"} onClick={() => setMotionEnabled(!motionEnabled)}>
               {motionEnabled ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
             </button>}
           </div>
         </div>
       </div>
+      {"painted" in selected && <ArtControls />}
       <div className="frame-room__filters">
         <select aria-label="Категория рамок" value={collection} onChange={(e) => setCollection(e.target.value as CollectionFilter)}>
           {FRAME_COLLECTIONS.map(({id,name}) => <option key={id} value={id}>{id === "all" ? "Все категории" : name}</option>)}
@@ -181,7 +183,7 @@ export function AvatarFrameCollection({
         {visibleFrames.map(({ frame, unlocked }) => (
           <button key={frame.id} type="button" aria-pressed={selected.id === frame.id} disabled={update.isPending}
             onClick={() => setPreviewId(frame.id)} title={frame.name} aria-label={`Примерить ${frame.name}${unlocked ? "" : ", закрыта"}`}>
-            <img src={frame.asset.replace(".webp", "-thumb.webp")} alt="" loading="lazy" decoding="async" />
+            <img className="frame-mini-motion" src={frame.asset.replace(".webp", "-thumb.webp")} alt="" loading="lazy" decoding="async" />
             {profile.avatarFrame === frame.id ? <CheckIcon className="is-worn" /> : !unlocked && <LockKeyholeIcon />}
             <span>{frame.name}</span>
           </button>

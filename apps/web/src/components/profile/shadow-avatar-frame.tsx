@@ -12,13 +12,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { avatarFrameFit, shadowFrame } from "@/lib/avatar-frames";
 import { cn } from "@/lib/utils";
 import { RasterFrameEffects } from "./raster-frame-effects";
+import "./art-controls";
 import "./shadow-avatar-frame.css";
 
 /** Whole artwork and whole silk layers: nothing is cut out of the painted rim. */
 export function ShadowAvatarFrame({
   frame,
   children,
-  animated = false,
+  animated = true,
   className,
   size,
   place,
@@ -76,6 +77,7 @@ export function ShadowAvatarFrame({
     actualSize <= 64
       ? definition.asset.replace(".webp", "-thumb.webp")
       : definition.asset;
+  const painted = "painted" in definition;
   const motion =
     "motion" in definition
       ? definition.motion
@@ -92,6 +94,7 @@ export function ShadowAvatarFrame({
       ref={rootRef}
       className={cn("shadow-avatar-frame", className)}
       data-frame={frame}
+      data-painted={painted || undefined}
       data-playing={animated && playing}
       data-motion={motion}
       style={
@@ -167,7 +170,7 @@ export function ShadowAvatarFrame({
         </span>
       )}
       <img
-        className="shadow-avatar-frame__art"
+        className={cn("shadow-avatar-frame__art", animated && actualSize < 72 && "frame-mini-motion")}
         src={asset}
         alt=""
         aria-hidden
@@ -222,7 +225,13 @@ export function ShadowAvatarFrame({
         </span>
       )}
       {animated && actualSize >= 72 && "rasterPack" in definition && <RasterFrameEffects pack={definition.rasterPack} />}
-      {animated && actualSize >= 72 && !("rasterPack" in definition) && (
+      {painted && animated && playing && actualSize >= 72 && (
+        <span className="painted-rim" aria-hidden>
+          <i /><i /><i />
+          <span className="rim-sparks"><i /><i /><i /><i /></span>
+        </span>
+      )}
+      {!painted && animated && actualSize >= 72 && !("rasterPack" in definition) && (
         <span className="shadow-avatar-frame__lights" aria-hidden>
           <span className="shadow-avatar-frame__mask">
             <span className="shadow-avatar-frame__glow shadow-avatar-frame__animated" />
@@ -230,11 +239,6 @@ export function ShadowAvatarFrame({
               <span className="shadow-avatar-frame__lantern shadow-avatar-frame__animated" />
             )}
           </span>
-          {definition.asset.endsWith(".svg") && (
-            <span className="shadow-pendants">
-              {[0, 1].map(side => <span className="shadow-avatar-frame__animated" key={side}><FrameMotif motion={motion} /></span>)}
-            </span>
-          )}
           {frame.startsWith("winter-") && (
             <span className="winter-flurries">
               {[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className="shadow-avatar-frame__animated"><FrameMotif motion={i % 3 ? "sun" : "snow"} /></i>)}

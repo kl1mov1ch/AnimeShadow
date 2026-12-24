@@ -492,17 +492,62 @@
   }
 }
 
-.shadow-pendants > span {
-  position: absolute; top: 50%; left: 10%; width: 10%; height: 23%;
-  display:grid; align-items:end; color:var(--frame-accent); transform-origin:50% 0;
+
+/* Each detail uses a small masked region of the decoded WebP, with a matching
+   cutout in the stationary layer. The avatar itself never moves. */
+.shadow-avatar-frame[data-painted] {
+  --detail-a: 13% 17% at 15% 50%;
+  --detail-b: 13% 17% at 85% 50%;
+  --detail-c: 8% 8% at 50% 89%;
+  --cut-a: radial-gradient(ellipse var(--detail-a), black 76%, transparent 100%);
+  --cut-b: radial-gradient(ellipse var(--detail-b), black 76%, transparent 100%);
+  --cut-c: radial-gradient(ellipse var(--detail-c), black 76%, transparent 100%);
 }
-.shadow-pendants > span::before {
-  content:""; position:absolute; left:49%; top:0; height:65%; width:1px;
-  background:linear-gradient(white, var(--frame-accent));
+[data-frame="winter-nova"][data-painted] { --detail-a:12% 13% at 13% 36%; --detail-b:12% 13% at 87% 36%; --detail-c:15% 15% at 50% 14%; }
+[data-frame="winter-holly"][data-painted] { --detail-a:9% 9% at 45% 21%; --detail-b:9% 9% at 55% 20%; }
+[data-frame="winter-temple"][data-painted] { --detail-a:9% 15% at 11% 41%; --detail-b:9% 15% at 89% 41%; }
+[data-frame="winter-bauble"][data-painted] { --detail-a:9% 13% at 21% 41%; --detail-b:8% 10% at 86% 44%; }
+[data-frame="winter-sleigh"][data-painted] { --detail-a:6% 10% at 11% 29%; --detail-b:6% 10% at 89% 29%; }
+[data-frame="shadow-bastion"][data-painted] { --detail-a:14% 30% at 10% 47%; --detail-b:14% 30% at 90% 47%; }
+[data-frame="shadow-infinity"][data-painted] { --detail-c:11% 8% at 50% 15%; }
+[data-frame="shadow-domain"][data-painted] { --detail-a:9% 14% at 12% 45%; --detail-b:9% 14% at 88% 45%; }
+[data-frame="shadow-katana"][data-painted] { --detail-a:12% 25% at 12% 44%; --detail-b:15% 19% at 82% 66%; --detail-c:10% 10% at 50% 12%; }
+[data-frame="shadow-raven"][data-painted] { --detail-a:12% 12% at 20% 62%; --detail-b:12% 12% at 85% 37%; --detail-c:6% 6% at 43% 9%; }
+.painted-rim, .painted-rim > i, .painted-rim::after {
+  position:absolute; inset:0; z-index:3; pointer-events:none;
 }
-.shadow-pendants > span:last-child { left:80%; animation-delay:-1.35s; }
-.shadow-pendants svg { width:100%; filter:drop-shadow(0 1px 2px #100f1d); }
+.painted-rim > i, .painted-rim::after { background:var(--frame-mask) center / contain no-repeat; }
+.painted-rim > i:first-child { mask-image:var(--cut-a); transform-origin:15% 33%; }
+.painted-rim > i:nth-child(2) { mask-image:var(--cut-b); transform-origin:85% 33%; animation-delay:-2.1s; }
+.painted-rim > i:nth-child(3) { mask-image:var(--cut-c); animation-delay:-1s; }
 @media (prefers-reduced-motion:no-preference) {
-  .shadow-pendants > span { animation: shadow-swing 3.2s ease-in-out infinite alternate; }
+  @supports (mask-composite: subtract) {
+    :root:not([data-art-still]) [data-painted][data-playing=true] > .shadow-avatar-frame__art:has(~ .painted-rim) {
+      mask-image:linear-gradient(black,black), var(--cut-a), var(--cut-b), var(--cut-c);
+      mask-composite:subtract,add,add;
+    }
+  }
+  .painted-rim > i { animation:rim-sway 4.4s ease-in-out infinite; }
+  .painted-rim > i:nth-child(3), [data-frame="shadow-infinity"] .painted-rim > i,
+  [data-frame="shadow-raven"] .painted-rim > i { animation-name:rim-pulse; }
+  [data-frame="shadow-katana"] .painted-rim > i { animation:rim-pulse 1.8s ease-in-out infinite; }
+  :root:not([data-art-dim]) .painted-rim::after {
+    content:""; mask:linear-gradient(122deg, transparent 40%, white 50%, transparent 60%) 100% 0 / 310% 100%;
+    filter:brightness(1.95) saturate(1.35); animation:rim-shine 5.2s ease-in-out infinite;
+  }
+  .rim-sparks i {
+    position:absolute; z-index:4; width:6%; aspect-ratio:1; top:22%; left:16%;
+    background:radial-gradient(white 8%,var(--frame-accent) 28%,transparent 70%);
+    filter:drop-shadow(0 0 3px var(--frame-accent)); animation:rim-spark 3.8s ease-out infinite;
+  }
+  .rim-sparks i:nth-child(2) { top:67%; left:9%; animation-delay:-2s; }
+  .rim-sparks i:nth-child(3) { top:38%; left:84%; animation-delay:-1s; }
+  .rim-sparks i:nth-child(4) { top:83%; left:69%; animation-delay:-3s; }
+  [data-frame^="winter-"] .rim-sparks i { animation-direction:reverse; }
 }
-@keyframes shadow-swing { from { transform:rotate(-17deg); } to { transform:rotate(17deg); } }
+:root[data-art-still] .painted-rim > i, :root:is([data-art-still],[data-art-dim]) .rim-sparks { display:none; }
+:root:not([data-art-dim]) .painted-rim > i { filter:drop-shadow(0 0 2px var(--frame-accent)); }
+@keyframes rim-sway { 25% {transform:rotate(3deg)} 75% {transform:rotate(-3deg)} }
+@keyframes rim-pulse { 50% {transform:scale(1.024)} }
+@keyframes rim-shine { 0% {mask-position:100% 0} 55%,100% {mask-position:0 0} }
+@keyframes rim-spark { 0%,65%,100% {opacity:0;transform:scale(.3)} 24% {opacity:1} 62% {opacity:0;transform:translate(5px,-18px) scale(.8)} }
