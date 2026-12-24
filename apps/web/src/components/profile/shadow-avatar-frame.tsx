@@ -230,6 +230,11 @@ export function ShadowAvatarFrame({
               <span className="shadow-avatar-frame__lantern shadow-avatar-frame__animated" />
             )}
           </span>
+          {definition.asset.endsWith(".svg") && (
+            <span className="shadow-pendants">
+              {[0, 1].map(side => <span className="shadow-avatar-frame__animated" key={side}><FrameMotif motion={motion} /></span>)}
+            </span>
+          )}
           {frame.startsWith("winter-") && (
             <span className="winter-flurries">
               {[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className="shadow-avatar-frame__animated"><FrameMotif motion={i % 3 ? "sun" : "snow"} /></i>)}

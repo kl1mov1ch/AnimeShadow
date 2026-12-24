@@ -448,7 +448,7 @@ function LevelPreview({ profile }: { profile: MyProfile }) {
           <span className="min-w-0 break-words font-display text-base" style={{ color: level.tier.colors[0] }}>{level.tier.name}</span>
         </div>
         <LevelExperience info={level} />
-        <LevelEffectPicker level={level.level} selected={profile.levelEffect} />
+        <LevelEffectPicker pro={profile.isPro} level={level.level} selected={profile.levelEffect} />
       </div>
     </Group>
   );

@@ -786,3 +786,7 @@
     transition: none !important;
   }
 }
+
+.hall-reward-place { gap: 5px; background: radial-gradient(ellipse at 50% 25%, color-mix(in srgb, var(--metal) 12%, transparent), transparent 70%); }
+.hall-reward-place > strong { flex-wrap: wrap; justify-content: center; }
+.hall-weekly-prize { margin-top: 6px; border-radius: 12px; background: #ffffff0a; color: var(--metal); padding: 4px 6px; text-align:center; font-size: 11px; }

@@ -44,9 +44,19 @@ test("monthly settlement waits for the last heartbeat and advances once across v
   const current = watchMonth(new Date("2040-03-05T12:00:00Z")).start;
   let checkpoint = watchMonth(new Date(current.getTime() - 1)).start;
   let insertions = 0;
+  const grants: unknown[] = [];
   const tx = {
-    $queryRaw: async () => [{ acquired: true }],
-    $executeRaw: async () => { insertions++; return 17; },
+    $queryRaw: async (sql: TemplateStringsArray, ...values: unknown[]) => {
+      if (sql[0]?.includes("INSERT")) {
+        insertions++;
+        return Array.from({ length: 17 }, (_, i) => ({ place: i + 1, userId: String(i) }));
+      }
+      if (sql[0]?.includes("UPDATE")) {
+        grants.push([values.at(-1), values[1]]);
+        return [{ proUntil: null }];
+      }
+      return [{ acquired: true }];
+    },
     leaderboardRewardCursor: {
       upsert: async () => ({ nextWeek: checkpoint }),
       update: async ({ data }: { data: { nextWeek: Date } }) => { checkpoint = data.nextWeek; },
@@ -58,6 +68,7 @@ test("monthly settlement waits for the last heartbeat and advances once across v
   assert.equal(checkpoint.toISOString(), current.toISOString());
   assert.equal(await settleWatchMonths(tx as never, new Date(current.getTime() + MONTHLY_AWARD_GRACE_MS)), 0);
   assert.equal(insertions, 1);
+  assert.deepEqual(grants, [["0", 30], ["1", 21], ["2", 14]]);
 });
 
 test("an outage catch-up is bounded and resumes from its persistent calendar checkpoint", async () => {
@@ -65,8 +76,11 @@ test("an outage catch-up is bounded and resumes from its persistent calendar che
   const now = new Date("2032-01-15T12:00:00Z");
   let inserts = 0;
   const tx = {
-    $queryRaw: async () => [{ acquired: true }],
-    $executeRaw: async () => { inserts++; return 1; },
+    $queryRaw: async (sql: TemplateStringsArray) => {
+      if (!sql[0]?.includes("INSERT")) return [{ acquired: true }];
+      inserts++;
+      return [{ userId: "fourth", place: 4 }];
+    },
     leaderboardRewardCursor: {
       upsert: async () => ({ nextWeek: checkpoint }),
       update: async ({ data }: { data: { nextWeek: Date } }) => { checkpoint = data.nextWeek; },
@@ -79,7 +93,7 @@ test("an outage catch-up is bounded and resumes from its persistent calendar che
   assert.equal(inserts, 12);
 });
 
-test("monthly PostgreSQL awards: top 999, privacy, ties, deduplication, unchanged PRO and atomic rollback", {
+test("monthly PostgreSQL awards: top 999, privacy, ties, deduplication, extended PRO and atomic rollback", {
   skip: process.env.RUN_MONTHLY_DB_TESTS !== "1",
 }, async () => {
   const url = new URL(process.env.DATABASE_URL!);
@@ -140,7 +154,11 @@ test("monthly PostgreSQL awards: top 999, privacy, ties, deduplication, unchange
       assert.equal(receipts[998]!.userId, id(998));
       assert.equal(new Set(receipts.map((receipt) => receipt.userId)).size, 999);
       assert(receipts.every((receipt) => Number(receipt.userId.slice(-4)) < 999), "private/banned/zero-time/out-of-month users and places over 999 receive no award");
-      assert.deepEqual(await tx.user.findMany({ where: { id: { in: [id(0), id(1), id(2)] } }, select: proSelect, orderBy: { id: "asc" } }), proBefore, "monthly cosmetics never change paid, trial or lifetime PRO");
+      assert.deepEqual(await tx.user.findMany({ where: { id: { in: [id(0), id(1), id(2)] } }, select: proSelect, orderBy: { id: "asc" } }), [
+        { ...proBefore[0], proUntil: new Date(future.getTime() + 21 * 86400000) },
+        { ...proBefore[1], proSince: now, proUntil: new Date(future.getTime() + 30 * 86400000) },
+        proBefore[2],
+      ]);
       assert.equal(await settleWatchMonths(tx, now), 0, "the advanced checkpoint prevents replay");
       await tx.leaderboardRewardCursor.update({ where: { id: COMPETITION }, data: { nextWeek: start } });
       assert.equal(await settleWatchMonths(tx, now), 0, "receipt uniqueness also prevents duplicates after a checkpoint replay");

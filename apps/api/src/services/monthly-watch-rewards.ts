@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@animeshadow/db";
 import type { FastifyBaseLogger } from "fastify";
-import { MONTHLY_AWARD_GRACE_MS, watchMonth } from "../lib/watch-month.js";
+import { MONTHLY_AWARD_GRACE_MS, MONTHLY_PRO_DAYS, watchMonth } from "../lib/watch-month.js";
+import { addProDays } from "../lib/pro.js";
 
 const COMPETITION = "watch-monthly-cosmetic";
 const MAX_MONTHS_PER_SETTLEMENT = 6;
@@ -25,8 +26,8 @@ export async function settleWatchMonths(tx: Prisma.TransactionClient, now = new 
   let awarded = 0;
   for (let count = 0; start < current && count < MAX_MONTHS_PER_SETTLEMENT; count++) {
     const end = watchMonth(start).end;
-    // Aggregate once and insert the complete top in one statement; no per-user writes.
-    awarded += await tx.$executeRaw`
+    // Only newly issued receipts can extend PRO, even after a cursor replay.
+    const issued = await tx.$queryRaw<{ userId: string; place: number }[]>`
       INSERT INTO "MonthlyWatchAward" ("monthStart", place, "userId", seconds, titles, "awardedAt")
       SELECT ${start},
         ROW_NUMBER() OVER (ORDER BY winners.seconds DESC, winners.titles DESC, winners."userId" ASC)::integer,
@@ -43,7 +44,13 @@ export async function settleWatchMonths(tx: Prisma.TransactionClient, now = new 
         ORDER BY seconds DESC, titles DESC, u.id ASC LIMIT 999
       ) AS winners
       ON CONFLICT DO NOTHING
+      RETURNING "userId", place
     `;
+    for (const { userId, place } of issued) {
+      const days = MONTHLY_PRO_DAYS[place - 1];
+      if (days) await addProDays(tx, userId, days, now);
+    }
+    awarded += issued.length;
     start = end;
     await tx.leaderboardRewardCursor.update({
       where: { id: COMPETITION },
@@ -60,10 +67,10 @@ export function startMonthlyWatchRewards(prisma: PrismaClient, log: FastifyBaseL
     if (stopped || pending) return;
     pending = prisma.$transaction((tx) => settleWatchMonths(tx), { timeout: 30_000 })
       .then((awarded) => {
-        if (awarded) log.info({ awarded }, "Monthly watch cosmetics issued");
+        if (awarded) log.info({ awarded }, "Monthly watch rewards issued");
       })
       .catch((err: unknown) => {
-        log.error({ err }, "Monthly watch cosmetics failed; will retry next minute");
+        log.error({ err }, "Monthly watch rewards failed; will retry next minute");
       })
       .finally(() => { pending = undefined; });
   };

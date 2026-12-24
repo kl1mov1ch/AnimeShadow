@@ -14,9 +14,14 @@ export async function monthlyWatchAwards(
     orderBy: [{ place: "asc" }, { awardedAt: "desc" }, { monthStart: "desc" }],
   });
   for (const row of rows) {
-    if (result.has(row.userId)) continue;
+    const previous = result.get(row.userId);
+    if (previous) {
+      if (row.place <= 3 && !previous.places?.includes(row.place)) previous.places?.push(row.place);
+      continue;
+    }
     result.set(row.userId, {
       place: row.place,
+      places: row.place <= 3 ? [row.place] : [],
       monthStart: row.monthStart.toISOString(),
       awardedAt: row.awardedAt.toISOString(),
     });

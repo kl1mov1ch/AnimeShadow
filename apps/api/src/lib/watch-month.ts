@@ -1,4 +1,5 @@
 const MOSCOW_OFFSET_MS = 3 * 3_600_000;
+export const MONTHLY_PRO_DAYS = [30, 21, 14] as const;
 export const MONTHLY_AWARD_GRACE_MS = 120_000;
 
 /** Calendar month in Moscow, including varying month lengths and leap years. */

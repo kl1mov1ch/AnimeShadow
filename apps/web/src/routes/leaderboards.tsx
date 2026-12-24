@@ -63,9 +63,9 @@ function WatchLeaderboard() {
     refetchIntervalInBackground: false,
   });
   useDocumentHead({
-    title: "Топ зрителей — недельные награды PRO | AnimeShadow",
+    title: "Топ зрителей — награды PRO за неделю и месяц | AnimeShadow",
     description:
-      "Лучшие зрители AnimeShadow. Каждую неделю тройка лидеров получает 7, 5 и 3 дня PRO.",
+      "Лучшие зрители AnimeShadow. Призы за месяц — 30, 21 и 14 дней PRO. За неделю — 7, 5 и 3 дня.",
     path: "/leaderboards",
   });
   const data = board.data;
@@ -259,39 +259,38 @@ function WatchLeaderboard() {
       <div className="hall-rewards" aria-label="Награды рейтинга">
         <section
           className="hall-reward-card hall-reward-card--pro"
-          aria-label="Недельные награды PRO"
+          aria-label="Награды PRO за месяц и неделю"
         >
           <div className="hall-reward-intro">
             <span className="hall-gift-icon">
               <CrownIcon aria-hidden className="size-5" />
             </span>
             <div>
-              <h2>На вершине — PRO</h2>
-              <p>Для тройки лидеров недели</p>
+              <h2>Призы за топ-3</h2>
+              <p>Дни PRO за месяц и за неделю складываются</p>
             </div>
           </div>
           <div className="hall-reward-places" aria-label="Призы за места">
-            {[7, 5, 3].map((days, index) => (
+            {(data?.month?.proDays ?? [30, 21, 14]).map((days, index) => (
               <div
-                key={days}
+                key={index}
                 className="hall-reward-place"
                 data-metal={["gold", "silver", "bronze"][index]}
               >
                 <RankSeal rank={index + 1} />
-                <strong>
-                  +{days}
-                  <small>{days === 3 ? "дня" : "дней"} PRO</small>
-                </strong>
+                <span className="text-xs font-medium">{index + 1} место</span>
+                <strong>+{days} <small>{index === 1 ? "день" : "дней"}</small></strong>
+                <small>за месяц</small>
+                <span className="hall-weekly-prize">+{(data?.week?.proDays ?? [7, 5, 3])[index]} за неделю</span>
               </div>
             ))}
           </div>
           <p className="hall-reward-note">
-            Дни прибавятся к действующему PRO. За каждое место в тройке также
-            открывается постоянная медальная приписка к нику.
+            За каждое призовое место навсегда открывается свой шильдик. Выбери его в оформлении профиля.
           </p>
           <div className="hall-card-footer">
             <CalendarClockIcon aria-hidden className="size-3.5" />
-            <span>Итоги {deadline ?? "каждый понедельник"}, 00:00 по Москве</span>
+            <span>Итоги недели {deadline ?? "каждый понедельник"}, месяца — 1-го числа. Время московское.</span>
           </div>
         </section>
 
@@ -359,7 +358,7 @@ function WatchLeaderboard() {
           <p>
             Неделя длится с понедельника 00:00 до следующего понедельника 00:00 по
             Москве. В первые минуты после окончания недели первое место получает 7 дней
-            PRO, второе — 5, третье — 3. Награда продлевает действующий PRO или пробный
+            PRO, второе — 5, третье — 3. За месяц призы составляют 30, 21 и 14 дней PRO соответственно. Награда продлевает действующий PRO или пробный
             срок; бессрочный PRO сохраняется. При отсутствии PRO срок начинается с
             момента выдачи.
           </p>
@@ -370,7 +369,7 @@ function WatchLeaderboard() {
             порядок определяется постоянным идентификатором аккаунта. Месячный рейтинг
             идёт с первого числа 00:00 до первого числа следующего месяца по Москве. За
             топ-999 недели и месяца выдаются постоянные рамки с номером лучшего места.
-            Первые три места недели открывают постоянные медальные приписки. Каждая
+            Первые три места недели и месяца открывают постоянные медальные приписки. Каждая
             награда выдаётся один раз после завершения периода.
           </p>
         </div>

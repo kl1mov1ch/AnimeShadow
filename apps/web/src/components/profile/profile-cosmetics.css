@@ -19,3 +19,16 @@
   font-weight: 650;
   letter-spacing: 0.01em;
 }
+
+.watch-podium-title { border-radius: 999px; min-width: 0; }
+.watch-monthly-title {
+  background: linear-gradient(115deg, transparent 30%, #ffffff22 48%, transparent 62%) 110% 0 / 250% 100%,
+    linear-gradient(105deg, color-mix(in srgb, var(--t1) 23%, #141121), #151420 80%);
+  border-color: color-mix(in srgb, var(--t1) 60%, transparent);
+  box-shadow: inset 0 -2px 0 #0004, 0 0 10px color-mix(in srgb, var(--t1) 12%, transparent);
+}
+.watch-monthly-title::after { content: "✦"; color: var(--t2); font-size: .85em; }
+@media (prefers-reduced-motion: no-preference) {
+  .watch-monthly-title { animation: podium-glint 7s ease-in-out infinite; }
+}
+@keyframes podium-glint { 0%, 74% { background-position: 110% 0, 0 0; } 100% { background-position: -12% 0, 0 0; } }

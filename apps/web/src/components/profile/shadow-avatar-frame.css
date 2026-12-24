@@ -491,3 +491,18 @@
     opacity:.45; mix-blend-mode:screen; animation:shadow-rim 6.8s linear infinite;
   }
 }
+
+.shadow-pendants > span {
+  position: absolute; top: 50%; left: 10%; width: 10%; height: 23%;
+  display:grid; align-items:end; color:var(--frame-accent); transform-origin:50% 0;
+}
+.shadow-pendants > span::before {
+  content:""; position:absolute; left:49%; top:0; height:65%; width:1px;
+  background:linear-gradient(white, var(--frame-accent));
+}
+.shadow-pendants > span:last-child { left:80%; animation-delay:-1.35s; }
+.shadow-pendants svg { width:100%; filter:drop-shadow(0 1px 2px #100f1d); }
+@media (prefers-reduced-motion:no-preference) {
+  .shadow-pendants > span { animation: shadow-swing 3.2s ease-in-out infinite alternate; }
+}
+@keyframes shadow-swing { from { transform:rotate(-17deg); } to { transform:rotate(17deg); } }

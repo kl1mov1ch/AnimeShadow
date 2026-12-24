@@ -457,6 +457,7 @@ export class SocialService {
       }),
       profileTitle: effectiveProfileTitle(r.profileTitle, {
         earnedIds: [], level: 1, pro: proActive(r), weeklyWatchPlaces: awards.get(r.id)?.places,
+        monthlyWatchPlaces: monthlyAwards.get(r.id)?.places,
       }),
       // PRO-only, as on the profile: a lapsed subscription shows no custom title.
       titlePrefix: proActive(r) || r.titleUnlocked ? r.titlePrefix : null,

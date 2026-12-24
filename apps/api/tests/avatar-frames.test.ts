@@ -137,9 +137,16 @@ function fixture() {
     writes: () => writes, reads: () => ({ weeklyReads, monthlyReads, episodeReads }) };
 }
 
-test("gallery contains thirty-two current frames, while legacy IDs and resets remain accepted", () => {
+test("gallery contains all current frames, while legacy IDs and resets remain accepted", () => {
   assert.deepEqual(SHADOW_AVATAR_FRAMES.map((frame) => frame.id), [
-    "shadow-standard", "shadow-pro", "shadow-founder", "shadow-one-piece",
+    "winter-nova", "winter-holly", "winter-temple", "winter-bauble", "winter-sleigh",
+    "shadow-bastion", "shadow-infinity", "shadow-domain", "shadow-katana", "shadow-raven",
+    "winter-kitsune", "winter-okami", "winter-ribbon", "winter-shinobi", "winter-daruma",
+    "winter-bells", "winter-frost", "winter-pine", "winter-moon", "winter-chime",
+    "shadow-flare", "shadow-winter", "shadow-dragons", "shadow-grove", "shadow-dawn",
+    "shadow-standard", "shadow-pro", "shadow-founder",
+    "shadow-shinobi", "shadow-tide", "shadow-wish", "shadow-curse", "shadow-helm",
+    "shadow-one-piece",
     "shadow-jujutsu", "shadow-tokyo-ghoul", "shadow-black-clover", "shadow-frieren",
     "shadow-naruto", "shadow-demon-slayer", "shadow-attack-on-titan",
     "shadow-death-note", "shadow-chainsaw-man", "shadow-halloween-pumpkin",
@@ -155,7 +162,7 @@ test("gallery contains thirty-two current frames, while legacy IDs and resets re
   }
   assert.equal(updateProfileInputSchema.parse({ avatarFrame: null }).avatarFrame, null);
   assert.equal(avatarFrameSchema.safeParse("invented-frame").success, false);
-  assert.equal(effectiveAvatarFrame("invented-frame", { earnedIds: [], level: 1, pro: false }), null);
+  assert.equal(effectiveAvatarFrame("invented-frame", { earnedIds: [], level: 1, pro: false }), "shadow-standard");
   assert.equal(effectiveAvatarFrame("sovereign", { earnedIds: [], level: 1, pro: false }), "sovereign");
 });
 
@@ -377,4 +384,31 @@ test("auth/social validate weekly, monthly and anime frames, with one entitlemen
   assert.equal((await social["decorate"]([f.user], null))[0]?.avatarFrame, "shadow-death-note");
   f.user.profilePrivacy = { ...DEFAULT_PROFILE_PRIVACY, stats: "private", watching: "private" };
   assert.equal((await f.service.getById("owner")).avatarFrame, "shadow-death-note");
+});
+
+test("monthly badges remain selectable independently of weekly medals", async () => {
+  const f = fixture();
+  for (const place of [3, 1]) {
+    const monthStart = new Date(Date.UTC(2026, place, 1));
+    f.monthlyReceipts.push({ userId: "owner", place, monthStart, awardedAt: monthStart });
+  }
+  for (const place of [1, 3]) {
+    const profileTitle = `monthly-watch-${place}`;
+    const mine = await f.service.update("owner", { profileTitle });
+    assert.equal(mine.profileTitle, profileTitle);
+    assert.deepEqual(mine.monthlyWatchAward?.places, [1, 3]);
+    assert.equal((await f.service.getById("owner")).profileTitle, profileTitle);
+  }
+  await assert.rejects(f.service.update("owner", { profileTitle: "monthly-watch-2" }), /ещё не открыта/);
+  await assert.rejects(f.service.update("owner", { profileTitle: "weekly-watch-1" }), /ещё не открыта/);
+});
+
+test("PRO level art checks both selection and visibility after expiry", async () => {
+  const f = fixture();
+  await assert.rejects(f.service.update("owner", { levelEffect: "inferno" }), /ещё не открыт/);
+  f.user.proSince = new Date("2026-01-01");
+  assert.equal((await f.service.update("owner", { levelEffect: "inferno" })).levelEffect, "inferno");
+  f.user.proUntil = new Date("2026-01-02");
+  assert.equal((await f.service.getById("owner")).levelEffect, null);
+  await assert.rejects(f.service.update("owner", { levelEffect: "rift" }), /ещё не открыт/);
 });

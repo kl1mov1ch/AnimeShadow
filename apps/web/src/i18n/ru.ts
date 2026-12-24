@@ -1665,6 +1665,9 @@ export const ru: Dict = {
         aurora: "Аврора",
       },
       titleNames: {
+        "monthly-watch-1": "Чемпион месяца",
+        "monthly-watch-2": "Серебро месяца",
+        "monthly-watch-3": "Бронза месяца",
         "weekly-watch-1": "Чемпион недели",
         "weekly-watch-2": "Серебро недели",
         "weekly-watch-3": "Бронза недели",

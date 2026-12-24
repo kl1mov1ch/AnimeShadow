@@ -5,7 +5,7 @@ import { proActive } from "../lib/pro.js";
 import { weeklyWatchAwards } from "../lib/weekly-watch-awards.js";
 import { monthlyWatchAwards } from "../lib/monthly-watch-awards.js";
 import { animeQualifiedEpisodes, frameWatchProgress } from "../lib/frame-watch-progress.js";
-import { eligibleLevelEffects, levelEffectSchema, LEVEL_EFFECT_SELECTION_FROM } from "@animeshadow/shared";
+import { isProLevelEffect, eligibleLevelEffects, visibleLevelEffect, LEVEL_EFFECT_SELECTION_FROM } from "@animeshadow/shared";
 import { boundedWatchSession, moscowDayStart, splitWatchDays } from "../lib/watch-session.js";
 import type {
   GuestSessionInput,
@@ -169,9 +169,10 @@ export class ProfileService {
         weeklyWatchPlace: own.weeklyWatchAward?.place,
         weeklyWatchPlaces: own.weeklyWatchPlaces,
         monthlyWatchPlace: own.monthlyWatchAward?.place,
+        monthlyWatchPlaces: own.monthlyWatchAward?.places,
         animeQualifiedEpisodes: animeQualifiedEpisodes(own.frameWatchProgress),
       };
-      if (input.levelEffect && (has.level < LEVEL_EFFECT_SELECTION_FROM || !eligibleLevelEffects(has.level).includes(input.levelEffect))) {
+      if (input.levelEffect && (isProLevelEffect(input.levelEffect) ? !own.isPro : has.level < LEVEL_EFFECT_SELECTION_FROM || !eligibleLevelEffects(has.level).includes(input.levelEffect))) {
         throw new BadRequestError("Этот эффект ещё не открыт.");
       }
       if (
@@ -555,6 +556,7 @@ export class ProfileService {
       weeklyWatchPlace: weekly?.award?.place,
       weeklyWatchPlaces: weekly?.places,
       monthlyWatchPlace: monthlyAwards.get(userId)?.place,
+      monthlyWatchPlaces: monthlyAwards.get(userId)?.places,
       animeQualifiedEpisodes: animeQualifiedEpisodes(frameProgress.get(userId)),
     };
 
@@ -622,7 +624,7 @@ export class ProfileService {
       // Use the owner's unfiltered achievements: privacy must not change
       // what they may wear. Keep the saved selection for a later PRO renewal.
       avatarFrame: effectiveAvatarFrame(user.avatarFrame, cosmetics),
-      levelEffect: levelEffectSchema.safeParse(user.levelEffect).data ?? null,
+      levelEffect: visibleLevelEffect(user.levelEffect, proActive(user)),
       profileTitle: effectiveProfileTitle(user.profileTitle, cosmetics),
       titlePrefix: proActive(user) || user.titleUnlocked ? user.titlePrefix : null,
       titleIcon:

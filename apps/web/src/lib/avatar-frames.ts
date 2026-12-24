@@ -1,4 +1,14 @@
 export const SHADOW_FRAMES = [
+  { id: "winter-nova", name: "Полярная звезда", description: "Северное сияние и серебряные лучи.", requires: null, category: "winter", asset: "/frames/winter-nova.svg", accent: "#50dcf7", motion: "snow", requirement: "Новогодний подарок" },
+  { id: "winter-holly", name: "Ягодный венок", description: "Остролист и рубиновые ягоды.", requires: null, category: "winter", asset: "/frames/winter-holly.svg", accent: "#43dfa5", motion: "leaf", requirement: "Новогодний подарок" },
+  { id: "winter-temple", name: "Первый рассвет", description: "Алые ворота над заснеженной горой.", requires: null, category: "winter", asset: "/frames/winter-temple.svg", accent: "#ff674c", motion: "lantern", requirement: "Новогодний подарок" },
+  { id: "winter-bauble", name: "Звёздный шар", description: "Лиловое стекло и золотая подвеска.", requires: null, category: "winter", asset: "/frames/winter-bauble.svg", accent: "#be7aff", motion: "star", requirement: "Новогодний подарок" },
+  { id: "winter-sleigh", name: "Олень в метели", description: "Ледяные рога и искры первого снега.", requires: null, category: "winter", asset: "/frames/winter-sleigh.svg", accent: "#68acff", motion: "snow", requirement: "Новогодний подарок" },
+  { id: "shadow-bastion", name: "Атака титанов · Бастион", description: "Парные крылья над зубцами стены.", requires: null, category: "anime", asset: "/frames/shadow-bastion.svg", accent: "#6fe6cc", motion: "scout", requirement: "Доступно всем" },
+  { id: "shadow-infinity", name: "Годжо Сатору · Бесконечность", description: "Две орбиты холодной энергии.", requires: null, category: "anime", asset: "/frames/shadow-infinity.svg", accent: "#5deaff", motion: "bolt", requirement: "Доступно всем" },
+  { id: "shadow-domain", name: "Магическая битва · Печать", description: "Пульсирующий фиолетовый талисман.", requires: null, category: "anime", asset: "/frames/shadow-domain.svg", accent: "#c97aff", motion: "seal", requirement: "Доступно всем" },
+  { id: "shadow-katana", name: "Клинок · Огненный танец", description: "Всполохи пламени на гарде меча.", requires: null, category: "anime", asset: "/frames/shadow-katana.svg", accent: "#ff593e", motion: "ember", requirement: "Доступно всем" },
+  { id: "shadow-raven", name: "Токийский гуль · Алый глаз", description: "Багровая радужка среди чёрных перьев.", requires: null, category: "anime", asset: "/frames/shadow-raven.svg", accent: "#ff2658", motion: "feather", requirement: "Доступно всем" },
   {
     id: "winter-kitsune",
     name: "Снежный кицунэ",

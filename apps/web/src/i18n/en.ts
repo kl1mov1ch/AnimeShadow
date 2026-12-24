@@ -1664,6 +1664,9 @@ export const en = {
         aurora: "Aurora",
       },
       titleNames: {
+        "monthly-watch-1": "Monthly champion",
+        "monthly-watch-2": "Monthly silver",
+        "monthly-watch-3": "Monthly bronze",
         "weekly-watch-1": "Weekly champion",
         "weekly-watch-2": "Weekly silver",
         "weekly-watch-3": "Weekly bronze",

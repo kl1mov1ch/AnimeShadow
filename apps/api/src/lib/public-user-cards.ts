@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@animeshadow/db";
 import {
-  effectiveAvatarFrame, effectiveProfileTitle, levelOf, levelEffectSchema,
+  effectiveAvatarFrame, effectiveProfileTitle, levelOf, visibleLevelEffect,
   type DirectoryUserCard, type ProfileStats,
 } from "@animeshadow/shared";
 import { AchievementService } from "../services/achievement.service.js";
@@ -89,6 +89,7 @@ export async function publicUserCards(
       weeklyWatchPlace: weekly.get(row.id)?.award?.place,
       weeklyWatchPlaces: weekly.get(row.id)?.places,
       monthlyWatchPlace: monthly.get(row.id)?.place,
+      monthlyWatchPlaces: monthly.get(row.id)?.places,
       animeQualifiedEpisodes: animeQualifiedEpisodes(progress.get(row.id)),
     };
     const episodes = Number(counts?.episodes ?? 0);
@@ -108,7 +109,7 @@ export async function publicUserCards(
       id: row.id, username: row.username, displayName: row.displayName, avatarUrl: row.avatarUrl,
       isPro: cosmetics.pro, onlineStatus: row.onlineStatus as DirectoryUserCard["onlineStatus"],
       episodes: publicStats ? episodes : null, titlesCompleted: publicStats ? completed : null, xp: level.xp,
-      levelEffect: levelEffectSchema.safeParse(row.levelEffect).data ?? null,
+      levelEffect: visibleLevelEffect(row.levelEffect, proActive(row)),
       avatarFrame: effectiveAvatarFrame(row.avatarFrame, cosmetics),
       profileTitle: effectiveProfileTitle(row.profileTitle, cosmetics),
       weeklyWatchPlace: cosmetics.weeklyWatchPlace ?? null, monthlyWatchPlace: cosmetics.monthlyWatchPlace ?? null,

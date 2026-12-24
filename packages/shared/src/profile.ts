@@ -29,6 +29,7 @@ export interface Cosmetic {
   /** A permanent top-999 weekly watch award is required. */
   weeklyWatch?: boolean;
   /** Earn this exact historical podium place to wear the title. */
+  monthlyWatchTitlePlace?: 1 | 2 | 3;
   weeklyWatchTitlePlace?: 1 | 2 | 3;
   monthlyWatch?: boolean;
   watchAnime?: { animeId: number; requiredSeconds: number; episodeSeconds: number; episodesTotal: number; requiredEpisodes: number; scope?: string };
@@ -42,6 +43,7 @@ export interface CosmeticContext {
   /** Account creation time, for the existing early-adopter entitlement. */
   memberSince?: string;
   weeklyWatchPlace?: number | null;
+  monthlyWatchPlaces?: readonly number[];
   weeklyWatchPlaces?: readonly number[];
   monthlyWatchPlace?: number | null;
   animeQualifiedEpisodes?: Readonly<Record<number, number>>;
@@ -49,6 +51,16 @@ export interface CosmeticContext {
 
 /** The public gallery; the remaining frames stay valid for existing selections. */
 export const SHADOW_AVATAR_FRAMES = [
+  { id: "winter-nova", name: "Полярная звезда", description: "Северное сияние и серебряные лучи.", requires: null, requirementLabel: "Новогодний подарок" },
+  { id: "winter-holly", name: "Ягодный венок", description: "Остролист и рубиновые ягоды.", requires: null, requirementLabel: "Новогодний подарок" },
+  { id: "winter-temple", name: "Первый рассвет", description: "Алые ворота над заснеженной горой.", requires: null, requirementLabel: "Новогодний подарок" },
+  { id: "winter-bauble", name: "Звёздный шар", description: "Лиловое стекло и золотая подвеска.", requires: null, requirementLabel: "Новогодний подарок" },
+  { id: "winter-sleigh", name: "Олень в метели", description: "Ледяные рога и искры первого снега.", requires: null, requirementLabel: "Новогодний подарок" },
+  { id: "shadow-bastion", name: "Атака титанов · Бастион", description: "Парные крылья над зубцами стены.", requires: null, requirementLabel: "Доступно всем" },
+  { id: "shadow-infinity", name: "Годжо Сатору · Бесконечность", description: "Две орбиты холодной энергии.", requires: null, requirementLabel: "Доступно всем" },
+  { id: "shadow-domain", name: "Магическая битва · Печать", description: "Пульсирующий фиолетовый талисман.", requires: null, requirementLabel: "Доступно всем" },
+  { id: "shadow-katana", name: "Клинок · Огненный танец", description: "Всполохи пламени на гарде меча.", requires: null, requirementLabel: "Доступно всем" },
+  { id: "shadow-raven", name: "Токийский гуль · Алый глаз", description: "Багровая радужка среди чёрных перьев.", requires: null, requirementLabel: "Доступно всем" },
   {
     id: "winter-kitsune",
     name: "Снежный кицунэ",
@@ -392,6 +404,9 @@ export type AvatarFrame = (typeof AVATAR_FRAMES)[number]["id"];
  * that actually happened.
  */
 export const PROFILE_TITLES = [
+  { id: "monthly-watch-1", requires: null, monthlyWatchTitlePlace: 1 },
+  { id: "monthly-watch-2", requires: null, monthlyWatchTitlePlace: 2 },
+  { id: "monthly-watch-3", requires: null, monthlyWatchTitlePlace: 3 },
   { id: "weekly-watch-1", requires: null, weeklyWatchTitlePlace: 1 },
   { id: "weekly-watch-2", requires: null, weeklyWatchTitlePlace: 2 },
   { id: "weekly-watch-3", requires: null, weeklyWatchTitlePlace: 3 },
@@ -463,6 +478,7 @@ export function cosmeticUnlocked(
   if (entry.level != null && ctx.level < entry.level) return false;
   if (entry.pro && !ctx.pro) return false;
   if (entry.weeklyWatch && (!Number.isInteger(ctx.weeklyWatchPlace) || ctx.weeklyWatchPlace! < 1 || ctx.weeklyWatchPlace! > 999)) return false;
+  if (entry.monthlyWatchTitlePlace != null && !ctx.monthlyWatchPlaces?.includes(entry.monthlyWatchTitlePlace)) return false;
   if (entry.weeklyWatchTitlePlace != null && !ctx.weeklyWatchPlaces?.includes(entry.weeklyWatchTitlePlace)) return false;
   if (entry.monthlyWatch && (!Number.isInteger(ctx.monthlyWatchPlace) || ctx.monthlyWatchPlace! < 1 || ctx.monthlyWatchPlace! > 999)) return false;
   if (entry.watchAnime && (ctx.animeQualifiedEpisodes?.[entry.watchAnime.animeId] ?? 0) < entry.watchAnime.requiredEpisodes) return false;
@@ -488,11 +504,11 @@ export function effectiveAvatarFrame(
   return frame.id;
 }
 
-/** Weekly titles are permanent, but only an actual ledger receipt unlocks one. */
+/** Weekly and monthly titles are permanent, but only an actual ledger receipt unlocks one. */
 export function effectiveProfileTitle(selected: string | null, context: CosmeticContext): ProfileTitle | null {
   const title = PROFILE_TITLES.find((entry) => entry.id === selected);
   if (!title) return null;
-  if ("weeklyWatchTitlePlace" in title && !cosmeticUnlocked(PROFILE_TITLES, title.id, context)) return null;
+  if (("weeklyWatchTitlePlace" in title || "monthlyWatchTitlePlace" in title) && !cosmeticUnlocked(PROFILE_TITLES, title.id, context)) return null;
   return title.id;
 }
 
@@ -505,6 +521,7 @@ export type WeeklyWatchAward = z.infer<typeof weeklyWatchAwardSchema>;
 
 export const monthlyWatchAwardSchema = weeklyWatchAwardSchema.omit({ weekStart: true }).extend({
   monthStart: z.string().datetime(),
+  places: z.array(z.number().int().min(1).max(3)).optional(),
 });
 export type MonthlyWatchAward = z.infer<typeof monthlyWatchAwardSchema>;
 

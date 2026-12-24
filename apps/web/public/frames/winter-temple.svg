@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" width="320" height="320">
+<defs>
+ <linearGradient id="metal" x2=".25" y2="1"><stop stop-color="#fff"/><stop offset=".18" stop-color="#ff674c"/><stop offset=".42" stop-color="#21192f"/><stop offset=".62" stop-color="#ffdd8a"/><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#ff674c"/></linearGradient>
+ <path id="star" d="M0 -5L1 -1L4 0L1 1L0 5L-1 1L-4 0L-1 -1Z" fill="#fff"/>
+ <path id="leaf" d="M-9 -76L0 -89L9 -76L0 -79Z" stroke="#ffdd8a" stroke-width=".8" fill="url(#metal)"/>
+ <g id="branch"><g transform="rotate(25)"><use href="#leaf"/></g><g transform="rotate(51)"><use href="#leaf"/></g><g transform="rotate(77)"><use href="#leaf"/></g><g transform="rotate(103)"><use href="#leaf"/></g><g transform="rotate(129)"><use href="#leaf"/></g><g transform="rotate(155)"><use href="#leaf"/></g><path d="M20 -73Q99 -29 74 31Q68 48 53 60Q91 0 65 -36Z" fill="#ff674c" opacity=".57"/></g>
+</defs>
+<circle r="74" stroke="#151022" stroke-width="9" fill="none"/>
+<circle r="74" stroke="url(#metal)" stroke-width="6" fill="none"/>
+<circle r="70" stroke="#ffdd8a" stroke-width="1.5" fill="none" stroke-dasharray="35 3 2 4"/>
+<use href="#branch"/><use href="#branch" transform="scale(-1 1)"/>
+<use href="#star" transform="rotate(12) translate(0 -77)"/><use href="#star" transform="rotate(42) translate(0 -77)"/><use href="#star" transform="rotate(72) translate(0 -77)"/><use href="#star" transform="rotate(102) translate(0 -77)"/><use href="#star" transform="rotate(132) translate(0 -77)"/><use href="#star" transform="rotate(162) translate(0 -77)"/><use href="#star" transform="rotate(192) translate(0 -77)"/><use href="#star" transform="rotate(222) translate(0 -77)"/><use href="#star" transform="rotate(252) translate(0 -77)"/><use href="#star" transform="rotate(282) translate(0 -77)"/><use href="#star" transform="rotate(312) translate(0 -77)"/><use href="#star" transform="rotate(342) translate(0 -77)"/>
+<g transform="translate(0 -81)"><path d="M-18 -11Q0 -7 18 -11L15 -6H10V0H15V4H10V13H6V4H-6V13H-10V4H-15V0H-10V-6H-15ZM-6 -6V0H6V-6Z" fill="url(#metal)" fill-rule="evenodd" stroke="#fff" stroke-width=".75"/><circle r="4.6" fill="#191226" stroke="#ffdd8a"/><use href="#star"/></g>
+<path d="M-31 70L-13 72L0 66L13 72L31 70L0 94Z" fill="#191322" stroke="url(#metal)" stroke-width="2"/>
+<path d="M-14 75L-5 75L-10 80M-4 81L4 73L1 79L10 75L3 84" stroke="#ffdd8a" stroke-width="2.4" fill="none"/>
+</svg>

@@ -22,6 +22,7 @@ export interface WatchBoard {
   calculatedAt: string;
   top: WatchRank[];
   me: WatchRank | null;
+  month?: { startsAt: string; endsAt: string; proDays: number[] };
   week: { startsAt: string; endsAt: string; proDays: number[] };
 }
 

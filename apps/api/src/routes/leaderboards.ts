@@ -3,7 +3,7 @@ import { z } from "zod";
 import { parse } from "../lib/validation.js";
 import { TtlCache } from "../lib/cache.js";
 import { watchWeek, WEEKLY_PRO_DAYS } from "../lib/watch-week.js";
-import { watchMonth } from "../lib/watch-month.js";
+import { MONTHLY_PRO_DAYS, watchMonth } from "../lib/watch-month.js";
 import { publicUserCards } from "../lib/public-user-cards.js";
 
 interface WatchRow {
@@ -71,6 +71,7 @@ export const leaderboardRoutes: FastifyPluginAsync = async (app) => {
       calculatedAt,
       top: top.map(dto).filter((row) => row != null),
       me: mine ? dto(mine) : null,
+      month: { startsAt: month.start.toISOString(), endsAt: month.end.toISOString(), proDays: MONTHLY_PRO_DAYS },
       week: {
         startsAt: week.start.toISOString(),
         endsAt: week.end.toISOString(),

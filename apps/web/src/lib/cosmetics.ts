@@ -15,6 +15,8 @@ type Translate = (key: never, vars?: Record<string, string | number>) => string;
 
 /** What opens a frame or a title, in words: "С 25 уровня", "За достижение «…»", "За поддержку проекта". */
 export function requirementText(cosmetic: Cosmetic, t: Translate): string {
+  if (cosmetic.monthlyWatchTitlePlace)
+    return `Занять ${cosmetic.monthlyWatchTitlePlace}-е место по итогам месяца. Титул останется навсегда.`;
   if (cosmetic.weeklyWatchTitlePlace)
     return `Занять ${cosmetic.weeklyWatchTitlePlace}-е место по итогам недели. Титул останется навсегда.`;
   if (cosmetic.weeklyWatch)
@@ -38,7 +40,7 @@ export function requirementText(cosmetic: Cosmetic, t: Translate): string {
 /** The same, as a short tag on a locked swatch. */
 export function requirementTag(cosmetic: Cosmetic): string | null {
   if (cosmetic.weeklyWatchTitlePlace || cosmetic.weeklyWatch) return "Топ недели";
-  if (cosmetic.monthlyWatch) return "Топ месяца";
+  if (cosmetic.monthlyWatchTitlePlace || cosmetic.monthlyWatch) return "Топ месяца";
   if (cosmetic.watchAnime)
     return cosmetic.watchAnime.episodesTotal === 1
       ? "За просмотр фильма"
@@ -86,6 +88,7 @@ export function profileCosmeticContext(
     weeklyWatchPlace: profile.weeklyWatchAward?.place,
     weeklyWatchPlaces: profile.weeklyWatchPlaces,
     monthlyWatchPlace: profile.monthlyWatchAward?.place,
+    monthlyWatchPlaces: profile.monthlyWatchAward?.places,
     animeQualifiedEpisodes: Object.fromEntries(
       (own?.frameWatchProgress ?? []).map((progress) => [
         progress.animeId,

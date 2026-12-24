@@ -184,6 +184,9 @@ const TITLE_STYLE: Record<
     fx: "shimmer" | "neon" | "glitch" | "aurora";
   }
 > = {
+  "monthly-watch-1": { icon: CrownIcon, c1: "#ffd572", c2: "#fff3c8", fx: "shimmer" },
+  "monthly-watch-2": { icon: MedalIcon, c1: "#c5e5ff", c2: "#ecf9ff", fx: "shimmer" },
+  "monthly-watch-3": { icon: MedalIcon, c1: "#ffab83", c2: "#ffe0c4", fx: "shimmer" },
   "weekly-watch-1": { icon: CrownIcon, c1: "#e8c67b", c2: "#fff0bf", fx: "shimmer" },
   "weekly-watch-2": { icon: MedalIcon, c1: "#c1d0e8", c2: "#f1f5ff", fx: "shimmer" },
   "weekly-watch-3": { icon: MedalIcon, c1: "#d8a17e", c2: "#f5d4b8", fx: "shimmer" },
@@ -240,7 +243,7 @@ export function TitleMark({
   size?: number;
   className?: string;
 }) {
-  const podiumPlace = weeklyTitlePlace(title);
+  const podiumPlace = podiumRank(title);
   if (podiumPlace)
     return <WatchPodiumMedal place={podiumPlace} size={size} className={className} />;
   const style = TITLE_STYLE[title] ?? {
@@ -272,14 +275,7 @@ export function TitleMark({
   );
 }
 
-const weeklyTitlePlace = (title: string) =>
-  title === "weekly-watch-1"
-    ? 1
-    : title === "weekly-watch-2"
-      ? 2
-      : title === "weekly-watch-3"
-        ? 3
-        : null;
+const podiumRank = (title: string) => Number(/^(?:weekly|monthly)-watch-([123])$/.exec(title)?.[1]) || null;
 
 /** Vector medal: readable at nameplate size, with no image download or loop. */
 function WatchPodiumMedal({
@@ -379,7 +375,7 @@ export function ProfileTitleBadge({
     `profile.cosmetics.titleNames.${title}` as "profile.cosmetics.titleNames.newcomer",
   );
   const cosmetic = titleCosmetic(title);
-  const podiumPlace = weeklyTitlePlace(title);
+  const podiumPlace = podiumRank(title);
 
   const badge = (
     <span
@@ -387,6 +383,7 @@ export function ProfileTitleBadge({
       className={cn(
         "inline-flex max-w-full cursor-default items-center gap-1.5 overflow-hidden rounded-lg border font-medium",
         podiumPlace && "watch-podium-title",
+        title.startsWith("monthly-watch-") && "watch-monthly-title",
         size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]",
         className,
       )}
